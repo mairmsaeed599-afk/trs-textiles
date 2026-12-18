@@ -12,3 +12,7 @@ exports/
 _backup_logo/
 *.bak
 *.corrupt.bak
+_backup_icons/
+_backup_logo/
+*.bak
+*.corrupt.bak
