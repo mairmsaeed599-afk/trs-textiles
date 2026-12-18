@@ -1,0 +1,6 @@
+{
+  "name": "TRS TEXTILES — Premium Unstitched Fabrics & Apparel",
+  "description": "Full-stack e-commerce store and admin platform for TRS TEXTILES, featuring Men's, Women's, and Kids' unstitched fabrics and seasonal clothing collections across Pakistan.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

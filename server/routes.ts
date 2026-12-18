@@ -1,0 +1,2958 @@
+import crypto from 'node:crypto';
+import fs from 'node:fs';
+import path from 'node:path';
+import express, { type NextFunction, type Request, type Response } from 'express';
+import multer from 'multer';
+import { escapeRegex, getDbError, getSeedCatalog, isDbConnected } from './db.ts';
+import {
+  BannerModel,
+  BrandModel,
+  CartItemModel,
+  CategoryModel,
+  ContactInquiryModel,
+  CouponModel,
+  NewsletterSubscriberModel,
+  OrderModel,
+  ProductModel,
+  ReviewModel,
+  SiteSettingModel,
+  SubcategoryModel,
+  UserModel,
+  WishlistItemModel,
+  getNextSequence,
+  nowIso,
+  type OrderItemSubdoc,
+  type ProductDoc,
+} from './models.ts';
+import {
+  hashPassword,
+  verifyPassword,
+  signToken,
+  setSessionCookie,
+  clearSessionCookie,
+  optionalAuth,
+  requireAuth,
+  requireAdmin,
+  isSafeUrl,
+  toSlug,
+  type AuthedRequest,
+} from './auth.ts';
+import { createRateLimiter } from './middleware.ts';
+import {
+  isSmtpConfigured,
+  sendOrderConfirmationEmail,
+  sendAdminNewOrderAlert,
+  sendOrderStatusUpdateEmail,
+  sendPasswordResetEmail,
+  sendContactInquiryAlert,
+} from './mailer.ts';
+import { runFabricConcierge, type AssistantHistoryItem } from './assistant.ts';
+
+export const router = express.Router();
+
+const authLimiter = createRateLimiter({
+  keyPrefix: 'auth',
+  windowMs: 15 * 60 * 1000,
+  maxRequests: 25,
+  message: 'Too many authentication attempts. Please try again in 15 minutes.',
+});
+
+const orderLimiter = createRateLimiter({
+  keyPrefix: 'order',
+  windowMs: 15 * 60 * 1000,
+  maxRequests: 20,
+  message: 'Too many checkout requests. Please wait a few minutes and try again.',
+});
+
+const publicFormLimiter = createRateLimiter({
+  keyPrefix: 'form',
+  windowMs: 15 * 60 * 1000,
+  maxRequests: 25,
+  message: 'Too many requests. Please wait a moment before trying again.',
+});
+
+const assistantLimiter = createRateLimiter({
+  keyPrefix: 'assistant',
+  windowMs: 15 * 60 * 1000,
+  maxRequests: 45,
+  message: 'Too many assistant messages in a short time. Please wait a moment and try again.',
+});
+
+const UPLOADS_DIR = path.resolve(process.cwd(), 'uploads');
+if (!fs.existsSync(UPLOADS_DIR)) {
+  fs.mkdirSync(UPLOADS_DIR, { recursive: true });
+}
+
+const ALLOWED_MIMES: Record<string, string> = {
+  'image/jpeg': '.jpg',
+  'image/png': '.png',
+  'image/webp': '.webp',
+};
+
+const upload = multer({
+  storage: multer.diskStorage({
+    destination: (_req, _file, cb) => cb(null, UPLOADS_DIR),
+    filename: (_req, file, cb) => {
+      const ext = ALLOWED_MIMES[file.mimetype] || '.jpg';
+      cb(null, `trs_${Date.now()}_${crypto.randomBytes(6).toString('hex')}${ext}`);
+    },
+  }),
+  limits: { fileSize: 5 * 1024 * 1024 },
+  fileFilter: (_req, file, cb) => {
+    if (ALLOWED_MIMES[file.mimetype]) {
+      cb(null, true);
+    } else {
+      cb(new Error('Only JPG, PNG, and WebP images are permitted.'));
+    }
+  },
+});
+
+function wrap(
+  fn: (req: AuthedRequest, res: Response, next: NextFunction) => Promise<void> | void
+) {
+  return (req: AuthedRequest, res: Response, next: NextFunction) => {
+    Promise.resolve(fn(req, res, next)).catch((err) => {
+      console.error('[TRS API Error]', err);
+      if (!res.headersSent) {
+        res.status(500).json({ error: 'An internal server error occurred. Please try again.' });
+      }
+    });
+  };
+}
+
+// Health check always accessible even before MONGODB_URI is set
+router.get('/health', (_req: Request, res: Response) => {
+  res.json({
+    ok: isDbConnected(),
+    database: isDbConnected() ? 'mongodb_connected' : 'mongodb_not_configured',
+    message: getDbError() || 'Connected to MongoDB.',
+  });
+});
+
+// Require live MongoDB connection for write & account/admin data routes;
+// allow health, ZIP export (pre-setup), and read-only storefront catalog routes to render cleanly before MONGODB_URI is set
+router.use((req: Request, res: Response, next: NextFunction) => {
+  const isReadOnlyStorefront =
+    (req.method === 'GET' || req.method === 'HEAD') &&
+    (req.path === '/health' ||
+      req.path === '/admin/export-zip' ||
+      req.path === '/storefront' ||
+      req.path === '/categories' ||
+      req.path === '/products' ||
+      req.path.startsWith('/products/'));
+
+  if (isReadOnlyStorefront || (req.method === 'POST' && req.path === '/assistant/chat')) {
+    next();
+    return;
+  }
+  if (!isDbConnected()) {
+    res.status(503).json({
+      error:
+        getDbError() ||
+        'MongoDB is not connected yet. Please add MONGODB_URI in Settings > Secrets (or .env) and restart.',
+    });
+    return;
+  }
+  next();
+});
+
+// ============================================================================
+// SHARED MONGODB HYDRATION HELPERS
+// ============================================================================
+
+async function getSettingsMap(): Promise<Record<string, string>> {
+  if (!isDbConnected()) {
+    return { ...getSeedCatalog().settings };
+  }
+  const rows = await SiteSettingModel.find().lean();
+  const map: Record<string, string> = {};
+  for (const r of rows) map[r.key] = r.value;
+  return map;
+}
+
+async function getCategoriesWithSubs(includeInactive = false) {
+  if (!isDbConnected()) {
+    const seed = getSeedCatalog();
+    const countBySub = new Map<number, number>();
+    for (const p of seed.products) {
+      if (p.status === 'active') {
+        countBySub.set(p.subcategory_id, (countBySub.get(p.subcategory_id) || 0) + 1);
+      }
+    }
+    return seed.categories.map((c) => {
+      const childSubs = seed.subcategories
+        .filter((s) => s.category_id === c.id)
+        .map((s) => ({
+          ...s,
+          is_active: Boolean(s.is_active),
+          product_count: countBySub.get(s.id) || 0,
+        }));
+      const totalProducts = childSubs.reduce((acc, s) => acc + s.product_count, 0);
+      return {
+        ...c,
+        is_active: Boolean(c.is_active),
+        product_count: totalProducts,
+        subcategories: childSubs,
+      };
+    });
+  }
+
+  const catFilter = includeInactive ? {} : { is_active: true };
+  const subFilter = includeInactive ? {} : { is_active: true };
+
+  const [cats, subs, counts] = await Promise.all([
+    CategoryModel.find(catFilter).sort({ sort_order: 1, id: 1 }).lean(),
+    SubcategoryModel.find(subFilter).sort({ sort_order: 1, id: 1 }).lean(),
+    ProductModel.aggregate<{ _id: number; count: number }>([
+      { $match: { status: 'active' } },
+      { $group: { _id: '$subcategory_id', count: { $sum: 1 } } },
+    ]),
+  ]);
+
+  const countBySub = new Map<number, number>(counts.map((c) => [Number(c._id), Number(c.count)]));
+
+  return cats.map((c) => {
+    const childSubs = subs
+      .filter((s) => s.category_id === c.id)
+      .map((s) => ({
+        ...s,
+        is_active: Boolean(s.is_active),
+        product_count: countBySub.get(s.id) || 0,
+      }));
+    const totalProducts = childSubs.reduce((acc, s) => acc + s.product_count, 0);
+    return {
+      ...c,
+      is_active: Boolean(c.is_active),
+      product_count: totalProducts,
+      subcategories: childSubs,
+    };
+  });
+}
+
+async function hydrateProducts(
+  products: ProductDoc[],
+  includeRatings = false
+): Promise<Record<string, unknown>[]> {
+  if (products.length === 0) return [];
+
+  if (!isDbConnected()) {
+    const seed = getSeedCatalog();
+    const catMap = new Map(seed.categories.map((c) => [c.id, c]));
+    const subMap = new Map(seed.subcategories.map((s) => [s.id, s]));
+    const brandMap = new Map(seed.brands.map((b) => [b.id, b]));
+    const ratingMap = new Map<number, { avg: number | null; count: number }>();
+
+    if (includeRatings) {
+      const grouped = new Map<number, number[]>();
+      for (const r of seed.reviews) {
+        if (r.status === 'approved') {
+          const arr = grouped.get(r.product_id) || [];
+          arr.push(r.rating);
+          grouped.set(r.product_id, arr);
+        }
+      }
+      for (const [pid, ratings] of grouped.entries()) {
+        const sum = ratings.reduce((a, b) => a + b, 0);
+        ratingMap.set(pid, {
+          avg: Math.round((sum / ratings.length) * 10) / 10,
+          count: ratings.length,
+        });
+      }
+    }
+
+    return products.map((p) => {
+      const cat = catMap.get(p.category_id);
+      const sub = subMap.get(p.subcategory_id);
+      const brand = p.brand_id ? brandMap.get(p.brand_id) : undefined;
+      const ratingInfo = ratingMap.get(p.id);
+      return {
+        ...p,
+        category_name: cat?.name || '',
+        category_slug: cat?.slug || '',
+        subcategory_name: sub?.name || '',
+        subcategory_slug: sub?.slug || '',
+        brand_name: brand?.name || '',
+        colors: Array.isArray(p.colors) ? p.colors : [],
+        sizes: Array.isArray(p.sizes) ? p.sizes : [],
+        images: Array.isArray(p.images) ? p.images : [],
+        is_featured: Boolean(p.is_featured),
+        is_new_arrival: Boolean(p.is_new_arrival),
+        ...(includeRatings
+          ? { avg_rating: ratingInfo?.avg ?? null, review_count: ratingInfo?.count ?? 0 }
+          : {}),
+      };
+    });
+  }
+
+  const [cats, subs, brands] = await Promise.all([
+    CategoryModel.find().select({ id: 1, name: 1, slug: 1 }).lean(),
+    SubcategoryModel.find().select({ id: 1, name: 1, slug: 1 }).lean(),
+    BrandModel.find().select({ id: 1, name: 1, slug: 1 }).lean(),
+  ]);
+
+  const catMap = new Map(cats.map((c) => [c.id, c]));
+  const subMap = new Map(subs.map((s) => [s.id, s]));
+  const brandMap = new Map(brands.map((b) => [b.id, b]));
+
+  const ratingMap = new Map<number, { avg: number | null; count: number }>();
+  if (includeRatings) {
+    const productIds = products.map((p) => p.id);
+    const agg = await ReviewModel.aggregate<{ _id: number; avg: number; count: number }>([
+      { $match: { product_id: { $in: productIds }, status: 'approved' } },
+      { $group: { _id: '$product_id', avg: { $avg: '$rating' }, count: { $sum: 1 } } },
+    ]);
+    for (const r of agg) {
+      ratingMap.set(Number(r._id), {
+        avg: Math.round(r.avg * 10) / 10,
+        count: Number(r.count),
+      });
+    }
+  }
+
+  return products.map((p) => {
+    const cat = catMap.get(p.category_id);
+    const sub = subMap.get(p.subcategory_id);
+    const brand = p.brand_id ? brandMap.get(p.brand_id) : undefined;
+    const ratingInfo = ratingMap.get(p.id);
+    return {
+      ...p,
+      category_name: cat?.name || '',
+      category_slug: cat?.slug || '',
+      subcategory_name: sub?.name || '',
+      subcategory_slug: sub?.slug || '',
+      brand_name: brand?.name || '',
+      colors: Array.isArray(p.colors) ? p.colors : [],
+      sizes: Array.isArray(p.sizes) ? p.sizes : [],
+      images: Array.isArray(p.images) ? p.images : [],
+      is_featured: Boolean(p.is_featured),
+      is_new_arrival: Boolean(p.is_new_arrival),
+      ...(includeRatings
+        ? { avg_rating: ratingInfo?.avg ?? null, review_count: ratingInfo?.count ?? 0 }
+        : {}),
+    };
+  });
+}
+
+// ============================================================================
+// AUTHENTICATION & ADMIN SETUP
+// ============================================================================
+
+router.get(
+  '/auth/admin-status',
+  wrap(async (_req, res) => {
+    const envConfigured = Boolean(
+      process.env.ADMIN_PASSWORD && process.env.ADMIN_PASSWORD.trim().length > 0
+    );
+    const existingAdmin = await UserModel.findOne({ role: 'admin' }).select({ id: 1 }).lean();
+    res.json({
+      needsSetup: !envConfigured && !existingAdmin,
+      envConfigured,
+    });
+  })
+);
+
+router.post(
+  '/auth/admin-bootstrap',
+  authLimiter,
+  wrap(async (req, res) => {
+    const envConfigured = Boolean(
+      process.env.ADMIN_PASSWORD && process.env.ADMIN_PASSWORD.trim().length > 0
+    );
+    if (envConfigured) {
+      res
+        .status(403)
+        .json({ error: 'Administrator credentials are managed by server environment configuration.' });
+      return;
+    }
+    const existingAdmin = await UserModel.findOne({ role: 'admin' }).select({ id: 1 }).lean();
+    if (existingAdmin) {
+      res
+        .status(409)
+        .json({ error: 'Administrator account has already been claimed. Please sign in.' });
+      return;
+    }
+
+    const { name, email, password } = req.body as {
+      name?: unknown;
+      email?: unknown;
+      password?: unknown;
+    };
+    const cleanName = typeof name === 'string' && name.trim() ? name.trim() : 'TRS Administrator';
+    const cleanEmail = typeof email === 'string' ? email.trim().toLowerCase() : '';
+    const rawPass = typeof password === 'string' ? password : '';
+
+    if (!cleanEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+      res.status(400).json({ error: 'Please provide a valid administrator email address.' });
+      return;
+    }
+    if (rawPass.length < 8) {
+      res.status(400).json({ error: 'Administrator password must be at least 8 characters long.' });
+      return;
+    }
+
+    const hash = hashPassword(rawPass);
+    try {
+      const id = await getNextSequence('users');
+      await UserModel.create({
+        id,
+        name: cleanName,
+        email: cleanEmail,
+        phone: '',
+        password_hash: hash,
+        role: 'admin',
+        is_active: true,
+        created_at: nowIso(),
+      });
+      const token = signToken(id, 'admin');
+      setSessionCookie(req, res, token);
+      res.status(201).json({
+        token,
+        user: {
+          id,
+          name: cleanName,
+          email: cleanEmail,
+          phone: '',
+          role: 'admin',
+          address: '',
+          city: '',
+          postal_code: '',
+        },
+      });
+    } catch {
+      res.status(409).json({ error: 'That email address is already registered.' });
+    }
+  })
+);
+
+router.post(
+  '/auth/register',
+  authLimiter,
+  wrap(async (req, res) => {
+    const { name, email, phone, password } = req.body as {
+      name?: unknown;
+      email?: unknown;
+      phone?: unknown;
+      password?: unknown;
+    };
+    const cleanName = typeof name === 'string' ? name.trim() : '';
+    const cleanEmail = typeof email === 'string' ? email.trim().toLowerCase() : '';
+    const cleanPhone = typeof phone === 'string' ? phone.trim() : '';
+    const rawPass = typeof password === 'string' ? password : '';
+
+    if (cleanName.length < 2) {
+      res.status(400).json({ error: 'Please enter your full name.' });
+      return;
+    }
+    if (!cleanEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+      res.status(400).json({ error: 'Please enter a valid email address.' });
+      return;
+    }
+    if (rawPass.length < 8) {
+      res.status(400).json({ error: 'Password must be at least 8 characters long.' });
+      return;
+    }
+
+    const existing = await UserModel.findOne({ email: cleanEmail }).select({ id: 1 }).lean();
+    if (existing) {
+      res.status(409).json({ error: 'An account with this email already exists. Please sign in.' });
+      return;
+    }
+
+    const id = await getNextSequence('users');
+    await UserModel.create({
+      id,
+      name: cleanName,
+      email: cleanEmail,
+      phone: cleanPhone,
+      password_hash: hashPassword(rawPass),
+      role: 'customer',
+      is_active: true,
+      created_at: nowIso(),
+    });
+    const token = signToken(id, 'customer');
+    setSessionCookie(req, res, token);
+
+    res.status(201).json({
+      token,
+      user: {
+        id,
+        name: cleanName,
+        email: cleanEmail,
+        phone: cleanPhone,
+        role: 'customer',
+        address: '',
+        city: '',
+        postal_code: '',
+      },
+    });
+  })
+);
+
+router.post(
+  '/auth/login',
+  authLimiter,
+  wrap(async (req, res) => {
+    const { email, password } = req.body as { email?: unknown; password?: unknown };
+    const cleanEmail = typeof email === 'string' ? email.trim().toLowerCase() : '';
+    const rawPass = typeof password === 'string' ? password : '';
+    if (!cleanEmail || !rawPass) {
+      res.status(400).json({ error: 'Email and password are required.' });
+      return;
+    }
+
+    const envAdminPass = process.env.ADMIN_PASSWORD?.trim();
+    const envAdminEmail = (process.env.ADMIN_EMAIL?.trim() || 'admin@trstextiles.pk').toLowerCase();
+    if (envAdminPass && cleanEmail === envAdminEmail) {
+      const passBuf = Buffer.from(rawPass);
+      const envBuf = Buffer.from(envAdminPass);
+      if (passBuf.length === envBuf.length && crypto.timingSafeEqual(passBuf, envBuf)) {
+        let adminRow = await UserModel.findOne({ email: cleanEmail }).lean();
+        if (!adminRow) {
+          const id = await getNextSequence('users');
+          const created = await UserModel.create({
+            id,
+            name: 'TRS Administrator',
+            email: cleanEmail,
+            phone: '',
+            password_hash: hashPassword(envAdminPass),
+            role: 'admin',
+            is_active: true,
+            created_at: nowIso(),
+          });
+          adminRow = created.toObject();
+        } else if (adminRow.role !== 'admin' || !adminRow.is_active) {
+          await UserModel.updateOne({ id: adminRow.id }, { $set: { role: 'admin', is_active: true } });
+        }
+        const token = signToken(adminRow.id, 'admin');
+        setSessionCookie(req, res, token);
+        res.json({
+          token,
+          user: {
+            id: adminRow.id,
+            name: adminRow.name,
+            email: adminRow.email,
+            phone: adminRow.phone || '',
+            role: 'admin',
+            address: adminRow.address || '',
+            city: adminRow.city || '',
+            postal_code: adminRow.postal_code || '',
+          },
+        });
+        return;
+      }
+    }
+
+    const user = await UserModel.findOne({ email: cleanEmail }).lean();
+    if (!user || !verifyPassword(rawPass, String(user.password_hash))) {
+      res.status(401).json({ error: 'Invalid email or password.' });
+      return;
+    }
+    if (!user.is_active) {
+      res
+        .status(403)
+        .json({ error: 'This account has been suspended. Please contact TRS Textiles support.' });
+      return;
+    }
+
+    const role = user.role === 'admin' ? 'admin' : 'customer';
+    const token = signToken(user.id, role);
+    setSessionCookie(req, res, token);
+    res.json({
+      token,
+      user: {
+        id: user.id,
+        name: user.name,
+        email: user.email,
+        phone: user.phone || '',
+        role,
+        address: user.address || '',
+        city: user.city || '',
+        postal_code: user.postal_code || '',
+      },
+    });
+  })
+);
+
+router.post('/auth/logout', (req: Request, res: Response) => {
+  clearSessionCookie(req, res);
+  res.json({ ok: true });
+});
+
+router.post(
+  '/auth/forgot-password',
+  authLimiter,
+  wrap(async (req, res) => {
+    const cleanEmail = typeof req.body?.email === 'string' ? req.body.email.trim().toLowerCase() : '';
+    if (!cleanEmail) {
+      res.status(400).json({ error: 'Please enter your registered email address.' });
+      return;
+    }
+
+    const user = await UserModel.findOne({ email: cleanEmail }).select({ id: 1 }).lean();
+    if (!user) {
+      res.json({
+        message: 'If an account matches that email, a password reset code has been sent to your inbox.',
+      });
+      return;
+    }
+
+    const rawCode = crypto.randomBytes(4).toString('hex').toUpperCase();
+    const codeHash = crypto.createHash('sha256').update(rawCode).digest('hex');
+    const expiresAt = Date.now() + 15 * 60 * 1000;
+
+    await UserModel.updateOne(
+      { id: user.id },
+      { $set: { reset_token_hash: codeHash, reset_token_expires: expiresAt } }
+    );
+
+    if (isSmtpConfigured()) {
+      void sendPasswordResetEmail(cleanEmail, rawCode);
+    } else {
+      console.info(`[TRS Password Reset] SMTP not configured. Reset code for ${cleanEmail}: ${rawCode}`);
+    }
+
+    res.json({
+      message: isSmtpConfigured()
+        ? 'If an account matches that email, a verification code has been sent to your email address (valid for 15 minutes).'
+        : 'A password reset code has been generated. Configure SMTP in .env to deliver reset emails automatically, or check server logs during local testing.',
+    });
+  })
+);
+
+router.post(
+  '/auth/reset-password',
+  authLimiter,
+  wrap(async (req, res) => {
+    const { email, code, newPassword } = req.body as {
+      email?: unknown;
+      code?: unknown;
+      newPassword?: unknown;
+    };
+    const cleanEmail = typeof email === 'string' ? email.trim().toLowerCase() : '';
+    const cleanCode = typeof code === 'string' ? code.trim().toUpperCase() : '';
+    const rawNewPass = typeof newPassword === 'string' ? newPassword : '';
+
+    if (!cleanEmail || !cleanCode || rawNewPass.length < 8) {
+      res
+        .status(400)
+        .json({ error: 'Email, verification code, and a new password (min 8 characters) are required.' });
+      return;
+    }
+
+    const user = await UserModel.findOne({ email: cleanEmail })
+      .select({ id: 1, reset_token_hash: 1, reset_token_expires: 1 })
+      .lean();
+
+    if (
+      !user ||
+      !user.reset_token_hash ||
+      !user.reset_token_expires ||
+      user.reset_token_expires < Date.now()
+    ) {
+      res.status(400).json({ error: 'Invalid or expired reset code.' });
+      return;
+    }
+
+    const codeHash = crypto.createHash('sha256').update(cleanCode).digest('hex');
+    if (codeHash !== user.reset_token_hash) {
+      res.status(400).json({ error: 'Invalid verification code.' });
+      return;
+    }
+
+    await UserModel.updateOne(
+      { id: user.id },
+      {
+        $set: {
+          password_hash: hashPassword(rawNewPass),
+          reset_token_hash: null,
+          reset_token_expires: null,
+        },
+      }
+    );
+
+    res.json({ message: 'Password updated successfully. You may now sign in with your new password.' });
+  })
+);
+
+router.get('/auth/me', requireAuth, (req: AuthedRequest, res: Response) => {
+  res.json({ user: req.user });
+});
+
+// ============================================================================
+// PUBLIC STOREFRONT APIs
+// ============================================================================
+
+router.get(
+  '/storefront',
+  wrap(async (_req, res) => {
+    if (!isDbConnected()) {
+      const seed = getSeedCatalog();
+      const categories = await getCategoriesWithSubs(false);
+      const banners = [...seed.banners].sort((a, b) => a.sort_order - b.sort_order || a.id - b.id);
+      const brands = [...seed.brands].sort((a, b) => a.name.localeCompare(b.name));
+      const featuredRaw = seed.products.filter((p) => p.is_featured).slice(0, 8);
+      const newRaw = seed.products.filter((p) => p.is_new_arrival).slice(0, 8);
+      const saleRaw = seed.products
+        .filter((p) => p.discount_price !== null && p.discount_price < p.price)
+        .sort((a, b) => b.price - (b.discount_price || b.price) - (a.price - (a.discount_price || a.price)))
+        .slice(0, 8);
+
+      const [featuredProducts, newArrivals, saleProducts] = await Promise.all([
+        hydrateProducts(featuredRaw),
+        hydrateProducts(newRaw),
+        hydrateProducts(saleRaw),
+      ]);
+
+      res.json({
+        categories,
+        banners,
+        brands,
+        featuredProducts,
+        newArrivals,
+        saleProducts,
+        settings: { ...seed.settings },
+      });
+      return;
+    }
+
+    const safeStep = async <T>(step: string, fallback: T, fn: () => Promise<T>): Promise<T> => {
+      try {
+        return await fn();
+      } catch (err) {
+        console.error('[STOREFRONT_FAIL]', step, err instanceof Error ? err.message : err);
+        return fallback;
+      }
+    };
+
+    const [categories, banners, brands, featuredRaw, newRaw, saleRaw, settings] = await Promise.all([
+      safeStep('categories', [], () => getCategoriesWithSubs(false)),
+      safeStep('banners', [], () => BannerModel.find({ is_active: true }).sort({ sort_order: 1, id: 1 }).lean()),
+      safeStep('brands', [], () => BrandModel.find({ is_active: true }).sort({ name: 1 }).lean()),
+      safeStep('featuredRaw', [], () =>
+        ProductModel.find({ status: 'active', is_featured: true }).sort({ created_at: -1, id: -1 }).limit(8).lean()
+      ),
+      safeStep('newRaw', [], () =>
+        ProductModel.find({ status: 'active', is_new_arrival: true }).sort({ created_at: -1, id: -1 }).limit(8).lean()
+      ),
+      safeStep('saleRaw', [], () =>
+        ProductModel.find({ status: 'active' })
+          .sort({ created_at: -1, id: -1 })
+          .limit(50)
+          .lean()
+      ),
+      safeStep('settings', {}, () => getSettingsMap()),
+    ]);
+
+    const sortedSale = [...saleRaw]
+      .filter((p) => typeof p.discount_price === 'number' && p.discount_price > 0 && p.discount_price < p.price)
+      .sort((a, b) => b.price - (b.discount_price || b.price) - (a.price - (a.discount_price || a.price)))
+      .slice(0, 8);
+
+    const [featuredProducts, newArrivals, saleProducts] = await Promise.all([
+      safeStep('hydrateFeatured', [], () => hydrateProducts(featuredRaw)),
+      safeStep('hydrateNew', [], () => hydrateProducts(newRaw)),
+      safeStep('hydrateSale', [], () => hydrateProducts(sortedSale)),
+    ]);
+
+    res.json({
+      categories,
+      banners,
+      brands,
+      featuredProducts,
+      newArrivals,
+      saleProducts,
+      settings,
+    });
+  })
+);
+
+router.get(
+  '/categories',
+  wrap(async (_req, res) => {
+    res.json({ categories: await getCategoriesWithSubs(false) });
+  })
+);
+
+router.get(
+  '/products',
+  wrap(async (req, res) => {
+    const q = req.query as Record<string, unknown>;
+    const category = typeof q.category === 'string' ? q.category.trim() : '';
+    const subcategory = typeof q.subcategory === 'string' ? q.subcategory.trim() : '';
+    const fabric = typeof q.fabric === 'string' ? q.fabric.trim() : '';
+    const brand = typeof q.brand === 'string' ? q.brand.trim() : '';
+    const search = typeof q.search === 'string' ? q.search.trim() : '';
+    const minPrice = typeof q.minPrice === 'string' ? q.minPrice : '';
+    const maxPrice = typeof q.maxPrice === 'string' ? q.maxPrice : '';
+    const featured = q.featured === 'true';
+    const newArrival = q.newArrival === 'true';
+    const onSale = q.onSale === 'true';
+    const inStock = q.inStock === 'true';
+    const sort = typeof q.sort === 'string' ? q.sort : 'newest';
+    const limit = typeof q.limit === 'string' ? q.limit : '';
+    const page = typeof q.page === 'string' ? q.page : '';
+
+    const effectivePrice = (p: ProductDoc) =>
+      p.discount_price !== null && p.discount_price > 0 ? p.discount_price : p.price;
+
+    if (!isDbConnected()) {
+      const seed = getSeedCatalog();
+      const fabrics = Array.from(
+        new Set(seed.products.map((p) => p.fabric_type).filter(Boolean))
+      ).sort();
+
+      let list: ProductDoc[] = [...seed.products];
+
+      if (category) {
+        const catDoc = seed.categories.find((c) => c.slug === category);
+        if (!catDoc) {
+          res.json({ products: [], fabrics, total: 0, page: 1, limit: 1, totalPages: 1 });
+          return;
+        }
+        list = list.filter((p) => p.category_id === catDoc.id);
+      }
+      if (subcategory) {
+        const subLower = subcategory.toLowerCase();
+        const subIds = new Set(
+          seed.subcategories
+            .filter((s) => s.slug === subcategory || s.name.toLowerCase() === subLower)
+            .map((s) => s.id)
+        );
+        list = list.filter((p) => subIds.has(p.subcategory_id));
+      }
+      if (fabric) {
+        const fabLower = fabric.toLowerCase();
+        list = list.filter((p) => p.fabric_type.toLowerCase() === fabLower);
+      }
+      if (brand) {
+        const bLower = brand.toLowerCase();
+        const bIds = new Set(
+          seed.brands
+            .filter((b) => b.slug === brand || b.name.toLowerCase() === bLower)
+            .map((b) => b.id)
+        );
+        list = list.filter((p) => p.brand_id !== null && bIds.has(p.brand_id));
+      }
+      if (search) {
+        const sLower = search.toLowerCase();
+        const matchedSubIds = new Set(
+          seed.subcategories
+            .filter((s) => s.name.toLowerCase().includes(sLower))
+            .map((s) => s.id)
+        );
+        list = list.filter(
+          (p) =>
+            p.name.toLowerCase().includes(sLower) ||
+            p.description.toLowerCase().includes(sLower) ||
+            p.fabric_type.toLowerCase().includes(sLower) ||
+            p.sku.toLowerCase().includes(sLower) ||
+            matchedSubIds.has(p.subcategory_id)
+        );
+      }
+      if (featured) list = list.filter((p) => p.is_featured);
+      if (newArrival) list = list.filter((p) => p.is_new_arrival);
+      if (inStock) list = list.filter((p) => p.stock_quantity > 0);
+      if (onSale) list = list.filter((p) => p.discount_price !== null && p.discount_price < p.price);
+      if (minPrice && !Number.isNaN(Number(minPrice))) {
+        list = list.filter((p) => effectivePrice(p) >= Number(minPrice));
+      }
+      if (maxPrice && !Number.isNaN(Number(maxPrice))) {
+        list = list.filter((p) => effectivePrice(p) <= Number(maxPrice));
+      }
+
+      list.sort((a, b) => {
+        switch (sort) {
+          case 'price_asc':
+            return effectivePrice(a) - effectivePrice(b);
+          case 'price_desc':
+            return effectivePrice(b) - effectivePrice(a);
+          case 'name_asc':
+            return a.name.localeCompare(b.name);
+          case 'name_desc':
+            return b.name.localeCompare(a.name);
+          case 'featured':
+            if (a.is_featured !== b.is_featured) return a.is_featured ? -1 : 1;
+            return b.id - a.id;
+          default:
+            return b.id - a.id;
+        }
+      });
+
+      const total = list.length;
+      const parsedLimit =
+        limit && !Number.isNaN(Number(limit)) ? Math.max(1, Math.min(60, Number(limit))) : 0;
+      const parsedPage = page && !Number.isNaN(Number(page)) ? Math.max(1, Number(page)) : 1;
+      const sliced =
+        parsedLimit > 0
+          ? list.slice((parsedPage - 1) * parsedLimit, parsedPage * parsedLimit)
+          : list;
+      const hydrated = await hydrateProducts(sliced, true);
+
+      res.json({
+        products: hydrated,
+        fabrics,
+        total,
+        page: parsedPage,
+        limit: parsedLimit || total || 1,
+        totalPages: parsedLimit > 0 ? Math.max(1, Math.ceil(total / parsedLimit)) : 1,
+      });
+      return;
+    }
+
+    const filter: Record<string, unknown> = { status: 'active' };
+
+    if (category) {
+      const catDoc = await CategoryModel.findOne({ slug: category }).select({ id: 1 }).lean();
+      if (!catDoc) {
+        const fabrics = (await ProductModel.distinct('fabric_type', { status: 'active' })).filter((f): f is string => typeof f === 'string' && f.trim().length > 0);
+        res.json({ products: [], fabrics: fabrics.sort(), total: 0, page: 1, limit: 1, totalPages: 1 });
+        return;
+      }
+      filter.category_id = catDoc.id;
+    }
+
+    if (subcategory) {
+      const subRegex = new RegExp(`^${escapeRegex(subcategory)}$`, 'i');
+      const subDocs = await SubcategoryModel.find({
+        $or: [{ slug: subcategory }, { name: subRegex }],
+      })
+        .select({ id: 1 })
+        .lean();
+      if (subDocs.length === 0) {
+        const fabrics = (await ProductModel.distinct('fabric_type', { status: 'active' })).filter((f): f is string => typeof f === 'string' && f.trim().length > 0);
+        res.json({ products: [], fabrics: fabrics.sort(), total: 0, page: 1, limit: 1, totalPages: 1 });
+        return;
+      }
+      filter.subcategory_id = { $in: subDocs.map((s) => s.id) };
+    }
+
+    if (fabric) {
+      filter.fabric_type = new RegExp(`^${escapeRegex(fabric)}$`, 'i');
+    }
+
+    if (brand) {
+      const brandRegex = new RegExp(`^${escapeRegex(brand)}$`, 'i');
+      const brandDocs = await BrandModel.find({
+        $or: [{ slug: brand }, { name: brandRegex }],
+      })
+        .select({ id: 1 })
+        .lean();
+      if (brandDocs.length === 0) {
+        const fabrics = (await ProductModel.distinct('fabric_type', { status: 'active' })).filter((f): f is string => typeof f === 'string' && f.trim().length > 0);
+        res.json({ products: [], fabrics: fabrics.sort(), total: 0, page: 1, limit: 1, totalPages: 1 });
+        return;
+      }
+      filter.brand_id = { $in: brandDocs.map((b) => b.id) };
+    }
+
+    if (search) {
+      const rx = new RegExp(escapeRegex(search), 'i');
+      const matchedSubs = await SubcategoryModel.find({ name: rx }).select({ id: 1 }).lean();
+      const orClauses: Record<string, unknown>[] = [
+        { name: rx },
+        { description: rx },
+        { fabric_type: rx },
+        { sku: rx },
+      ];
+      if (matchedSubs.length > 0) {
+        orClauses.push({ subcategory_id: { $in: matchedSubs.map((s) => s.id) } });
+      }
+      filter.$or = orClauses;
+    }
+
+    if (featured) filter.is_featured = true;
+    if (newArrival) filter.is_new_arrival = true;
+    if (inStock) filter.stock_quantity = { $gt: 0 };
+
+    const exprClauses: Record<string, unknown>[] = [];
+    const effectivePriceExpr = { $ifNull: ['$discount_price', '$price'] };
+    if (minPrice && !Number.isNaN(Number(minPrice))) {
+      exprClauses.push({ $gte: [effectivePriceExpr, Number(minPrice)] });
+    }
+    if (maxPrice && !Number.isNaN(Number(maxPrice))) {
+      exprClauses.push({ $lte: [effectivePriceExpr, Number(maxPrice)] });
+    }
+    if (onSale) {
+      exprClauses.push({ $and: [{ $gt: ['$discount_price', 0] }, { $lt: ['$discount_price', '$price'] }] });
+    }
+    if (exprClauses.length === 1) {
+      filter.$expr = exprClauses[0];
+    } else if (exprClauses.length > 1) {
+      filter.$expr = { $and: exprClauses };
+    }
+
+    const allMatched = await ProductModel.find(filter).lean();
+
+    allMatched.sort((a, b) => {
+      switch (sort) {
+        case 'price_asc':
+          return effectivePrice(a) - effectivePrice(b);
+        case 'price_desc':
+          return effectivePrice(b) - effectivePrice(a);
+        case 'name_asc':
+          return a.name.localeCompare(b.name);
+        case 'name_desc':
+          return b.name.localeCompare(a.name);
+        case 'featured':
+          if (a.is_featured !== b.is_featured) return a.is_featured ? -1 : 1;
+          return b.created_at.localeCompare(a.created_at) || b.id - a.id;
+        default:
+          return b.created_at.localeCompare(a.created_at) || b.id - a.id;
+      }
+    });
+
+    const total = allMatched.length;
+    const parsedLimit =
+      limit && !Number.isNaN(Number(limit)) ? Math.max(1, Math.min(60, Number(limit))) : 0;
+    const parsedPage = page && !Number.isNaN(Number(page)) ? Math.max(1, Number(page)) : 1;
+
+    const sliced =
+      parsedLimit > 0
+        ? allMatched.slice((parsedPage - 1) * parsedLimit, parsedPage * parsedLimit)
+        : allMatched;
+
+    const [hydrated, fabricsRaw] = await Promise.all([
+      hydrateProducts(sliced, true),
+      ProductModel.distinct('fabric_type', { status: 'active' }),
+    ]);
+
+    res.json({
+      products: hydrated,
+      fabrics: (fabricsRaw as string[]).sort(),
+      total,
+      page: parsedPage,
+      limit: parsedLimit || total || 1,
+      totalPages: parsedLimit > 0 ? Math.max(1, Math.ceil(total / parsedLimit)) : 1,
+    });
+  })
+);
+
+router.get(
+  '/products/:slug',
+  wrap(async (req, res) => {
+    const slug = String(req.params.slug || '').trim();
+    const numericId = /^\d+$/.test(slug) ? Number(slug) : null;
+
+    if (!isDbConnected()) {
+      const seed = getSeedCatalog();
+      const row = seed.products.find(
+        (p) => p.slug === slug || (numericId !== null && p.id === numericId)
+      );
+      if (!row) {
+        res.status(404).json({ error: 'Product not found.' });
+        return;
+      }
+      const reviews = seed.reviews.filter((r) => r.product_id === row.id && r.status === 'approved');
+      const relatedRaw = seed.products
+        .filter((p) => p.category_id === row.category_id && p.id !== row.id)
+        .slice(0, 4);
+      const [hydratedList, relatedProducts] = await Promise.all([
+        hydrateProducts([row], false),
+        hydrateProducts(relatedRaw, false),
+      ]);
+      res.json({
+        product: hydratedList[0],
+        reviews,
+        relatedProducts,
+      });
+      return;
+    }
+
+    const query = numericId !== null ? { $or: [{ slug }, { id: numericId }] } : { slug };
+
+    const row = await ProductModel.findOne(query).lean();
+    if (!row) {
+      res.status(404).json({ error: 'Product not found.' });
+      return;
+    }
+
+    const hydratedList = await hydrateProducts([row], false);
+    const [reviews, relatedRaw] = await Promise.all([
+      ReviewModel.find({ product_id: row.id, status: 'approved' }).sort({ created_at: -1 }).lean().catch(() => []),
+      ProductModel.find({ category_id: row.category_id, _id: { $ne: row._id }, status: 'active' })
+        .sort({ is_featured: -1, created_at: -1 })
+        .limit(4)
+        .lean()
+        .catch(() => []),
+    ]);
+    const relatedProducts = await hydrateProducts(relatedRaw, false).catch(() => []);
+
+    res.json({
+      product: hydratedList[0],
+      reviews,
+      relatedProducts,
+    });
+  })
+);
+
+router.post(
+  '/products/:id/reviews',
+  publicFormLimiter,
+  optionalAuth,
+  wrap(async (req, res) => {
+    const productId = Number(req.params.id);
+    if (Number.isNaN(productId)) {
+      res.status(404).json({ error: 'Product not found.' });
+      return;
+    }
+    const { customer_name, rating, title, comment } = req.body as {
+      customer_name?: unknown;
+      rating?: unknown;
+      title?: unknown;
+      comment?: unknown;
+    };
+    const product = await ProductModel.findOne({ id: productId }).select({ id: 1 }).lean();
+    if (!product) {
+      res.status(404).json({ error: 'Product not found.' });
+      return;
+    }
+    const name = (req.user?.name || (typeof customer_name === 'string' ? customer_name : '')).trim();
+    const cleanComment = typeof comment === 'string' ? comment.trim() : '';
+    const cleanTitle = typeof title === 'string' ? title.trim() : '';
+    const numRating = Number(rating);
+
+    if (!name || !cleanComment || Number.isNaN(numRating) || numRating < 1 || numRating > 5) {
+      res.status(400).json({ error: 'Please provide your name, rating (1-5), and review comment.' });
+      return;
+    }
+
+    const id = await getNextSequence('reviews');
+    const created = await ReviewModel.create({
+      id,
+      product_id: productId,
+      user_id: req.user?.id ?? null,
+      customer_name: name,
+      rating: numRating,
+      title: cleanTitle,
+      comment: cleanComment,
+      status: 'pending',
+      created_at: nowIso(),
+    });
+
+    res.status(201).json({
+      review: created.toObject(),
+      pendingApproval: true,
+      message: 'Thank you! Your review has been submitted and will appear once approved by our team.',
+    });
+  })
+);
+
+router.post(
+  '/coupons/validate',
+  wrap(async (req, res) => {
+    const cleanCode = typeof req.body?.code === 'string' ? req.body.code.trim().toUpperCase() : '';
+    const sub = Number(req.body?.subtotal || 0);
+    if (!cleanCode) {
+      res.status(400).json({ error: 'Please enter a coupon code.' });
+      return;
+    }
+
+    const coupon = await CouponModel.findOne({ code: cleanCode, is_active: true }).lean();
+    if (!coupon) {
+      res.status(404).json({ error: 'Coupon code not found or inactive.' });
+      return;
+    }
+    if (coupon.expires_at && coupon.expires_at < new Date().toISOString().slice(0, 10)) {
+      res.status(400).json({ error: 'This coupon has expired.' });
+      return;
+    }
+    if (coupon.used_count >= coupon.max_uses) {
+      res.status(400).json({ error: 'This coupon has reached its redemption limit.' });
+      return;
+    }
+    if (sub < coupon.min_order_amount) {
+      res.status(400).json({
+        error: `Minimum order of Rs. ${coupon.min_order_amount.toLocaleString()} required for this coupon.`,
+      });
+      return;
+    }
+
+    const discountAmount =
+      coupon.discount_type === 'percentage'
+        ? Math.round((sub * coupon.discount_value) / 100)
+        : Math.min(sub, coupon.discount_value);
+
+    res.json({
+      coupon: {
+        code: coupon.code,
+        description: coupon.description,
+        discount_type: coupon.discount_type,
+        discount_value: coupon.discount_value,
+        discountAmount,
+      },
+    });
+  })
+);
+
+router.post(
+  '/contact',
+  publicFormLimiter,
+  wrap(async (req, res) => {
+    const { name, email, phone, subject, message } = req.body as Record<string, unknown>;
+    const cleanName = typeof name === 'string' ? name.trim() : '';
+    const cleanEmail = typeof email === 'string' ? email.trim().toLowerCase() : '';
+    const cleanPhone = typeof phone === 'string' ? phone.trim() : '';
+    const cleanSubject = typeof subject === 'string' ? subject.trim() : '';
+    const cleanMessage = typeof message === 'string' ? message.trim() : '';
+
+    if (!cleanName || !cleanEmail || !cleanSubject || !cleanMessage) {
+      res.status(400).json({ error: 'Name, email, subject, and message are required.' });
+      return;
+    }
+
+    const id = await getNextSequence('contact_inquiries');
+    await ContactInquiryModel.create({
+      id,
+      name: cleanName,
+      email: cleanEmail,
+      phone: cleanPhone,
+      subject: cleanSubject,
+      message: cleanMessage,
+      status: 'new',
+      admin_notes: '',
+      created_at: nowIso(),
+    });
+
+    const settings = await getSettingsMap();
+    void sendContactInquiryAlert({
+      adminEmail: settings.support_email || process.env.ADMIN_EMAIL || '',
+      name: cleanName,
+      email: cleanEmail,
+      phone: cleanPhone,
+      subject: cleanSubject,
+      message: cleanMessage,
+    });
+
+    res.status(201).json({
+      id,
+      message: 'Thank you for contacting TRS TEXTILES. Our customer care team will respond shortly.',
+    });
+  })
+);
+
+router.post(
+  '/newsletter',
+  publicFormLimiter,
+  wrap(async (req, res) => {
+    const cleanEmail = typeof req.body?.email === 'string' ? req.body.email.trim().toLowerCase() : '';
+    if (!cleanEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+      res.status(400).json({ error: 'Please enter a valid email address.' });
+      return;
+    }
+    const existing = await NewsletterSubscriberModel.findOne({ email: cleanEmail }).lean();
+    if (!existing) {
+      const id = await getNextSequence('newsletter_subscribers');
+      await NewsletterSubscriberModel.create({ id, email: cleanEmail, created_at: nowIso() });
+    }
+    res.status(201).json({ message: 'Thank you for subscribing to TRS TEXTILES seasonal updates.' });
+  })
+);
+
+router.post(
+  '/assistant/chat',
+  assistantLimiter,
+  wrap(async (req, res) => {
+    const { message, history, currentPath } = req.body as {
+      message?: unknown;
+      history?: unknown;
+      currentPath?: unknown;
+    };
+
+    const cleanMessage = typeof message === 'string' ? message.trim() : '';
+    if (!cleanMessage) {
+      res.status(400).json({ error: 'Please enter a message for the TRS AI Assistant.' });
+      return;
+    }
+    if (cleanMessage.length > 1000) {
+      res.status(400).json({ error: 'Message is too long. Please keep it under 1,000 characters.' });
+      return;
+    }
+
+    const safeHistory: AssistantHistoryItem[] = Array.isArray(history)
+      ? history
+          .slice(-10)
+          .filter(
+            (item): item is AssistantHistoryItem =>
+              Boolean(item) &&
+              typeof item === 'object' &&
+              ((item as AssistantHistoryItem).role === 'user' ||
+                (item as AssistantHistoryItem).role === 'assistant') &&
+              typeof (item as AssistantHistoryItem).text === 'string'
+          )
+          .map((item) => ({
+            role: item.role,
+            text: item.text.slice(0, 800),
+          }))
+      : [];
+
+    const safePath =
+      typeof currentPath === 'string' && currentPath.startsWith('/') ? currentPath.slice(0, 200) : '/';
+
+    try {
+      const result = await runFabricConcierge({
+        message: cleanMessage,
+        history: safeHistory,
+        currentPath: safePath,
+      });
+      res.json(result);
+    } catch (err) {
+      const rawStatus = Number(
+        (err as { status?: number; statusCode?: number })?.status ||
+          (err as { statusCode?: number })?.statusCode ||
+          0
+      );
+      const errMsg = err instanceof Error ? err.message : 'Unable to reach TRS AI Assistant right now.';
+      const lower = errMsg.toLowerCase();
+
+      if (rawStatus === 429 || lower.includes('resource_exhausted') || lower.includes('quota')) {
+        res.status(429).json({
+          error:
+            'TRS AI Assistant is experiencing high demand right now. Please try again in a moment or message us on WhatsApp.',
+        });
+        return;
+      }
+      if (
+        rawStatus === 401 ||
+        rawStatus === 403 ||
+        lower.includes('api_key_invalid') ||
+        lower.includes('permission_denied')
+      ) {
+        res.status(503).json({
+          error:
+            'TRS AI Assistant service key needs verification in Settings > Secrets. You can still reach us directly on WhatsApp.',
+        });
+        return;
+      }
+      res.status(rawStatus >= 400 && rawStatus < 600 ? rawStatus : 500).json({
+        error: errMsg,
+      });
+    }
+  })
+);
+
+router.get(
+  '/orders/track',
+  publicFormLimiter,
+  wrap(async (req, res) => {
+    const orderNumber =
+      typeof req.query.orderNumber === 'string' ? req.query.orderNumber.trim().toUpperCase() : '';
+    const contact =
+      typeof req.query.contact === 'string' ? req.query.contact.trim().toLowerCase() : '';
+
+    if (!orderNumber) {
+      res.status(400).json({ error: 'Order number is required.' });
+      return;
+    }
+    if (!contact) {
+      res
+        .status(400)
+        .json({ error: 'Please enter the email address or phone number used for this order.' });
+      return;
+    }
+
+    const order = await OrderModel.findOne({
+      order_number: new RegExp(`^${escapeRegex(orderNumber)}$`, 'i'),
+    }).lean();
+
+    if (!order) {
+      res
+        .status(404)
+        .json({ error: 'No matching order found. Please verify your order number and contact.' });
+      return;
+    }
+
+    const normalizedPhone = String(order.customer_phone || '').replace(/\D+/g, '');
+    const normalizedContactPhone = contact.replace(/\D+/g, '');
+    const emailMatches = String(order.customer_email || '').toLowerCase() === contact;
+    const phoneMatches =
+      normalizedContactPhone.length >= 7 &&
+      normalizedPhone.endsWith(normalizedContactPhone.slice(-10));
+
+    if (!emailMatches && !phoneMatches) {
+      res.status(404).json({ error: 'Order details do not match the provided email or phone number.' });
+      return;
+    }
+
+    res.json({
+      order: {
+        order_number: order.order_number,
+        order_status: order.order_status,
+        payment_status: order.payment_status,
+        payment_method: order.payment_method,
+        payment_reference: order.payment_reference || '',
+        tracking_number: order.tracking_number,
+        city: order.city,
+        subtotal: order.subtotal,
+        discount_amount: order.discount_amount,
+        shipping_cost: order.shipping_cost,
+        total_amount: order.total_amount,
+        created_at: order.created_at,
+        items: order.items || [],
+      },
+    });
+  })
+);
+
+// ============================================================================
+// CUSTOMER ACCOUNT, CART, WISHLIST & ORDERS
+// ============================================================================
+
+router.get('/account/profile', requireAuth, (req: AuthedRequest, res: Response) => {
+  res.json({ user: req.user });
+});
+
+router.put(
+  '/account/profile',
+  requireAuth,
+  wrap(async (req, res) => {
+    const { name, phone, address, city, postal_code } = req.body as Record<string, unknown>;
+    const cleanName = typeof name === 'string' ? name.trim() : '';
+    if (!cleanName) {
+      res.status(400).json({ error: 'Name is required.' });
+      return;
+    }
+    await UserModel.updateOne(
+      { id: req.user!.id },
+      {
+        $set: {
+          name: cleanName,
+          phone: typeof phone === 'string' ? phone.trim() : '',
+          address: typeof address === 'string' ? address.trim() : '',
+          city: typeof city === 'string' ? city.trim() : '',
+          postal_code: typeof postal_code === 'string' ? postal_code.trim() : '',
+        },
+      }
+    );
+    const updated = await UserModel.findOne({ id: req.user!.id })
+      .select({ id: 1, name: 1, email: 1, phone: 1, role: 1, address: 1, city: 1, postal_code: 1 })
+      .lean();
+    res.json({ user: updated });
+  })
+);
+
+router.put(
+  '/account/password',
+  requireAuth,
+  wrap(async (req, res) => {
+    const currentPassword = typeof req.body?.currentPassword === 'string' ? req.body.currentPassword : '';
+    const newPassword = typeof req.body?.newPassword === 'string' ? req.body.newPassword : '';
+    if (!currentPassword || newPassword.length < 8) {
+      res
+        .status(400)
+        .json({ error: 'Current password and a new password (min 8 characters) are required.' });
+      return;
+    }
+    const user = await UserModel.findOne({ id: req.user!.id }).select({ password_hash: 1 }).lean();
+    if (!user || !verifyPassword(currentPassword, user.password_hash)) {
+      res.status(400).json({ error: 'Current password is incorrect.' });
+      return;
+    }
+    await UserModel.updateOne(
+      { id: req.user!.id },
+      { $set: { password_hash: hashPassword(newPassword) } }
+    );
+    res.json({ message: 'Password changed successfully.' });
+  })
+);
+
+router.get(
+  '/cart',
+  requireAuth,
+  wrap(async (req, res) => {
+    const cartRows = await CartItemModel.find({ user_id: req.user!.id })
+      .sort({ created_at: -1 })
+      .lean();
+    if (cartRows.length === 0) {
+      res.json({ items: [] });
+      return;
+    }
+    const prodIds = cartRows.map((c) => c.product_id);
+    const prods = await ProductModel.find({ id: { $in: prodIds } }).lean();
+    const prodMap = new Map(prods.map((p) => [p.id, p]));
+
+    const items = cartRows
+      .map((ci) => {
+        const p = prodMap.get(ci.product_id);
+        if (!p) return null;
+        return {
+          id: ci.id,
+          product_id: ci.product_id,
+          quantity: ci.quantity,
+          selected_color: ci.selected_color || '',
+          selected_size: ci.selected_size || '',
+          name: p.name,
+          slug: p.slug,
+          sku: p.sku,
+          price: p.price,
+          discount_price: p.discount_price,
+          image: p.images[0] || '',
+          stock_quantity: p.stock_quantity,
+          fabric_type: p.fabric_type,
+        };
+      })
+      .filter(Boolean);
+
+    res.json({ items });
+  })
+);
+
+router.post(
+  '/cart',
+  requireAuth,
+  wrap(async (req, res) => {
+    const pid = Number(req.body?.product_id);
+    const qty = Math.max(1, Math.min(20, Number(req.body?.quantity || 1)));
+    const selected_color = typeof req.body?.selected_color === 'string' ? req.body.selected_color : '';
+    const selected_size = typeof req.body?.selected_size === 'string' ? req.body.selected_size : '';
+
+    if (Number.isNaN(pid)) {
+      res.status(404).json({ error: 'Product not found.' });
+      return;
+    }
+    const prod = await ProductModel.findOne({ id: pid, status: 'active' })
+      .select({ id: 1, stock_quantity: 1 })
+      .lean();
+    if (!prod) {
+      res.status(404).json({ error: 'Product not found.' });
+      return;
+    }
+
+    const existing = await CartItemModel.findOne({
+      user_id: req.user!.id,
+      product_id: pid,
+      selected_color,
+      selected_size,
+    }).lean();
+
+    if (existing) {
+      const newQty = Math.min(prod.stock_quantity || 20, existing.quantity + qty);
+      await CartItemModel.updateOne({ id: existing.id }, { $set: { quantity: newQty } });
+    } else {
+      const id = await getNextSequence('cart_items');
+      await CartItemModel.create({
+        id,
+        user_id: req.user!.id,
+        product_id: pid,
+        quantity: qty,
+        selected_color,
+        selected_size,
+        created_at: nowIso(),
+      });
+    }
+
+    res.status(201).json({ ok: true });
+  })
+);
+
+router.post(
+  '/cart/sync',
+  requireAuth,
+  wrap(async (req, res) => {
+    const items = req.body?.items;
+    if (Array.isArray(items)) {
+      for (const item of items) {
+        const pid = Number(item?.product_id);
+        if (Number.isNaN(pid)) continue;
+        const qty = Math.max(1, Math.min(20, Number(item?.quantity || 1)));
+        const color = typeof item?.selected_color === 'string' ? item.selected_color : '';
+        const size = typeof item?.selected_size === 'string' ? item.selected_size : '';
+        const prod = await ProductModel.findOne({ id: pid }).select({ id: 1 }).lean();
+        if (!prod) continue;
+
+        const existing = await CartItemModel.findOne({
+          user_id: req.user!.id,
+          product_id: pid,
+          selected_color: color,
+          selected_size: size,
+        }).lean();
+
+        if (existing) {
+          await CartItemModel.updateOne(
+            { id: existing.id },
+            { $set: { quantity: existing.quantity + qty } }
+          );
+        } else {
+          const id = await getNextSequence('cart_items');
+          await CartItemModel.create({
+            id,
+            user_id: req.user!.id,
+            product_id: pid,
+            quantity: qty,
+            selected_color: color,
+            selected_size: size,
+            created_at: nowIso(),
+          });
+        }
+      }
+    }
+    res.json({ ok: true });
+  })
+);
+
+router.put(
+  '/cart/:id',
+  requireAuth,
+  wrap(async (req, res) => {
+    const id = Number(req.params.id);
+    const qty = Number(req.body?.quantity);
+    if (Number.isNaN(id)) {
+      res.json({ ok: true });
+      return;
+    }
+    if (qty <= 0) {
+      await CartItemModel.deleteOne({ id, user_id: req.user!.id });
+    } else {
+      await CartItemModel.updateOne(
+        { id, user_id: req.user!.id },
+        { $set: { quantity: Math.min(20, qty) } }
+      );
+    }
+    res.json({ ok: true });
+  })
+);
+
+router.delete(
+  '/cart/:id',
+  requireAuth,
+  wrap(async (req, res) => {
+    const id = Number(req.params.id);
+    if (!Number.isNaN(id)) {
+      await CartItemModel.deleteOne({ id, user_id: req.user!.id });
+    }
+    res.json({ ok: true });
+  })
+);
+
+router.get(
+  '/wishlist',
+  requireAuth,
+  wrap(async (req, res) => {
+    const rows = await WishlistItemModel.find({ user_id: req.user!.id })
+      .sort({ created_at: -1 })
+      .lean();
+    if (rows.length === 0) {
+      res.json({ products: [] });
+      return;
+    }
+    const orderIds = rows.map((w) => w.product_id);
+    const prods = await ProductModel.find({ id: { $in: orderIds } }).lean();
+    const prodMap = new Map<number, ProductDoc>(prods.map((p) => [p.id, p]));
+    const orderedProds: ProductDoc[] = orderIds
+      .map((pid) => prodMap.get(pid))
+      .filter((p): p is ProductDoc => p !== undefined);
+    res.json({ products: await hydrateProducts(orderedProds, false) });
+  })
+);
+
+router.post(
+  '/wishlist/toggle',
+  requireAuth,
+  wrap(async (req, res) => {
+    const pid = Number(req.body?.product_id);
+    if (Number.isNaN(pid)) {
+      res.status(404).json({ error: 'Product not found.' });
+      return;
+    }
+    const existing = await WishlistItemModel.findOne({
+      user_id: req.user!.id,
+      product_id: pid,
+    }).lean();
+
+    if (existing) {
+      await WishlistItemModel.deleteOne({ id: existing.id });
+      res.json({ wishlisted: false });
+    } else {
+      const prod = await ProductModel.findOne({ id: pid }).select({ id: 1 }).lean();
+      if (!prod) {
+        res.status(404).json({ error: 'Product not found.' });
+        return;
+      }
+      const id = await getNextSequence('wishlist_items');
+      await WishlistItemModel.create({
+        id,
+        user_id: req.user!.id,
+        product_id: pid,
+        created_at: nowIso(),
+      });
+      res.json({ wishlisted: true });
+    }
+  })
+);
+
+router.post('/orders/receipt-upload', orderLimiter, (req: Request, res: Response) => {
+  upload.single('receipt')(req, res, (err) => {
+    if (err) {
+      res.status(400).json({ error: err instanceof Error ? err.message : 'Receipt upload failed.' });
+      return;
+    }
+    if (!req.file) {
+      res.status(400).json({ error: 'Please select a JPG, PNG, or WebP payment receipt image.' });
+      return;
+    }
+    res.status(201).json({ url: `/uploads/${req.file.filename}` });
+  });
+});
+
+router.post(
+  '/orders',
+  orderLimiter,
+  optionalAuth,
+  wrap(async (req, res) => {
+    const b = req.body as Record<string, unknown>;
+    const customer_name = typeof b.customer_name === 'string' ? b.customer_name.trim() : '';
+    const customer_email = typeof b.customer_email === 'string' ? b.customer_email.trim().toLowerCase() : '';
+    const customer_phone = typeof b.customer_phone === 'string' ? b.customer_phone.trim() : '';
+    const shipping_address = typeof b.shipping_address === 'string' ? b.shipping_address.trim() : '';
+    const city = typeof b.city === 'string' ? b.city.trim() : '';
+    const postal_code = typeof b.postal_code === 'string' ? b.postal_code.trim() : '';
+    const notes = typeof b.notes === 'string' ? b.notes.trim() : '';
+    const payment_method = typeof b.payment_method === 'string' ? b.payment_method : 'cod';
+    const payment_reference = typeof b.payment_reference === 'string' ? b.payment_reference.trim().slice(0, 120) : '';
+    const payment_receipt_url = typeof b.payment_receipt_url === 'string' ? b.payment_receipt_url.trim() : '';
+    const coupon_code = typeof b.coupon_code === 'string' ? b.coupon_code.trim() : '';
+    const items = b.items;
+
+    if (!customer_name || !customer_email || !customer_phone || !shipping_address || !city) {
+      res.status(400).json({ error: 'Please complete all required shipping details.' });
+      return;
+    }
+    if (!Array.isArray(items) || items.length === 0) {
+      res.status(400).json({ error: 'Your cart is empty.' });
+      return;
+    }
+
+    const allowedMethods = new Set(['cod', 'bank_transfer', 'jazzcash_easypaisa', 'card_gateway']);
+    const method = (allowedMethods.has(payment_method) ? payment_method : 'cod') as
+      | 'cod'
+      | 'bank_transfer'
+      | 'jazzcash_easypaisa'
+      | 'card_gateway';
+    const safeReceiptUrl =
+      payment_receipt_url && payment_receipt_url.startsWith('/uploads/') && isSafeUrl(payment_receipt_url)
+        ? payment_receipt_url
+        : '';
+
+    const orderId = await getNextSequence('orders');
+    const decremented: { productId: number; qty: number }[] = [];
+    const resolvedItems: OrderItemSubdoc[] = [];
+    let subtotal = 0;
+
+    try {
+      for (const rawItem of items) {
+        const pid = Number((rawItem as { product_id?: unknown })?.product_id);
+        const qty = Math.max(1, Number((rawItem as { quantity?: unknown })?.quantity || 1));
+        if (Number.isNaN(pid)) {
+          throw new Error('INVALID_PRODUCT');
+        }
+
+        // Atomic stock decrement preventing overselling under concurrent checkouts
+        const updatedProd = await ProductModel.findOneAndUpdate(
+          { id: pid, status: 'active', stock_quantity: { $gte: qty } },
+          { $inc: { stock_quantity: -qty }, $set: { updated_at: nowIso() } },
+          { new: true }
+        ).lean();
+
+        if (!updatedProd) {
+          const check = await ProductModel.findOne({ id: pid }).select({ name: 1, status: 1, stock_quantity: 1 }).lean();
+          if (!check || check.status !== 'active') {
+            throw new Error('PRODUCT_UNAVAILABLE');
+          }
+          throw new Error(`LOW_STOCK:${check.stock_quantity}:${check.name}`);
+        }
+
+        decremented.push({ productId: pid, qty });
+
+        const unitPrice =
+          updatedProd.discount_price !== null && updatedProd.discount_price > 0
+            ? updatedProd.discount_price
+            : updatedProd.price;
+        const lineTotal = unitPrice * qty;
+        subtotal += lineTotal;
+
+        resolvedItems.push({
+          id: await getNextSequence('order_items'),
+          order_id: orderId,
+          product_id: pid,
+          product_name: updatedProd.name,
+          product_image: updatedProd.images[0] || '',
+          sku: updatedProd.sku,
+          selected_color: String((rawItem as { selected_color?: unknown })?.selected_color || ''),
+          selected_size: String((rawItem as { selected_size?: unknown })?.selected_size || ''),
+          unit_price: unitPrice,
+          quantity: qty,
+          line_total: lineTotal,
+        });
+      }
+
+      let discountAmount = 0;
+      let appliedCouponCode = '';
+      if (coupon_code) {
+        const cleanCode = coupon_code.toUpperCase();
+        const coupon = await CouponModel.findOne({ code: cleanCode, is_active: true }).lean();
+        if (
+          coupon &&
+          coupon.used_count < coupon.max_uses &&
+          subtotal >= coupon.min_order_amount &&
+          (!coupon.expires_at || coupon.expires_at >= new Date().toISOString().slice(0, 10))
+        ) {
+          discountAmount =
+            coupon.discount_type === 'percentage'
+              ? Math.round((subtotal * coupon.discount_value) / 100)
+              : Math.min(subtotal, coupon.discount_value);
+          appliedCouponCode = cleanCode;
+        }
+      }
+
+      const settings = await getSettingsMap();
+      const freeThreshold = Number(settings.free_shipping_threshold || 5000);
+      const stdFee = Number(settings.standard_shipping_fee || 250);
+      const shippingCost = subtotal - discountAmount >= freeThreshold ? 0 : stdFee;
+      const totalAmount = Math.max(0, subtotal - discountAmount + shippingCost);
+
+      const orderNumber = `TRS-${new Date().getFullYear()}-${crypto.randomInt(100000, 999999)}`;
+      const trackingNumber = `PK-TRS-${crypto.randomInt(1000000, 9999999)}`;
+      const now = nowIso();
+
+      const createdOrder = await OrderModel.create({
+        id: orderId,
+        order_number: orderNumber,
+        user_id: req.user?.id ?? null,
+        customer_name,
+        customer_email,
+        customer_phone,
+        shipping_address,
+        city,
+        postal_code,
+        notes,
+        payment_method: method,
+        payment_status: 'pending',
+        order_status: 'pending',
+        subtotal,
+        discount_amount: discountAmount,
+        shipping_cost: shippingCost,
+        total_amount: totalAmount,
+        coupon_code: appliedCouponCode,
+        tracking_number: trackingNumber,
+        payment_reference,
+        payment_receipt_url: safeReceiptUrl,
+        items: resolvedItems,
+        created_at: now,
+        updated_at: now,
+      });
+
+      if (appliedCouponCode) {
+        await CouponModel.updateOne({ code: appliedCouponCode }, { $inc: { used_count: 1 } });
+      }
+      if (req.user) {
+        await CartItemModel.deleteMany({ user_id: req.user.id });
+      }
+
+      void sendOrderConfirmationEmail({
+        to: customer_email,
+        customerName: customer_name,
+        orderNumber,
+        trackingNumber,
+        totalAmount,
+        paymentMethod: method,
+        city,
+        items: resolvedItems,
+        bankDetails: settings.bank_account_details,
+      });
+      void sendAdminNewOrderAlert({
+        adminEmail: settings.support_email || process.env.ADMIN_EMAIL || '',
+        orderNumber,
+        customerName: customer_name,
+        customerPhone: customer_phone,
+        city,
+        totalAmount,
+        paymentMethod: method,
+      });
+
+      res.status(201).json({ order: createdOrder.toObject(), items: resolvedItems });
+    } catch (err) {
+      // Compensate any stock decrements if checkout failed mid-way
+      for (const dec of decremented) {
+        await ProductModel.updateOne(
+          { id: dec.productId },
+          { $inc: { stock_quantity: dec.qty }, $set: { updated_at: nowIso() } }
+        );
+      }
+      const msg = err instanceof Error ? err.message : '';
+      if (msg === 'INVALID_PRODUCT' || msg === 'PRODUCT_UNAVAILABLE') {
+        res.status(400).json({ error: 'One or more products in your bag are no longer available.' });
+        return;
+      }
+      if (msg.startsWith('LOW_STOCK:')) {
+        const [, avail, pname] = msg.split(':');
+        res.status(400).json({ error: `Only ${avail} unit(s) available for ${pname}.` });
+        return;
+      }
+      throw err;
+    }
+  })
+);
+
+router.get(
+  '/orders',
+  requireAuth,
+  wrap(async (req, res) => {
+    const orders = await OrderModel.find({ user_id: req.user!.id })
+      .sort({ created_at: -1, id: -1 })
+      .lean();
+    res.json({ orders });
+  })
+);
+
+router.get(
+  '/orders/:id',
+  requireAuth,
+  wrap(async (req, res) => {
+    const orderId = Number(req.params.id);
+    if (Number.isNaN(orderId)) {
+      res.status(404).json({ error: 'Order not found.' });
+      return;
+    }
+    const order = await OrderModel.findOne({ id: orderId }).lean();
+    if (!order) {
+      res.status(404).json({ error: 'Order not found.' });
+      return;
+    }
+    if (req.user!.role !== 'admin' && order.user_id !== req.user!.id) {
+      res.status(403).json({ error: 'You do not have access to this order.' });
+      return;
+    }
+    res.json({ order });
+  })
+);
+
+router.post(
+  '/orders/:id/cancel',
+  requireAuth,
+  wrap(async (req, res) => {
+    const orderId = Number(req.params.id);
+    if (Number.isNaN(orderId)) {
+      res.status(404).json({ error: 'Order not found.' });
+      return;
+    }
+    const order = await OrderModel.findOne({ id: orderId }).lean();
+    if (!order) {
+      res.status(404).json({ error: 'Order not found.' });
+      return;
+    }
+    if (req.user!.role !== 'admin' && order.user_id !== req.user!.id) {
+      res.status(403).json({ error: 'You do not have permission to cancel this order.' });
+      return;
+    }
+    if (order.order_status !== 'pending') {
+      res.status(400).json({
+        error: 'Only pending orders can be cancelled online. Please contact support for assistance.',
+      });
+      return;
+    }
+
+    const updated = await OrderModel.findOneAndUpdate(
+      { id: orderId, order_status: 'pending' },
+      { $set: { order_status: 'cancelled', updated_at: nowIso() } },
+      { new: true }
+    ).lean();
+
+    if (!updated) {
+      res.status(400).json({ error: 'Order status changed and can no longer be cancelled.' });
+      return;
+    }
+
+    for (const item of updated.items || []) {
+      if (item.product_id) {
+        await ProductModel.updateOne(
+          { id: item.product_id },
+          { $inc: { stock_quantity: item.quantity }, $set: { updated_at: nowIso() } }
+        );
+      }
+    }
+
+    res.json({ ok: true });
+  })
+);
+
+// ============================================================================
+// ADMIN DASHBOARD APIs (ROLE-PROTECTED)
+// ============================================================================
+
+router.get(
+  '/admin/stats',
+  requireAdmin,
+  wrap(async (_req, res) => {
+    const [
+      salesAgg,
+      paidAgg,
+      pendingOrders,
+      totalCustomers,
+      totalProducts,
+      totalCategories,
+      totalSubcategories,
+      lowStockProducts,
+      recentOrders,
+      openInquiries,
+      cats,
+      prodByCatAgg,
+    ] = await Promise.all([
+      OrderModel.aggregate<{ total_sales: number; total_orders: number }>([
+        { $match: { order_status: { $ne: 'cancelled' } } },
+        { $group: { _id: null, total_sales: { $sum: '$total_amount' }, total_orders: { $sum: 1 } } },
+      ]),
+      OrderModel.aggregate<{ paid_revenue: number }>([
+        { $match: { payment_status: 'paid' } },
+        { $group: { _id: null, paid_revenue: { $sum: '$total_amount' } } },
+      ]),
+      OrderModel.countDocuments({ order_status: { $in: ['pending', 'confirmed', 'processing'] } }),
+      UserModel.countDocuments({ role: 'customer' }),
+      ProductModel.countDocuments(),
+      CategoryModel.countDocuments(),
+      SubcategoryModel.countDocuments(),
+      ProductModel.find({ stock_quantity: { $lte: 20 } })
+        .sort({ stock_quantity: 1 })
+        .limit(10)
+        .select({ id: 1, name: 1, sku: 1, stock_quantity: 1, fabric_type: 1 })
+        .lean(),
+      OrderModel.find().sort({ created_at: -1, id: -1 }).limit(8).lean(),
+      ContactInquiryModel.countDocuments({ status: { $ne: 'resolved' } }),
+      CategoryModel.find().sort({ sort_order: 1 }).lean(),
+      ProductModel.aggregate<{ _id: number; product_count: number; total_stock: number }>([
+        {
+          $group: {
+            _id: '$category_id',
+            product_count: { $sum: 1 },
+            total_stock: { $sum: '$stock_quantity' },
+          },
+        },
+      ]),
+    ]);
+
+    const catStatsMap = new Map(prodByCatAgg.map((r) => [Number(r._id), r]));
+    const categoryBreakdown = cats.map((c) => {
+      const s = catStatsMap.get(c.id);
+      return {
+        name: c.name,
+        product_count: s?.product_count || 0,
+        total_stock: s?.total_stock || 0,
+      };
+    });
+
+    res.json({
+      stats: {
+        totalSales: salesAgg[0]?.total_sales || 0,
+        paidRevenue: paidAgg[0]?.paid_revenue || 0,
+        totalOrders: salesAgg[0]?.total_orders || 0,
+        pendingOrders,
+        totalCustomers,
+        totalProducts,
+        totalCategories,
+        totalSubcategories,
+        openInquiries,
+      },
+      lowStockProducts,
+      recentOrders,
+      categoryBreakdown,
+    });
+  })
+);
+
+router.post('/admin/upload', requireAdmin, (req: Request, res: Response) => {
+  upload.single('image')(req, res, (err) => {
+    if (err) {
+      res.status(400).json({ error: err.message || 'Image upload failed.' });
+      return;
+    }
+    if (!req.file) {
+      res.status(400).json({ error: 'No image file provided.' });
+      return;
+    }
+    res.status(201).json({ url: `/uploads/${req.file.filename}` });
+  });
+});
+
+// Admin Products CRUD
+router.get(
+  '/admin/products',
+  requireAdmin,
+  wrap(async (_req, res) => {
+    const rows = await ProductModel.find().sort({ created_at: -1, id: -1 }).lean();
+    res.json({ products: await hydrateProducts(rows, false) });
+  })
+);
+
+router.post(
+  '/admin/products',
+  requireAdmin,
+  wrap(async (req, res) => {
+    const b = req.body as Record<string, unknown>;
+    const name = typeof b.name === 'string' ? b.name.trim() : '';
+    const sku = typeof b.sku === 'string' ? b.sku.trim().toUpperCase() : '';
+    const price = Number(b.price);
+    const discountPrice =
+      b.discount_price !== null && b.discount_price !== '' && b.discount_price !== undefined
+        ? Number(b.discount_price)
+        : null;
+    const categoryId = Number(b.category_id);
+    const subcategoryId = Number(b.subcategory_id);
+    const brandId = b.brand_id ? Number(b.brand_id) : null;
+
+    if (!name || !sku || Number.isNaN(price) || price <= 0 || !categoryId || !subcategoryId) {
+      res
+        .status(400)
+        .json({ error: 'Name, SKU, valid price, main category, and subcategory are required.' });
+      return;
+    }
+
+    const images = Array.isArray(b.images) ? (b.images as string[]).filter(isSafeUrl) : [];
+    const colors = Array.isArray(b.colors)
+      ? (b.colors as unknown[]).map((c) => String(c).trim()).filter(Boolean)
+      : [];
+    const sizes = Array.isArray(b.sizes)
+      ? (b.sizes as unknown[]).map((s) => String(s).trim()).filter(Boolean)
+      : [];
+    const slug = `${toSlug(name)}-${crypto.randomBytes(2).toString('hex')}`;
+    const status = (
+      ['active', 'draft', 'out_of_stock'].includes(String(b.status)) ? String(b.status) : 'active'
+    ) as 'active' | 'draft' | 'out_of_stock';
+
+    try {
+      const id = await getNextSequence('products');
+      const now = nowIso();
+      const created = await ProductModel.create({
+        id,
+        name,
+        slug,
+        sku,
+        description: String(b.description || '').trim(),
+        fabric_type: String(b.fabric_type || '').trim(),
+        fabric_details: String(b.fabric_details || '').trim(),
+        category_id: categoryId,
+        subcategory_id: subcategoryId,
+        brand_id: brandId,
+        price,
+        discount_price: discountPrice,
+        colors,
+        sizes,
+        images,
+        stock_quantity: Math.max(0, Number(b.stock_quantity || 0)),
+        status,
+        is_featured: Boolean(b.is_featured),
+        is_new_arrival: Boolean(b.is_new_arrival),
+        created_at: now,
+        updated_at: now,
+      });
+      res.status(201).json({ product: created.toObject() });
+    } catch {
+      res.status(409).json({ error: 'Could not save product. Ensure SKU is unique and categories exist.' });
+    }
+  })
+);
+
+router.put(
+  '/admin/products/:id',
+  requireAdmin,
+  wrap(async (req, res) => {
+    const id = Number(req.params.id);
+    const b = req.body as Record<string, unknown>;
+    const existing = await ProductModel.findOne({ id }).lean();
+    if (!existing) {
+      res.status(404).json({ error: 'Product not found.' });
+      return;
+    }
+
+    const name = typeof b.name === 'string' ? b.name.trim() : '';
+    const sku = typeof b.sku === 'string' ? b.sku.trim().toUpperCase() : '';
+    const price = Number(b.price);
+    const discountPrice =
+      b.discount_price !== null && b.discount_price !== '' && b.discount_price !== undefined
+        ? Number(b.discount_price)
+        : null;
+    const images = Array.isArray(b.images) ? (b.images as string[]).filter(isSafeUrl) : [];
+    const colors = Array.isArray(b.colors)
+      ? (b.colors as unknown[]).map((c) => String(c).trim()).filter(Boolean)
+      : [];
+    const sizes = Array.isArray(b.sizes)
+      ? (b.sizes as unknown[]).map((s) => String(s).trim()).filter(Boolean)
+      : [];
+    const status = (
+      ['active', 'draft', 'out_of_stock'].includes(String(b.status)) ? String(b.status) : 'active'
+    ) as 'active' | 'draft' | 'out_of_stock';
+
+    try {
+      const updated = await ProductModel.findOneAndUpdate(
+        { id },
+        {
+          $set: {
+            name,
+            sku,
+            description: String(b.description || '').trim(),
+            fabric_type: String(b.fabric_type || '').trim(),
+            fabric_details: String(b.fabric_details || '').trim(),
+            category_id: Number(b.category_id),
+            subcategory_id: Number(b.subcategory_id),
+            brand_id: b.brand_id ? Number(b.brand_id) : null,
+            price,
+            discount_price: discountPrice,
+            colors,
+            sizes,
+            images,
+            stock_quantity: Math.max(0, Number(b.stock_quantity || 0)),
+            status,
+            is_featured: Boolean(b.is_featured),
+            is_new_arrival: Boolean(b.is_new_arrival),
+            updated_at: nowIso(),
+          },
+        },
+        { new: true }
+      ).lean();
+      res.json({ product: updated });
+    } catch {
+      res.status(409).json({ error: 'Could not update product. Check that SKU is unique.' });
+    }
+  })
+);
+
+router.patch(
+  '/admin/inventory/:id',
+  requireAdmin,
+  wrap(async (req, res) => {
+    const id = Number(req.params.id);
+    const stock = Math.max(0, Number(req.body?.stock_quantity));
+    const status = ['active', 'draft', 'out_of_stock'].includes(String(req.body?.status))
+      ? String(req.body.status)
+      : stock === 0
+        ? 'out_of_stock'
+        : 'active';
+    await ProductModel.updateOne(
+      { id },
+      { $set: { stock_quantity: stock, status, updated_at: nowIso() } }
+    );
+    res.json({ ok: true });
+  })
+);
+
+router.delete(
+  '/admin/products/:id',
+  requireAdmin,
+  wrap(async (req, res) => {
+    const id = Number(req.params.id);
+    if (!Number.isNaN(id)) {
+      await Promise.all([
+        ProductModel.deleteOne({ id }),
+        CartItemModel.deleteMany({ product_id: id }),
+        WishlistItemModel.deleteMany({ product_id: id }),
+        ReviewModel.deleteMany({ product_id: id }),
+      ]);
+    }
+    res.json({ ok: true });
+  })
+);
+
+// Admin Categories CRUD
+router.get(
+  '/admin/categories',
+  requireAdmin,
+  wrap(async (_req, res) => {
+    res.json({ categories: await getCategoriesWithSubs(true) });
+  })
+);
+
+router.post(
+  '/admin/categories',
+  requireAdmin,
+  wrap(async (req, res) => {
+    const b = req.body as Record<string, unknown>;
+    const name = typeof b.name === 'string' ? b.name.trim() : '';
+    if (!name) {
+      res.status(400).json({ error: 'Category name is required.' });
+      return;
+    }
+    const image_url = typeof b.image_url === 'string' && isSafeUrl(b.image_url) ? b.image_url.trim() : '';
+    try {
+      const id = await getNextSequence('categories');
+      await CategoryModel.create({
+        id,
+        name,
+        slug: toSlug(name),
+        description: String(b.description || '').trim(),
+        image_url,
+        sort_order: Number(b.sort_order ?? 10),
+        is_active: b.is_active !== false,
+        created_at: nowIso(),
+      });
+      res.status(201).json({ id });
+    } catch {
+      res.status(409).json({ error: 'A category with that name already exists.' });
+    }
+  })
+);
+
+router.put(
+  '/admin/categories/:id',
+  requireAdmin,
+  wrap(async (req, res) => {
+    const id = Number(req.params.id);
+    const b = req.body as Record<string, unknown>;
+    const name = typeof b.name === 'string' ? b.name.trim() : '';
+    if (!name) {
+      res.status(400).json({ error: 'Category name is required.' });
+      return;
+    }
+    const image_url = typeof b.image_url === 'string' && isSafeUrl(b.image_url) ? b.image_url.trim() : '';
+    await CategoryModel.updateOne(
+      { id },
+      {
+        $set: {
+          name,
+          description: String(b.description || '').trim(),
+          image_url,
+          sort_order: Number(b.sort_order || 0),
+          is_active: Boolean(b.is_active),
+        },
+      }
+    );
+    res.json({ ok: true });
+  })
+);
+
+router.delete(
+  '/admin/categories/:id',
+  requireAdmin,
+  wrap(async (req, res) => {
+    const id = Number(req.params.id);
+    const prodCount = await ProductModel.countDocuments({ category_id: id });
+    if (prodCount > 0) {
+      res.status(409).json({
+        error: `Cannot delete category with ${prodCount} assigned products. Reassign products first.`,
+      });
+      return;
+    }
+    await Promise.all([
+      CategoryModel.deleteOne({ id }),
+      SubcategoryModel.deleteMany({ category_id: id }),
+    ]);
+    res.json({ ok: true });
+  })
+);
+
+// Admin Subcategories CRUD
+router.get(
+  '/admin/subcategories',
+  requireAdmin,
+  wrap(async (_req, res) => {
+    const [subs, cats, counts] = await Promise.all([
+      SubcategoryModel.find().sort({ sort_order: 1, name: 1 }).lean(),
+      CategoryModel.find().sort({ sort_order: 1 }).lean(),
+      ProductModel.aggregate<{ _id: number; count: number }>([
+        { $group: { _id: '$subcategory_id', count: { $sum: 1 } } },
+      ]),
+    ]);
+    const catMap = new Map(cats.map((c) => [c.id, c]));
+    const countMap = new Map(counts.map((c) => [Number(c._id), Number(c.count)]));
+
+    const enriched = subs
+      .map((s) => ({
+        ...s,
+        category_name: catMap.get(s.category_id)?.name || '',
+        cat_sort: catMap.get(s.category_id)?.sort_order ?? 99,
+        product_count: countMap.get(s.id) || 0,
+      }))
+      .sort((a, b) => a.cat_sort - b.cat_sort || a.sort_order - b.sort_order || a.name.localeCompare(b.name));
+
+    res.json({ subcategories: enriched });
+  })
+);
+
+router.post(
+  '/admin/subcategories',
+  requireAdmin,
+  wrap(async (req, res) => {
+    const b = req.body as Record<string, unknown>;
+    const categoryId = Number(b.category_id);
+    const name = typeof b.name === 'string' ? b.name.trim() : '';
+    if (!categoryId || !name) {
+      res.status(400).json({ error: 'Parent category and subcategory name are required.' });
+      return;
+    }
+    const cat = await CategoryModel.findOne({ id: categoryId }).select({ slug: 1 }).lean();
+    if (!cat) {
+      res.status(404).json({ error: 'Parent category not found.' });
+      return;
+    }
+    const image_url = typeof b.image_url === 'string' && isSafeUrl(b.image_url) ? b.image_url.trim() : '';
+    const slug = `${cat.slug}-${toSlug(name)}`;
+    try {
+      const id = await getNextSequence('subcategories');
+      await SubcategoryModel.create({
+        id,
+        category_id: categoryId,
+        name,
+        slug,
+        description: String(b.description || '').trim(),
+        image_url,
+        sort_order: Number(b.sort_order ?? 20),
+        is_active: b.is_active !== false,
+        created_at: nowIso(),
+      });
+      res.status(201).json({ id, slug });
+    } catch {
+      res.status(409).json({ error: 'That fabric subcategory already exists under this category.' });
+    }
+  })
+);
+
+router.put(
+  '/admin/subcategories/:id',
+  requireAdmin,
+  wrap(async (req, res) => {
+    const id = Number(req.params.id);
+    const b = req.body as Record<string, unknown>;
+    const image_url = typeof b.image_url === 'string' && isSafeUrl(b.image_url) ? b.image_url.trim() : '';
+    await SubcategoryModel.updateOne(
+      { id },
+      {
+        $set: {
+          category_id: Number(b.category_id),
+          name: String(b.name || '').trim(),
+          description: String(b.description || '').trim(),
+          image_url,
+          sort_order: Number(b.sort_order || 0),
+          is_active: Boolean(b.is_active),
+        },
+      }
+    );
+    res.json({ ok: true });
+  })
+);
+
+router.delete(
+  '/admin/subcategories/:id',
+  requireAdmin,
+  wrap(async (req, res) => {
+    const id = Number(req.params.id);
+    const prodCount = await ProductModel.countDocuments({ subcategory_id: id });
+    if (prodCount > 0) {
+      res.status(409).json({ error: `Cannot delete subcategory with ${prodCount} assigned products.` });
+      return;
+    }
+    await SubcategoryModel.deleteOne({ id });
+    res.json({ ok: true });
+  })
+);
+
+// Admin Brands CRUD
+router.get(
+  '/admin/brands',
+  requireAdmin,
+  wrap(async (_req, res) => {
+    const [brands, counts] = await Promise.all([
+      BrandModel.find().sort({ name: 1 }).lean(),
+      ProductModel.aggregate<{ _id: number; count: number }>([
+        { $match: { brand_id: { $ne: null } } },
+        { $group: { _id: '$brand_id', count: { $sum: 1 } } },
+      ]),
+    ]);
+    const countMap = new Map(counts.map((c) => [Number(c._id), Number(c.count)]));
+    res.json({
+      brands: brands.map((b) => ({ ...b, product_count: countMap.get(b.id) || 0 })),
+    });
+  })
+);
+
+router.post(
+  '/admin/brands',
+  requireAdmin,
+  wrap(async (req, res) => {
+    const name = typeof req.body?.name === 'string' ? req.body.name.trim() : '';
+    if (!name) {
+      res.status(400).json({ error: 'Brand name is required.' });
+      return;
+    }
+    try {
+      const id = await getNextSequence('brands');
+      await BrandModel.create({
+        id,
+        name,
+        slug: toSlug(name),
+        description: String(req.body?.description || '').trim(),
+        is_active: req.body?.is_active !== false,
+        created_at: nowIso(),
+      });
+      res.status(201).json({ id });
+    } catch {
+      res.status(409).json({ error: 'Brand already exists.' });
+    }
+  })
+);
+
+router.put(
+  '/admin/brands/:id',
+  requireAdmin,
+  wrap(async (req, res) => {
+    const id = Number(req.params.id);
+    await BrandModel.updateOne(
+      { id },
+      {
+        $set: {
+          name: String(req.body?.name || '').trim(),
+          description: String(req.body?.description || '').trim(),
+          is_active: Boolean(req.body?.is_active),
+        },
+      }
+    );
+    res.json({ ok: true });
+  })
+);
+
+router.delete(
+  '/admin/brands/:id',
+  requireAdmin,
+  wrap(async (req, res) => {
+    const id = Number(req.params.id);
+    await Promise.all([
+      BrandModel.deleteOne({ id }),
+      ProductModel.updateMany({ brand_id: id }, { $set: { brand_id: null } }),
+    ]);
+    res.json({ ok: true });
+  })
+);
+
+// Admin Orders & Payments
+router.get(
+  '/admin/orders',
+  requireAdmin,
+  wrap(async (_req, res) => {
+    const orders = await OrderModel.find().sort({ created_at: -1, id: -1 }).lean();
+    res.json({ orders });
+  })
+);
+
+router.patch(
+  '/admin/orders/:id',
+  requireAdmin,
+  wrap(async (req, res) => {
+    const id = Number(req.params.id);
+    const existing = await OrderModel.findOne({ id }).lean();
+    if (!existing) {
+      res.status(404).json({ error: 'Order not found.' });
+      return;
+    }
+
+    const validOrderStatuses = ['pending', 'confirmed', 'processing', 'shipped', 'delivered', 'cancelled'];
+    const validPaymentStatuses = ['pending', 'paid', 'failed', 'refunded'];
+    const prevStatus = existing.order_status;
+    const reqOrderStatus = typeof req.body?.order_status === 'string' ? req.body.order_status : '';
+    const reqPaymentStatus = typeof req.body?.payment_status === 'string' ? req.body.payment_status : '';
+
+    const nextOrderStatus = (
+      validOrderStatuses.includes(reqOrderStatus) ? reqOrderStatus : prevStatus
+    ) as typeof existing.order_status;
+    const nextPaymentStatus = (
+      validPaymentStatuses.includes(reqPaymentStatus) ? reqPaymentStatus : existing.payment_status
+    ) as typeof existing.payment_status;
+    const nextTracking =
+      req.body?.tracking_number !== undefined
+        ? String(req.body.tracking_number).trim()
+        : existing.tracking_number || '';
+
+    if (prevStatus !== 'cancelled' && nextOrderStatus === 'cancelled') {
+      for (const item of existing.items || []) {
+        if (item.product_id) {
+          await ProductModel.updateOne(
+            { id: item.product_id },
+            { $inc: { stock_quantity: item.quantity }, $set: { updated_at: nowIso() } }
+          );
+        }
+      }
+    } else if (prevStatus === 'cancelled' && nextOrderStatus !== 'cancelled') {
+      for (const item of existing.items || []) {
+        if (item.product_id) {
+          const p = await ProductModel.findOne({ id: item.product_id }).select({ stock_quantity: 1 }).lean();
+          if (p) {
+            await ProductModel.updateOne(
+              { id: item.product_id },
+              { $set: { stock_quantity: Math.max(0, p.stock_quantity - item.quantity), updated_at: nowIso() } }
+            );
+          }
+        }
+      }
+    }
+
+    await OrderModel.updateOne(
+      { id },
+      {
+        $set: {
+          order_status: nextOrderStatus,
+          payment_status: nextPaymentStatus,
+          tracking_number: nextTracking,
+          updated_at: nowIso(),
+        },
+      }
+    );
+
+    if (prevStatus !== nextOrderStatus && existing.customer_email) {
+      void sendOrderStatusUpdateEmail({
+        to: existing.customer_email,
+        customerName: existing.customer_name || 'Customer',
+        orderNumber: existing.order_number,
+        orderStatus: nextOrderStatus,
+        trackingNumber: nextTracking,
+      });
+    }
+
+    res.json({ ok: true });
+  })
+);
+
+// Admin Customers
+router.get(
+  '/admin/customers',
+  requireAdmin,
+  wrap(async (_req, res) => {
+    const [customers, orderAgg] = await Promise.all([
+      UserModel.find({ role: 'customer' })
+        .sort({ created_at: -1, id: -1 })
+        .select({ id: 1, name: 1, email: 1, phone: 1, city: 1, is_active: 1, created_at: 1 })
+        .lean(),
+      OrderModel.aggregate<{ _id: number; order_count: number; total_spent: number }>([
+        { $match: { user_id: { $ne: null } } },
+        {
+          $group: {
+            _id: '$user_id',
+            order_count: { $sum: 1 },
+            total_spent: {
+              $sum: { $cond: [{ $ne: ['$order_status', 'cancelled'] }, '$total_amount', 0] },
+            },
+          },
+        },
+      ]),
+    ]);
+    const statsMap = new Map(orderAgg.map((r) => [Number(r._id), r]));
+    res.json({
+      customers: customers.map((c) => ({
+        ...c,
+        order_count: statsMap.get(c.id)?.order_count || 0,
+        total_spent: statsMap.get(c.id)?.total_spent || 0,
+      })),
+    });
+  })
+);
+
+router.patch(
+  '/admin/customers/:id',
+  requireAdmin,
+  wrap(async (req, res) => {
+    const id = Number(req.params.id);
+    await UserModel.updateOne(
+      { id, role: 'customer' },
+      { $set: { is_active: Boolean(req.body?.is_active) } }
+    );
+    res.json({ ok: true });
+  })
+);
+
+// Admin Coupons & Promotions
+router.get(
+  '/admin/coupons',
+  requireAdmin,
+  wrap(async (_req, res) => {
+    const coupons = await CouponModel.find().sort({ created_at: -1, id: -1 }).lean();
+    res.json({ coupons });
+  })
+);
+
+router.post(
+  '/admin/coupons',
+  requireAdmin,
+  wrap(async (req, res) => {
+    const b = req.body as Record<string, unknown>;
+    const cleanCode = String(b.code || '').trim().toUpperCase();
+    if (!cleanCode || Number(b.discount_value) <= 0) {
+      res.status(400).json({ error: 'Valid coupon code and positive discount value are required.' });
+      return;
+    }
+    try {
+      const id = await getNextSequence('coupons');
+      await CouponModel.create({
+        id,
+        code: cleanCode,
+        description: String(b.description || '').trim(),
+        discount_type: b.discount_type === 'fixed' ? 'fixed' : 'percentage',
+        discount_value: Number(b.discount_value),
+        min_order_amount: Number(b.min_order_amount || 0),
+        max_uses: Number(b.max_uses || 500),
+        used_count: 0,
+        expires_at: String(b.expires_at || ''),
+        is_active: b.is_active !== false,
+        created_at: nowIso(),
+      });
+      res.status(201).json({ id });
+    } catch {
+      res.status(409).json({ error: 'Coupon code already exists.' });
+    }
+  })
+);
+
+router.put(
+  '/admin/coupons/:id',
+  requireAdmin,
+  wrap(async (req, res) => {
+    const id = Number(req.params.id);
+    const b = req.body as Record<string, unknown>;
+    await CouponModel.updateOne(
+      { id },
+      {
+        $set: {
+          description: String(b.description || '').trim(),
+          discount_type: b.discount_type === 'fixed' ? 'fixed' : 'percentage',
+          discount_value: Number(b.discount_value),
+          min_order_amount: Number(b.min_order_amount || 0),
+          max_uses: Number(b.max_uses || 500),
+          expires_at: String(b.expires_at || ''),
+          is_active: Boolean(b.is_active),
+        },
+      }
+    );
+    res.json({ ok: true });
+  })
+);
+
+router.delete(
+  '/admin/coupons/:id',
+  requireAdmin,
+  wrap(async (req, res) => {
+    await CouponModel.deleteOne({ id: Number(req.params.id) });
+    res.json({ ok: true });
+  })
+);
+
+// Admin Banners & Sliders
+router.get(
+  '/admin/banners',
+  requireAdmin,
+  wrap(async (_req, res) => {
+    const banners = await BannerModel.find().sort({ sort_order: 1, id: -1 }).lean();
+    res.json({ banners });
+  })
+);
+
+router.post(
+  '/admin/banners',
+  requireAdmin,
+  wrap(async (req, res) => {
+    const b = req.body as Record<string, unknown>;
+    if (!String(b.title || '').trim() || !isSafeUrl(String(b.image_url || ''))) {
+      res.status(400).json({ error: 'Banner title and a valid image URL are required.' });
+      return;
+    }
+    const safeCta = isSafeUrl(String(b.cta_link || '/products'))
+      ? String(b.cta_link || '/products')
+      : '/products';
+    const id = await getNextSequence('banners');
+    await BannerModel.create({
+      id,
+      title: String(b.title).trim(),
+      subtitle: String(b.subtitle || '').trim(),
+      badge_text: String(b.badge_text || '').trim(),
+      cta_text: String(b.cta_text || 'Shop Now').trim(),
+      cta_link: safeCta,
+      image_url: String(b.image_url).trim(),
+      sort_order: Number(b.sort_order || 1),
+      is_active: b.is_active !== false,
+      created_at: nowIso(),
+    });
+    res.status(201).json({ id });
+  })
+);
+
+router.put(
+  '/admin/banners/:id',
+  requireAdmin,
+  wrap(async (req, res) => {
+    const b = req.body as Record<string, unknown>;
+    if (!String(b.title || '').trim() || !isSafeUrl(String(b.image_url || ''))) {
+      res.status(400).json({ error: 'Banner title and valid image URL are required.' });
+      return;
+    }
+    const safeCta = isSafeUrl(String(b.cta_link || '/products'))
+      ? String(b.cta_link || '/products')
+      : '/products';
+    await BannerModel.updateOne(
+      { id: Number(req.params.id) },
+      {
+        $set: {
+          title: String(b.title).trim(),
+          subtitle: String(b.subtitle || '').trim(),
+          badge_text: String(b.badge_text || '').trim(),
+          cta_text: String(b.cta_text || 'Shop Now').trim(),
+          cta_link: safeCta,
+          image_url: String(b.image_url).trim(),
+          sort_order: Number(b.sort_order || 1),
+          is_active: Boolean(b.is_active),
+        },
+      }
+    );
+    res.json({ ok: true });
+  })
+);
+
+router.delete(
+  '/admin/banners/:id',
+  requireAdmin,
+  wrap(async (req, res) => {
+    await BannerModel.deleteOne({ id: Number(req.params.id) });
+    res.json({ ok: true });
+  })
+);
+
+// Admin Reviews
+router.get(
+  '/admin/reviews',
+  requireAdmin,
+  wrap(async (_req, res) => {
+    const [reviews, prods] = await Promise.all([
+      ReviewModel.find().sort({ created_at: -1, id: -1 }).lean(),
+      ProductModel.find().select({ id: 1, name: 1, sku: 1 }).lean(),
+    ]);
+    const prodMap = new Map(prods.map((p) => [p.id, p]));
+    res.json({
+      reviews: reviews.map((r) => ({
+        ...r,
+        product_name: prodMap.get(r.product_id)?.name || '',
+        product_sku: prodMap.get(r.product_id)?.sku || '',
+      })),
+    });
+  })
+);
+
+router.patch(
+  '/admin/reviews/:id',
+  requireAdmin,
+  wrap(async (req, res) => {
+    const status = ['pending', 'approved', 'rejected'].includes(String(req.body?.status))
+      ? String(req.body.status)
+      : 'approved';
+    await ReviewModel.updateOne({ id: Number(req.params.id) }, { $set: { status } });
+    res.json({ ok: true });
+  })
+);
+
+router.delete(
+  '/admin/reviews/:id',
+  requireAdmin,
+  wrap(async (req, res) => {
+    await ReviewModel.deleteOne({ id: Number(req.params.id) });
+    res.json({ ok: true });
+  })
+);
+
+// Admin Contact Inquiries
+router.get(
+  '/admin/inquiries',
+  requireAdmin,
+  wrap(async (_req, res) => {
+    const inquiries = await ContactInquiryModel.find().sort({ created_at: -1, id: -1 }).lean();
+    res.json({ inquiries });
+  })
+);
+
+router.patch(
+  '/admin/inquiries/:id',
+  requireAdmin,
+  wrap(async (req, res) => {
+    const status = ['new', 'in_progress', 'resolved'].includes(String(req.body?.status))
+      ? String(req.body.status)
+      : 'in_progress';
+    const adminNotes = String(req.body?.admin_notes || '').trim();
+    await ContactInquiryModel.updateOne(
+      { id: Number(req.params.id) },
+      { $set: { status, admin_notes: adminNotes } }
+    );
+    res.json({ ok: true });
+  })
+);
+
+router.delete(
+  '/admin/inquiries/:id',
+  requireAdmin,
+  wrap(async (req, res) => {
+    await ContactInquiryModel.deleteOne({ id: Number(req.params.id) });
+    res.json({ ok: true });
+  })
+);
+
+// Admin Website Settings
+router.get(
+  '/admin/settings',
+  requireAdmin,
+  wrap(async (_req, res) => {
+    res.json({ settings: await getSettingsMap() });
+  })
+);
+
+router.put(
+  '/admin/settings',
+  requireAdmin,
+  wrap(async (req, res) => {
+    const incoming = req.body?.settings as Record<string, string> | undefined;
+    if (!incoming || typeof incoming !== 'object') {
+      res.status(400).json({ error: 'Invalid settings payload.' });
+      return;
+    }
+    for (const [k, v] of Object.entries(incoming)) {
+      if (typeof k === 'string' && k.length <= 64 && !k.startsWith('$') && !k.includes('.')) {
+        await SiteSettingModel.updateOne(
+          { key: k },
+          { $set: { key: k, value: String(v ?? '') } },
+          { upsert: true }
+        );
+      }
+    }
+    res.json({ settings: await getSettingsMap() });
+  })
+);
+
+// Admin Newsletter Subscribers
+router.get(
+  '/admin/newsletter',
+  requireAdmin,
+  wrap(async (_req, res) => {
+    const subscribers = await NewsletterSubscriberModel.find()
+      .sort({ created_at: -1, id: -1 })
+      .lean();
+    res.json({ subscribers });
+  })
+);
+
+router.delete(
+  '/admin/newsletter/:id',
+  requireAdmin,
+  wrap(async (req, res) => {
+    await NewsletterSubscriberModel.deleteOne({ id: Number(req.params.id) });
+    res.json({ ok: true });
+  })
+);
+
+// Admin-only Project Source Archive Download (strictly requires admin auth whenever DB is live;
+// also accessible in pre-setup mode before MONGODB_URI is configured so the owner can export the repo)
+router.get('/admin/export-zip', (req: AuthedRequest, res: Response) => {
+  const sendArchive = () => {
+    const exportsDir = path.resolve(process.cwd(), 'exports');
+    const zipPath = path.resolve(exportsDir, 'TRS.zip');
+    if (!zipPath.startsWith(exportsDir + path.sep) || !fs.existsSync(zipPath)) {
+      res.status(404).json({ error: 'Project archive not found on server.' });
+      return;
+    }
+    res.download(zipPath, 'TRS.zip');
+  };
+
+  if (isDbConnected()) {
+    requireAdmin(req, res, () => {
+      sendArchive();
+    });
+    return;
+  }
+
+  sendArchive();
+});
