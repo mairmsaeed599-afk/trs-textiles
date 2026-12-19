@@ -1,7 +1,7 @@
 ﻿import express, { type Express, type Request, type Response } from 'express';
-import { initDatabase } from '../server/db.ts';
-import { router as apiRouter } from '../server/routes.ts';
-import { securityHeaders } from '../server/middleware.ts';
+import { initDatabase } from '../server/db';
+import { router as apiRouter } from '../server/routes';
+import { securityHeaders } from '../server/middleware';
 
 let appPromise: Promise<Express> | null = null;
 
@@ -17,12 +17,20 @@ async function getApp(): Promise<Express> {
       app.use(express.urlencoded({ extended: true }));
       app.use('/api', apiRouter);
       return app;
-    })();
+    })().catch((err) => {
+      appPromise = null;
+      throw err;
+    });
   }
   return appPromise;
 }
 
 export default async function handler(req: Request, res: Response) {
-  const app = await getApp();
-  return app(req, res);
+  try {
+    const app = await getApp();
+    return app(req, res);
+  } catch (err) {
+    console.error('API handler error:', err);
+    return res.status(500).json({ error: 'Backend initialization failed' });
+  }
 }
