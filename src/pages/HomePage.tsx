@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+﻿import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import {
   ChevronLeft,
@@ -18,7 +18,22 @@ export function HomePage() {
   const [slideIdx, setSlideIdx] = useState(0);
   const [showcaseTab, setShowcaseTab] = useState<'featured' | 'new' | 'sale'>('featured');
 
-  const banners = storefront?.banners || [];
+  const fallbackBanners = [
+    {
+      id: 'fallback-winter-2026',
+      title: 'TRS Textiles Winter Collection',
+      subtitle: 'Unstitched fabrics, khaddar, and seasonal weaves crafted for everyday wear.',
+      badge_text: 'Winter 2026',
+      image_url: '/assets/aistudio/TRS_Textiles_Winter_2026_Homepage_1166044e.png',
+      cta_text: 'Shop Collection',
+      cta_link: '/products',
+    },
+  ];
+
+  const banners =
+    storefront?.banners && storefront.banners.length > 0
+      ? storefront.banners
+      : fallbackBanners;
   const categories = storefront?.categories || [];
 
   useEffect(() => {
@@ -226,7 +241,7 @@ export function HomePage() {
                 to="/products"
                 className="text-sm font-medium text-[#0B1F3A] hover:text-[#A68218] border-b border-[#C9A227] pb-0.5 whitespace-nowrap"
               >
-                All Collections →
+                All Collections â†’
               </Link>
             </div>
 
@@ -360,7 +375,7 @@ export function HomePage() {
                 <p className="text-xs text-white/65 mt-0.5">Mill-Verified Yarns</p>
               </div>
               <div>
-                <p className="font-serif text-2xl font-semibold text-[#C9A227] tabular-nums">48–72h</p>
+                <p className="font-serif text-2xl font-semibold text-[#C9A227] tabular-nums">48â€“72h</p>
                 <p className="text-xs text-white/65 mt-0.5">Nationwide Dispatch</p>
               </div>
             </div>
@@ -391,3 +406,4 @@ export function HomePage() {
     </div>
   );
 }
+
