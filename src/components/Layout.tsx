@@ -101,9 +101,10 @@ export function Layout({ children }: { children: React.ReactNode }) {
         className="sticky top-0 z-40 bg-white/95 backdrop-blur-sm border-b border-[#E5E0D6] print:hidden"
         onMouseLeave={() => setActiveDropdown(null)}
       >
-        <div className="max-w-7xl mx-auto px-3 sm:px-6 h-16 lg:h-[72px] flex items-center justify-between gap-2 sm:gap-6 min-w-0">
-          {/* Zone 1: Brand Wordmark & Logo */}
-          <div className="flex items-center gap-1.5 sm:gap-3 shrink-0">
+       {/* Row 1: White Bar — Search (Left), Calligraphy Logo (Center), Account/Wishlist/Bag (Right) */}
+        <div className="max-w-7xl mx-auto px-3 sm:px-6 h-16 lg:h-[78px] grid grid-cols-3 items-center gap-2">
+          {/* Left: Mobile Menu + Search */}
+          <div className="flex items-center gap-1 justify-self-start">
             <button
               type="button"
               onClick={() => setMobileMenuOpen((v) => !v)}
@@ -112,109 +113,116 @@ export function Layout({ children }: { children: React.ReactNode }) {
             >
               {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
             </button>
-<Link to="/" className="flex items-center gap-3.5 whitespace-nowrap shrink-0">
-              <img
-                src={LOGO_URL}
-                alt="TRS TEXTILES"
-                className="h-11 sm:h-12 w-auto max-w-[84px] object-contain shrink-0"
-              />
-              <span className="hidden min-[400px]:inline font-serif text-sm sm:text-xl font-bold tracking-wide text-[#0B1F3A] whitespace-nowrap">
-                TRS TEXTILES
-              </span>
-            </Link>
-          </div>
-
-          {/* Zone 2: Clean Single-Line Navigation with Dynamic Mega-Menus */}
-          <nav aria-label="Primary navigation" className="hidden lg:flex items-center gap-7 text-sm font-medium text-[#0B1F3A]/85">
-            {categories.map((cat) => (
-              <div
-                key={cat.id}
-                className="relative py-5"
-                onMouseEnter={() => setActiveDropdown(cat.slug)}
-              >
-                <Link
-                  to={`/category/${cat.slug}`}
-                  onClick={() => setActiveDropdown(null)}
-                  className={`inline-flex items-center gap-1 whitespace-nowrap shrink-0 transition-colors hover:text-[#A68218] ${
-                    location.pathname === `/category/${cat.slug}` ? 'text-[#A68218] font-semibold' : ''
-                  }`}
-                >
-                  {cat.name}
-                  <ChevronDown className="w-3.5 h-3.5 opacity-60" />
-                </Link>
-              </div>
-            ))}
-
-            <Link
-              to="/products"
-              className={`whitespace-nowrap shrink-0 transition-colors hover:text-[#A68218] ${
-                location.pathname === '/products' ? 'text-[#A68218] font-semibold' : ''
-              }`}
-            >
-              All Products
-            </Link>
-            <Link
-              to="/new-arrivals"
-              className={`whitespace-nowrap shrink-0 transition-colors hover:text-[#A68218] ${
-                location.pathname === '/new-arrivals' ? 'text-[#A68218] font-semibold' : ''
-              }`}
-            >
-              New Arrivals
-            </Link>
-            <Link
-              to="/sale"
-              className={`whitespace-nowrap shrink-0 transition-colors hover:text-[#A68218] ${
-                location.pathname === '/sale' ? 'text-[#A68218] font-semibold' : 'text-[#8B1E24]'
-              }`}
-            >
-              Sale
-            </Link>
-          </nav>
-
-          {/* Zone 3: Primary Utility & Shopping Bag */}
-          <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
             <button
               type="button"
               onClick={() => setSearchOpen((v) => !v)}
               aria-label="Search fabrics and products"
-              className="w-10 h-10 flex items-center justify-center text-[#0B1F3A]/80 hover:text-[#0B1F3A] cursor-pointer"
+              className="w-10 h-10 flex items-center justify-center text-[#0B1F3A] hover:text-[#C9A227] transition-colors cursor-pointer"
             >
-              <Search className="w-[19px] h-[19px]" strokeWidth={1.75} />
+              <Search className="w-5 h-5" strokeWidth={1.6} />
             </button>
+          </div>
+
+          {/* Center: TRS Calligraphy Logo Only (ENG Wordmark Removed) */}
+          <Link to="/" className="justify-self-center flex items-center justify-center">
+            <img
+              src={LOGO_URL}
+              alt="TRS"
+              className="h-12 sm:h-14 lg:h-16 w-auto max-w-[180px] object-contain"
+            />
+          </Link>
+
+          {/* Right: Account, Wishlist, Bag */}
+          <div className="flex items-center gap-1 sm:gap-2 justify-self-end">
+            <Link
+              to={user ? (user.role === 'admin' ? '/admin' : '/account') : '/login'}
+              aria-label={user ? 'My Account' : 'Sign In'}
+              className="w-10 h-10 flex items-center justify-center text-[#0B1F3A] hover:text-[#C9A227] transition-colors"
+            >
+              <User className="w-5 h-5" strokeWidth={1.6} />
+            </Link>
 
             <Link
               to="/wishlist"
               aria-label="Wishlist"
-              className="relative w-10 h-10 flex items-center justify-center text-[#0B1F3A]/80 hover:text-[#0B1F3A]"
+              className="relative w-10 h-10 flex items-center justify-center text-[#0B1F3A] hover:text-[#C9A227] transition-colors"
             >
-              <Heart className="w-[19px] h-[19px]" strokeWidth={1.75} />
+              <Heart className="w-5 h-5" strokeWidth={1.6} />
               {wishlistIds.length > 0 && (
-                <span className="absolute top-1.5 right-1 w-4 h-4 rounded-full bg-[#C9A227] text-[#0B1F3A] text-[10px] font-bold flex items-center justify-center tabular-nums">
+                <span className="absolute top-1.5 right-1 w-4 h-4 rounded-full bg-[#0B1F3A] text-white text-[10px] font-bold flex items-center justify-center tabular-nums">
                   {wishlistIds.length}
                 </span>
               )}
-            </Link>
-
-            <Link
-              to={user ? (user.role === 'admin' ? '/admin' : '/account') : '/login'}
-              aria-label={user ? 'My Account' : 'Sign In'}
-              className="w-10 h-10 flex items-center justify-center text-[#0B1F3A]/80 hover:text-[#0B1F3A]"
-            >
-              <User className="w-[19px] h-[19px]" strokeWidth={1.75} />
             </Link>
 
             <button
               type="button"
               onClick={() => setCartDrawerOpen(true)}
               aria-label="Open shopping bag"
-              className="inline-flex items-center gap-2 px-3.5 py-2 bg-[#0B1F3A] text-white text-xs font-medium hover:bg-[#16325B] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              className="relative w-10 h-10 flex items-center justify-center text-[#0B1F3A] hover:text-[#C9A227] transition-colors cursor-pointer"
             >
-              <ShoppingBag className="w-4 h-4 text-[#C9A227]" strokeWidth={1.75} />
-              <span className="hidden sm:inline">Bag</span>
-              <span className="tabular-nums font-semibold text-[#C9A227]">({cartCount})</span>
+              <ShoppingBag className="w-5 h-5" strokeWidth={1.6} />
+              {cartCount > 0 && (
+                <span className="absolute top-1.5 right-1 min-w-4 h-4 px-1 rounded-full bg-[#0B1F3A] text-white text-[10px] font-bold flex items-center justify-center tabular-nums">
+                  {cartCount}
+                </span>
+              )}
             </button>
           </div>
         </div>
+
+        {/* Row 2: Deep Navy Blue Category Strip (Centered) */}
+        <div className="hidden lg:block bg-[#0B1F3A] text-white border-t border-white/10">
+          <nav
+            aria-label="Primary navigation"
+            className="max-w-7xl mx-auto px-6 h-11 flex items-center justify-center gap-7 text-xs font-medium uppercase tracking-[0.14em]"
+          >
+            {categories.map((cat) => (
+              <div
+                key={cat.id}
+                className="relative h-full flex items-center"
+                onMouseEnter={() => setActiveDropdown(cat.slug)}
+              >
+                <Link
+                  to={`/category/${cat.slug}`}
+                  onClick={() => setActiveDropdown(null)}
+                  className={`inline-flex items-center gap-1 whitespace-nowrap transition-colors hover:text-[#C9A227] ${
+                    location.pathname === `/category/${cat.slug}` ? 'text-[#C9A227]' : 'text-white'
+                  }`}
+                >
+                  {cat.name}
+                  <ChevronDown className="w-3 h-3 opacity-70" />
+                </Link>
+              </div>
+            ))}
+
+            <Link
+              to="/products"
+              className={`whitespace-nowrap transition-colors hover:text-[#C9A227] ${
+                location.pathname === '/products' ? 'text-[#C9A227]' : 'text-white'
+              }`}
+            >
+              All Products
+            </Link>
+            <Link
+              to="/new-arrivals"
+              className={`whitespace-nowrap transition-colors hover:text-[#C9A227] ${
+                location.pathname === '/new-arrivals' ? 'text-[#C9A227]' : 'text-white'
+              }`}
+            >
+              New Arrivals
+            </Link>
+            <Link
+              to="/sale"
+              className={`whitespace-nowrap transition-colors hover:text-[#C9A227] ${
+                location.pathname === '/sale' ? 'text-[#C9A227]' : 'text-white'
+              }`}
+            >
+              Sale
+            </Link>
+          </nav>
+        </div>
+        
 
         {/* Dynamic Category Mega-Menu Dropdown */}
         {activeDropdown && (
