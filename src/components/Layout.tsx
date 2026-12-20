@@ -74,7 +74,14 @@ export function Layout({ children }: { children: React.ReactNode }) {
         <div className="bg-[#0B1F3A] text-white text-xs border-b border-[#C9A227]/30">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 h-9 flex items-center justify-between gap-4">
             <p className="truncate font-normal tracking-wide">
-              {settings.announcement_bar || 'Free Delivery Across Pakistan on Orders Above Rs. 5,000'}
+              <div className="flex-1 overflow-hidden mr-4">
+                <div className="trs-marquee flex w-max items-center gap-16 whitespace-nowrap">
+                  <span>{settings.announcement_bar || 'Free Delivery Across Pakistan on Orders Above Rs. 5,000'}</span>
+                  <span>{settings.announcement_bar || 'Free Delivery Across Pakistan on Orders Above Rs. 5,000'}</span>
+                  <span>{settings.announcement_bar || 'Free Delivery Across Pakistan on Orders Above Rs. 5,000'}</span>
+                  <span>{settings.announcement_bar || 'Free Delivery Across Pakistan on Orders Above Rs. 5,000'}</span>
+                </div>
+              </div>
             </p>
             <div className="hidden sm:flex items-center gap-5 shrink-0 text-white/85">
               <Link to="/track-order" className="hover:text-[#C9A227] transition-colors whitespace-nowrap">
@@ -102,7 +109,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
         onMouseLeave={() => setActiveDropdown(null)}
       >
        {/* Row 1: White Bar — Search (Left), Calligraphy Logo (Center), Account/Wishlist/Bag (Right) */}
-        <div className="max-w-7xl mx-auto px-3 sm:px-6 h-16 lg:h-[78px] grid grid-cols-3 items-center gap-2">
+        <div className="max-w-7xl mx-auto px-3 sm:px-6 h-20 sm:h-24 lg:h-[112px] grid grid-cols-3 overflow-hidden items-center gap-2">
           {/* Left: Mobile Menu + Search */}
           <div className="flex items-center gap-1 justify-self-start">
             <button
@@ -128,7 +135,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
             <img
               src={LOGO_URL}
               alt="TRS"
-              className="h-12 sm:h-14 lg:h-16 w-auto max-w-[180px] object-contain"
+              className="h-20 sm:h-24 lg:h-[112px] w-auto max-w-[240px] sm:max-w-[310px] lg:max-w-[390px] object-contain object-center block select-none"
             />
           </Link>
 
@@ -387,172 +394,127 @@ export function Layout({ children }: { children: React.ReactNode }) {
       <main className="flex-1">{children}</main>
 
       {/* Professional Brand Footer */}
-      <footer className="bg-[#0B1F3A] text-white/85 border-t border-[#C9A227]/30 mt-20 print:hidden">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-16 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-10">
-          {/* Brand Column */}
-          <div className="lg:col-span-4 space-y-4">
-            <div className="flex items-center gap-3">
-              <div className="bg-white/95 p-1.5 rounded-md shrink-0">
-                <img
-                  src={LOGO_URL}
-                  alt="TRS TEXTILES"
-                  className="h-12 w-auto max-w-[96px] object-contain"
-                />
-              </div>
-              <div>
-                <h3 className="font-serif text-xl font-bold text-white tracking-wide">
-                  {settings.store_name || 'TRS TEXTILES'}
-                </h3>
-                <p className="text-xs text-[#C9A227] tracking-wider uppercase">
-                  {settings.tagline || 'Premium Unstitched Fabrics'}
-                </p>
-              </div>
-            </div>
-            <p className="text-sm text-white/70 leading-relaxed max-w-sm">
-              Rooted in Pakistan’s finest weaving heritage, TRS TEXTILES crafts authentic unstitched
-              suiting, embroidered lawn, winter Khaddar, royal velvet, and family collections delivered nationwide.
-            </p>
-            <div className="space-y-2.5 text-xs text-white/80 pt-2">
-              <a
-                href={waHref}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="flex items-center gap-2.5 hover:text-[#25D366] transition-colors"
-              >
-                <WhatsAppIcon className="w-4 h-4 text-[#25D366] shrink-0" />
-                <span>WhatsApp: {settings.whatsapp_number || '0341-4805407'}</span>
-              </a>
-              {settings.support_phone && settings.support_phone !== settings.whatsapp_number && (
-                <div className="flex items-center gap-2.5">
-                  <Phone className="w-4 h-4 text-[#C9A227] shrink-0" />
-                  <span>{settings.support_phone}</span>
-                </div>
-              )}
-              <a
-                href={`mailto:${settings.support_email || 'trstextileofficial@gmail.com'}`}
-                className="flex items-center gap-2.5 hover:text-[#C9A227] transition-colors"
-              >
-                <Mail className="w-4 h-4 text-[#C9A227] shrink-0" />
-                <span>{settings.support_email || 'trstextileofficial@gmail.com'}</span>
-              </a>
-            </div>
-          </div>
-
-          {/* Shop Departments */}
-          <div className="lg:col-span-2 space-y-3">
-            <h4 className="font-serif text-base font-semibold text-white">Departments</h4>
-            <ul className="space-y-2 text-sm text-white/70">
-              {categories.map((c) => (
-                <li key={c.id}>
-                  <Link to={`/category/${c.slug}`} className="hover:text-[#C9A227] transition-colors">
-                    {c.name}
-                  </Link>
-                </li>
-              ))}
-              <li><Link to="/products" className="hover:text-[#C9A227] transition-colors">All Products</Link></li>
-              <li><Link to="/new-arrivals" className="hover:text-[#C9A227] transition-colors">New Arrivals</Link></li>
-              <li><Link to="/featured" className="hover:text-[#C9A227] transition-colors">Featured Collections</Link></li>
-              <li><Link to="/sale" className="hover:text-[#C9A227] transition-colors">Sale &amp; Promotions</Link></li>
-            </ul>
-          </div>
-
-          {/* Customer Care */}
-          <div className="lg:col-span-3 space-y-3">
-            <h4 className="font-serif text-base font-semibold text-white">Customer Care</h4>
-            <ul className="space-y-2 text-sm text-white/70">
-              <li><Link to="/track-order" className="hover:text-[#C9A227] transition-colors">Track Your Order</Link></li>
-              <li><Link to="/account" className="hover:text-[#C9A227] transition-colors">My Account &amp; Orders</Link></li>
-              <li><Link to="/wishlist" className="hover:text-[#C9A227] transition-colors">Saved Wishlist</Link></li>
-              <li><Link to="/about" className="hover:text-[#C9A227] transition-colors">About TRS Textiles</Link></li>
-              <li><Link to="/contact" className="hover:text-[#C9A227] transition-colors">Contact Us</Link></li>
-              <li><Link to="/shipping-return-policy" className="hover:text-[#C9A227] transition-colors">Shipping &amp; Return Policy</Link></li>
-              <li><Link to="/privacy-policy" className="hover:text-[#C9A227] transition-colors">Privacy Policy</Link></li>
-              <li><Link to="/terms-conditions" className="hover:text-[#C9A227] transition-colors">Terms &amp; Conditions</Link></li>
-            </ul>
-          </div>
-
-          {/* Newsletter & Social */}
-          <div className="lg:col-span-3 space-y-4">
-            <h4 className="font-serif text-base font-semibold text-white">Seasonal Previews</h4>
-            <p className="text-xs text-white/70 leading-relaxed">
-              Subscribe for early access to new unstitched lawn, Boski, and winter Khaddar launches.
-            </p>
-            <form onSubmit={handleNewsletterSubmit} className="flex">
-              <input
-                type="email"
-                required
-                value={newsletterEmail}
-                onChange={(e) => setNewsletterEmail(e.target.value)}
-                placeholder="Your email address"
-                className="flex-1 min-w-0 px-3 py-2 bg-white/10 border border-white/20 text-xs text-white placeholder:text-white/50 focus:outline-none focus:border-[#C9A227]"
-              />
-              <button
-                type="submit"
-                disabled={newsletterSaving}
-                aria-label="Subscribe to newsletter"
-                className="px-3.5 py-2 bg-[#C9A227] text-[#0B1F3A] text-xs font-semibold hover:bg-[#D8B43C] disabled:opacity-50 cursor-pointer flex items-center gap-1"
-              >
-                <Send className="w-3.5 h-3.5" />
-              </button>
-            </form>
-
-            <div className="pt-2 space-y-2.5">
-              <p className="text-xs text-[#C9A227] uppercase tracking-wider font-medium">
-                Follow &amp; Connect
+      <footer className="bg-[#F4EFE6] text-[#0B1F3A] border-t border-[#DFD7C8] mt-0 print:hidden">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 lg:py-9">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-10 lg:gap-8 items-start">
+            <div className="lg:col-span-4 max-w-sm">
+              <h3 className="font-serif text-2xl sm:text-[26px] font-normal text-[#0B1F3A] mb-2">
+                Let&rsquo;s get in touch
+              </h3>
+              <p className="text-sm text-[#4B5563] mb-5">
+                Sign up for our newsletter and receive 10% off your first order.
               </p>
-              <div className="flex flex-col gap-2 text-xs text-white/85">
-                <a
-                  href={settings.instagram_url || 'https://www.instagram.com/trs_textile'}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-2.5 hover:text-[#C9A227] transition-colors"
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  const input = e.currentTarget.elements.namedItem('newsletter_email') as HTMLInputElement | null;
+                  if (input && input.value.trim()) {
+                    input.value = '';
+                  }
+                }}
+                className="space-y-3"
+              >
+                <div className="flex items-center bg-white border border-[#DFD7C8] px-3.5 h-11 rounded-sm focus-within:border-[#0B1F3A]">
+                  <span className="text-[#0B1F3A]/80 mr-3 text-sm" aria-hidden="true">&#9993;</span>
+                  <input
+                    type="email"
+                    name="newsletter_email"
+                    required
+                    placeholder="Enter your email"
+                    className="w-full bg-transparent text-sm text-[#0B1F3A] placeholder:text-[#6B7280] focus:outline-none"
+                  />
+                </div>
+                <button
+                  type="submit"
+                  className="px-7 h-10 bg-[#1C1C1C] text-white text-sm font-medium rounded-sm hover:bg-[#0B1F3A] transition-colors cursor-pointer"
                 >
-                  <span className="w-7 h-7 rounded-full bg-gradient-to-tr from-[#F58529] via-[#DD2A7B] to-[#8134AF] text-white flex items-center justify-center shrink-0">
-                    <InstagramIcon className="w-3.5 h-3.5" />
+                  Subscribe
+                </button>
+              </form>
+            </div>
+
+            <div className="lg:col-span-2 space-y-3">
+              <h3 className="font-serif text-lg font-semibold text-[#0B1F3A]">Information</h3>
+              <ul className="space-y-2.5 text-sm text-[#374151]">
+                <li><Link to="/about" className="hover:text-[#0B1F3A] hover:underline underline-offset-4">About Us</Link></li>
+                <li><Link to="/products" className="hover:text-[#0B1F3A] hover:underline underline-offset-4">Search &amp; All Products</Link></li>
+                <li><Link to="/refund-policy" className="hover:text-[#0B1F3A] hover:underline underline-offset-4">Refund Policy</Link></li>
+                <li><Link to="/terms-conditions" className="hover:text-[#0B1F3A] hover:underline underline-offset-4">Terms of Service</Link></li>
+                <li><Link to="/privacy-policy" className="hover:text-[#0B1F3A] hover:underline underline-offset-4">Privacy Policy</Link></li>
+              </ul>
+            </div>
+
+            <div className="lg:col-span-2 space-y-3">
+              <h3 className="font-serif text-lg font-semibold text-[#0B1F3A]">Customer care</h3>
+              <ul className="space-y-2.5 text-sm text-[#374151]">
+                <li><Link to="/track-order" className="hover:text-[#0B1F3A] hover:underline underline-offset-4">Order Tracking</Link></li>
+                <li><Link to="/contact" className="hover:text-[#0B1F3A] hover:underline underline-offset-4">Contact Us</Link></li>
+</ul>
+            </div>
+
+            <div className="lg:col-span-4 space-y-4">
+              <h3 className="font-serif text-lg font-semibold text-[#0B1F3A]">Contact us</h3>
+              <div className="space-y-3">
+                <a
+                  href={'https://www.instagram.com/trs_textile/'}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="flex items-center gap-3 text-sm text-[#1F2937] hover:text-[#0B1F3A] group"
+                >
+                  <span className="w-10 h-10 rounded-full bg-gradient-to-tr from-[#F58529] via-[#DD2A7B] to-[#8134AF] text-white flex items-center justify-center shrink-0 shadow-xs group-hover:scale-105 transition-transform">
+                    <svg viewBox="0 0 24 24" className="w-5 h-5 fill-current" aria-hidden="true">
+                      <path d="M7.8 2h8.4C19.4 2 22 4.6 22 7.8v8.4a5.8 5.8 0 0 1-5.8 5.8H7.8C4.6 22 2 19.4 2 16.2V7.8A5.8 5.8 0 0 1 7.8 2m-.2 2A3.6 3.6 0 0 0 4 7.6v8.8C4 18.39 5.61 20 7.6 20h8.8a3.6 3.6 0 0 0 3.6-3.6V7.6C20 5.61 18.39 4 16.4 4H7.6m9.65 1.5a1.25 1.25 0 0 1 1.25 1.25A1.25 1.25 0 0 1 17.25 8 1.25 1.25 0 0 1 16 6.75a1.25 1.25 0 0 1 1.25-1.25M12 7a5 5 0 0 1 5 5 5 5 0 0 1-5 5 5 5 0 0 1-5-5 5 5 0 0 1 5-5m0 2a3 3 0 0 0-3 3 3 3 0 0 0 3 3 3 3 0 0 0 3-3 3 3 0 0 0-3-3Z" />
+                    </svg>
                   </span>
-                  <span>Instagram: @trs_textile</span>
+                  <span className="font-medium">Instagram: @trs_textile</span>
+                </a>
+
+                <a
+                  href={'https://www.tiktok.com/@trs.textile'}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="flex items-center gap-3 text-sm text-[#1F2937] hover:text-[#0B1F3A] group"
+                >
+                  <span className="w-10 h-10 rounded-full bg-[#111827] text-white flex items-center justify-center shrink-0 shadow-xs group-hover:scale-105 transition-transform">
+                    <svg viewBox="0 0 24 24" className="w-5 h-5 fill-current" aria-hidden="true">
+                      <path d="M19.59 6.69a4.83 4.83 0 0 1-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 0 1-5.2 1.74 2.89 2.89 0 0 1 2.31-4.64 2.93 2.93 0 0 1 .88.13V9.4a6.84 6.84 0 0 0-1-.05A6.33 6.33 0 0 0 5 20.1a6.34 6.34 0 0 0 10.86-4.43v-7a8.16 8.16 0 0 0 4.77 1.52v-3.4a4.85 4.85 0 0 1-1-.1Z" />
+                    </svg>
+                  </span>
+                  <span className="font-medium">TikTok: @trs.textile</span>
                 </a>
                 <a
-                  href={settings.tiktok_url || 'https://www.tiktok.com/@trs_textile'}
+                  href="https://www.facebook.com/TRS.TEXTILE"
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-2.5 hover:text-[#C9A227] transition-colors"
+                  className="flex items-center gap-3 text-sm text-[#1F2937] hover:text-[#0B1F3A] group"
                 >
-                  <span className="w-7 h-7 rounded-full bg-black border border-white/25 text-white flex items-center justify-center shrink-0">
-                    <TikTokIcon className="w-3.5 h-3.5" />
+                  <span className="w-10 h-10 rounded-full bg-[#1877F2] text-white flex items-center justify-center shrink-0 shadow-xs group-hover:scale-105 transition-transform">
+                    <svg viewBox="0 0 24 24" className="w-5 h-5 fill-current" aria-hidden="true">
+                      <path d="M22 12a10 10 0 1 0-11.56 9.88v-6.99H7.9V12h2.54V9.8c0-2.5 1.49-3.89 3.77-3.89 1.09 0 2.24.2 2.24.2v2.46h-1.26c-1.24 0-1.63.77-1.63 1.56V12h2.78l-.44 2.89h-2.34v6.99A10 10 0 0 0 22 12Z" />
+                    </svg>
                   </span>
-                  <span>TikTok: @trs_textile</span>
+                  <span className="font-medium">Facebook: TRS.TEXTILE</span>
                 </a>
+
                 <a
-                  href={waHref}
+                  href="https://wa.me/923414805407"
                   target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-2.5 hover:text-[#25D366] transition-colors"
+                  rel="noreferrer"
+                  className="flex items-center gap-3 text-sm text-[#1F2937] hover:text-[#0B1F3A] group"
                 >
-                  <span className="w-7 h-7 rounded-full bg-[#25D366] text-white flex items-center justify-center shrink-0">
-                    <WhatsAppIcon className="w-3.5 h-3.5" />
+                  <span className="w-10 h-10 rounded-full bg-[#25D366] text-white flex items-center justify-center shrink-0 shadow-xs group-hover:scale-105 transition-transform">
+                    <svg viewBox="0 0 24 24" className="w-5 h-5 fill-current" aria-hidden="true">
+                      <path d="M12.04 2c-5.46 0-9.91 4.45-9.91 9.91 0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21 5.46 0 9.91-4.45 9.91-9.91 0-2.65-1.03-5.14-2.9-7.01A9.816 9.816 0 0 0 12.04 2m5.82 14.17c-.24.68-1.4 1.3-1.93 1.38-.5.08-1.13.11-1.82-.11-.42-.13-.96-.31-1.65-.61-2.9-1.25-4.79-4.18-4.94-4.38-.15-.2-1.18-1.57-1.18-3 0-1.43.75-2.13 1.02-2.42.27-.29.59-.36.79-.36.2 0 .4 0 .57.01.18.01.43-.07.67.51.24.58.82 2 .89 2.15.07.15.12.32.02.52-.1.2-.15.32-.3.5-.15.18-.31.4-.45.54-.15.15-.3.31-.13.6.17.29.76 1.25 1.63 2.02 1.12 1 2.06 1.31 2.35 1.46.29.15.46.12.63-.07.17-.2.73-.85.92-1.14.2-.29.39-.24.66-.14.27.1 1.71.81 2 .95.29.15.49.22.56.34.07.12.07.7-.17 1.38Z" />
+                    </svg>
                   </span>
-                  <span>WhatsApp: {settings.whatsapp_number || '0341-4805407'}</span>
+                  <span className="font-medium">WhatsApp: 0341-4805407</span>
                 </a>
-                {settings.facebook_url && (
-                  <a
-                    href={settings.facebook_url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="hover:text-[#C9A227] underline underline-offset-4 pl-1"
-                  >
-                    Facebook
-                  </a>
-                )}
               </div>
             </div>
           </div>
-        </div>
 
-        <div className="border-t border-white/10">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 py-5 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-white/55">
-            <p>© {new Date().getFullYear()} {settings.store_name || 'TRS TEXTILES'}. All rights reserved.</p>
-            <p>Cash on Delivery · Bank Transfer (IBFT/Raast) · JazzCash / EasyPaisa</p>
+          <div className="mt-10 pt-6 border-t border-[#DFD7C8] flex flex-col sm:flex-row items-center justify-between gap-3 text-xs sm:text-sm text-[#4B5563]">
+            <p>&copy; {new Date().getFullYear()} TRS Textile. All rights reserved.</p>
           </div>
         </div>
       </footer>
@@ -564,3 +526,4 @@ export function Layout({ children }: { children: React.ReactNode }) {
     </div>
   );
 }
+

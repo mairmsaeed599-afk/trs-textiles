@@ -59,6 +59,15 @@ export function CheckoutPage() {
   const [shippingAddress, setShippingAddress] = useState(user?.address || '');
   const [city, setCity] = useState(user?.city || 'Lahore');
   const [postalCode, setPostalCode] = useState(user?.postal_code || '');
+  const [billingSameAsShipping, setBillingSameAsShipping] = useState(true);
+  const [billingCountry, setBillingCountry] = useState('Pakistan');
+  const [billingFirstName, setBillingFirstName] = useState('');
+  const [billingLastName, setBillingLastName] = useState('');
+  const [billingAddress, setBillingAddress] = useState('');
+  const [billingApartment, setBillingApartment] = useState('');
+  const [billingCity, setBillingCity] = useState('');
+  const [billingPostalCode, setBillingPostalCode] = useState('');
+  const [billingPhone, setBillingPhone] = useState('');
   const [notes, setNotes] = useState('');
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethodKey>(enabledMethods[0] || 'cod');
   const [paymentReference, setPaymentReference] = useState('');
@@ -157,6 +166,14 @@ export function CheckoutPage() {
           postal_code: postalCode,
           notes,
           payment_method: paymentMethod,
+          billing_same_as_shipping: billingSameAsShipping,
+          billing_country: billingSameAsShipping ? 'Pakistan' : billingCountry,
+          billing_first_name: billingSameAsShipping ? '' : billingFirstName.trim(),
+          billing_last_name: billingSameAsShipping ? '' : billingLastName.trim(),
+          billing_address: billingSameAsShipping ? shippingAddress : [billingAddress.trim(), billingApartment.trim()].filter(Boolean).join(', '),
+          billing_city: billingSameAsShipping ? city : billingCity.trim(),
+          billing_postal_code: billingSameAsShipping ? postalCode : billingPostalCode.trim(),
+          billing_phone: billingSameAsShipping ? customerPhone : billingPhone.trim(),
           payment_reference: needsReceipt ? paymentReference.trim() : '',
           payment_receipt_url: needsReceipt ? paymentReceiptUrl : '',
           coupon_code: appliedCoupon?.code || '',
@@ -617,6 +634,114 @@ export function CheckoutPage() {
               </div>
             )}
           </div>
+
+            {/* Billing Address */}
+            <div className="bg-white border border-[#E5E0D6] p-5 sm:p-6 space-y-4">
+              <h2 className="font-serif text-xl text-[#0B1F3A]">Billing address</h2>
+
+              <div className="border border-[#E5E0D6] divide-y divide-[#E5E0D6]">
+                <label className={`flex items-center gap-3 p-4 cursor-pointer transition-colors ${billingSameAsShipping ? 'bg-[#F8F6F2]' : 'bg-white'}`}>
+                  <input
+                    type="radio"
+                    name="billingOption"
+                    checked={billingSameAsShipping}
+                    onChange={() => setBillingSameAsShipping(true)}
+                    className="accent-[#0B1F3A]"
+                  />
+                  <span className="text-sm text-[#0B1F3A]">Same as shipping address</span>
+                </label>
+
+                <div className={`${!billingSameAsShipping ? 'bg-[#F8F6F2]/60' : 'bg-white'}`}>
+                  <label className="flex items-center gap-3 p-4 cursor-pointer">
+                    <input
+                      type="radio"
+                      name="billingOption"
+                      checked={!billingSameAsShipping}
+                      onChange={() => setBillingSameAsShipping(false)}
+                      className="accent-[#0B1F3A]"
+                    />
+                    <span className="text-sm text-[#0B1F3A]">Use a different billing address</span>
+                  </label>
+
+                  {!billingSameAsShipping && (
+                    <div className="px-4 pb-4 pt-1 space-y-3">
+                      <div className="border border-[#D8D0C0] bg-white px-3.5 py-2">
+                        <label className="block text-[11px] text-[#0B1F3A]/60">Country/Region</label>
+                        <select
+                          value={billingCountry}
+                          onChange={(e) => setBillingCountry(e.target.value)}
+                          className="w-full bg-transparent text-sm text-[#0B1F3A] focus:outline-none"
+                        >
+                          <option value="Pakistan">Pakistan</option>
+                          <option value="United Arab Emirates">United Arab Emirates</option>
+                          <option value="United Kingdom">United Kingdom</option>
+                          <option value="United States">United States</option>
+                          <option value="Saudi Arabia">Saudi Arabia</option>
+                        </select>
+                      </div>
+
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <input
+                          type="text"
+                          placeholder="First name"
+                          value={billingFirstName}
+                          onChange={(e) => setBillingFirstName(e.target.value)}
+                          className="border border-[#D8D0C0] bg-white px-3.5 py-2.5 text-sm text-[#0B1F3A]"
+                        />
+                        <input
+                          type="text"
+                          placeholder="Last name"
+                          value={billingLastName}
+                          onChange={(e) => setBillingLastName(e.target.value)}
+                          className="border border-[#D8D0C0] bg-white px-3.5 py-2.5 text-sm text-[#0B1F3A]"
+                        />
+                      </div>
+
+                      <input
+                        type="text"
+                        placeholder="Address"
+                        value={billingAddress}
+                        onChange={(e) => setBillingAddress(e.target.value)}
+                        className="w-full border border-[#D8D0C0] bg-white px-3.5 py-2.5 text-sm text-[#0B1F3A]"
+                      />
+
+                      <input
+                        type="text"
+                        placeholder="Apartment, suite, etc. (optional)"
+                        value={billingApartment}
+                        onChange={(e) => setBillingApartment(e.target.value)}
+                        className="w-full border border-[#D8D0C0] bg-white px-3.5 py-2.5 text-sm text-[#0B1F3A]"
+                      />
+
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <input
+                          type="text"
+                          placeholder="City"
+                          value={billingCity}
+                          onChange={(e) => setBillingCity(e.target.value)}
+                          className="border border-[#D8D0C0] bg-white px-3.5 py-2.5 text-sm text-[#0B1F3A]"
+                        />
+                        <input
+                          type="text"
+                          placeholder="Postal code"
+                          value={billingPostalCode}
+                          onChange={(e) => setBillingPostalCode(e.target.value)}
+                          className="border border-[#D8D0C0] bg-white px-3.5 py-2.5 text-sm text-[#0B1F3A]"
+                        />
+                      </div>
+
+                      <input
+                        type="tel"
+                        placeholder="Phone (optional)"
+                        value={billingPhone}
+                        onChange={(e) => setBillingPhone(e.target.value)}
+                        className="w-full border border-[#D8D0C0] bg-white px-3.5 py-2.5 text-sm text-[#0B1F3A]"
+                      />
+                    </div>
+                  )}
+                </div>
+              </div>
+            </div>
         </div>
 
         {/* Right Summary */}

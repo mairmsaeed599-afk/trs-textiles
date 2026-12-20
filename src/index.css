@@ -47,3 +47,16 @@
     scroll-behavior: auto !important;
   }
 }
+
+@keyframes trs-marquee {
+  0% { transform: translateX(0%); }
+  100% { transform: translateX(-50%); }
+}
+
+.trs-marquee {
+  animation: trs-marquee 28s linear infinite;
+}
+
+.trs-marquee:hover {
+  animation-play-state: paused;
+}

@@ -16,3 +16,5 @@ _backup_icons/
 _backup_logo/
 *.bak
 *.corrupt.bak
+
+_backups_src/

@@ -1,6 +1,6 @@
-import React, { useState, useEffect } from 'react';
+﻿import React, { useState, useEffect } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Search, Package, Truck, CheckCircle2, Clock } from 'lucide-react';
+import { Package, Truck, CheckCircle2, Clock } from 'lucide-react';
 import { apiRequest, formatPKR } from '../api';
 import type { OrderItem } from '../types';
 
@@ -23,22 +23,25 @@ const STEPS = ['pending', 'confirmed', 'processing', 'shipped', 'delivered'];
 
 export function TrackOrderPage() {
   const [searchParams] = useSearchParams();
-  const [orderNumber, setOrderNumber] = useState(searchParams.get('order') || '');
-  const [contact, setContact] = useState(searchParams.get('contact') || '');
+  const [trackingId, setTrackingId] = useState(searchParams.get('order') || searchParams.get('tracking') || '');
   const [result, setResult] = useState<TrackedOrder | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
-  const runLookup = async (ord: string, cont: string) => {
-    if (!ord.trim() || !cont.trim()) {
-      setError('Please enter both your order number and the email or phone used at checkout.');
+  const runLookup = async (id: string) => {
+    const trimmed = id.trim();
+    if (!trimmed) {
+      setError('Please enter your Tracking ID.');
       return;
     }
     setLoading(true);
     setError('');
     setResult(null);
     try {
-      const qs = new URLSearchParams({ orderNumber: ord.trim(), contact: cont.trim() });
+      const qs = new URLSearchParams({
+        orderNumber: trimmed,
+        trackingNumber: trimmed,
+      });
       const data = await apiRequest<{ order: TrackedOrder }>(`/api/orders/track?${qs.toString()}`);
       setResult(data.order);
     } catch (err) {
@@ -49,76 +52,60 @@ export function TrackOrderPage() {
   };
 
   useEffect(() => {
-    const prefilledOrder = searchParams.get('order');
-    const prefilledContact = searchParams.get('contact');
-    if (prefilledOrder) setOrderNumber(prefilledOrder);
-    if (prefilledContact) setContact(prefilledContact);
-    if (prefilledOrder && prefilledContact) {
-      void runLookup(prefilledOrder, prefilledContact);
+    const prefilled = searchParams.get('order') || searchParams.get('tracking');
+    if (prefilled) {
+      setTrackingId(prefilled);
+      void runLookup(prefilled);
     }
   }, [searchParams]);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    void runLookup(orderNumber, contact);
+    void runLookup(trackingId);
   };
 
   const activeStepIdx = result ? STEPS.indexOf(result.order_status) : -1;
 
   return (
-    <div className="max-w-4xl mx-auto px-4 sm:px-6 py-12">
-      <div className="text-center max-w-xl mx-auto mb-10">
-        <p className="text-xs uppercase tracking-widest text-[#A68218] font-medium mb-1">
-          Fulfillment Status
-        </p>
-        <h1 className="font-serif text-3xl sm:text-4xl font-semibold text-[#0B1F3A] mb-2">
-          Track Your TRS Order
-        </h1>
-        <p className="text-sm text-[#0B1F3A]/65">
-          Enter your order number along with the email address or phone number used at checkout to verify and track your shipment.
-        </p>
-      </div>
+    <div className="max-w-4xl mx-auto px-4 sm:px-6 py-14 sm:py-20">
+      <h1 className="text-center font-serif text-2xl sm:text-3xl font-semibold uppercase tracking-[0.2em] text-[#0B1F3A] mb-10 sm:mb-12">
+        Track Your Order
+      </h1>
 
       <form
         onSubmit={handleSubmit}
-        className="bg-white border border-[#E5E0D6] p-6 sm:p-8 grid grid-cols-1 sm:grid-cols-12 gap-4 items-end mb-8"
+        className="bg-[#F8F6F2] border border-[#E5E0D6] px-6 sm:px-14 py-9 sm:py-11 mb-10"
       >
-        <div className="sm:col-span-5">
-          <label className="block text-xs font-medium text-[#0B1F3A]/70 mb-1.5">Order Number *</label>
+        <h2 className="text-center font-serif text-sm sm:text-base font-bold uppercase tracking-[0.2em] text-[#0B1F3A] mb-6">
+          Order Tracking Details
+        </h2>
+
+        <div className="max-w-3xl mx-auto">
           <input
             type="text"
             required
-            value={orderNumber}
-            onChange={(e) => setOrderNumber(e.target.value)}
-            placeholder="TRS-2026-123456"
-            className="w-full px-3.5 py-2.5 border border-[#E5E0D6] text-sm font-mono uppercase"
+            value={trackingId}
+            onChange={(e) => setTrackingId(e.target.value)}
+            placeholder="Enter Tracking ID"
+            className="w-full h-12 px-4 bg-white text-sm text-[#0B1F3A] placeholder:text-[#0B1F3A]/45 border border-[#E5E0D6] focus:border-[#0B1F3A] focus:outline-none"
           />
         </div>
-        <div className="sm:col-span-4">
-          <label className="block text-xs font-medium text-[#0B1F3A]/70 mb-1.5">Email or Phone *</label>
-          <input
-            type="text"
-            required
-            value={contact}
-            onChange={(e) => setContact(e.target.value)}
-            placeholder="Email or phone used at checkout"
-            className="w-full px-3.5 py-2.5 border border-[#E5E0D6] text-sm"
-          />
-        </div>
-        <div className="sm:col-span-3">
+
+        <div className="flex justify-center mt-8">
           <button
             type="submit"
             disabled={loading}
-            className="w-full py-2.5 px-4 bg-[#0B1F3A] text-white text-sm font-semibold flex items-center justify-center gap-2 hover:bg-[#16325B] cursor-pointer"
+            className="w-48 h-12 bg-[#0B1F3A] text-white text-sm font-medium tracking-wide hover:bg-[#16325B] transition-colors cursor-pointer disabled:opacity-60"
           >
-            <Search className="w-4 h-4 text-[#C9A227]" />
             {loading ? 'Checking...' : 'Track'}
           </button>
         </div>
       </form>
 
       {error && (
-        <div className="p-4 bg-red-50 border border-red-200 text-sm text-red-800 mb-6">{error}</div>
+        <div className="p-4 bg-red-50 border border-red-200 text-sm text-red-800 mb-6 text-center">
+          {error}
+        </div>
       )}
 
       {result && (
@@ -194,7 +181,7 @@ export function TrackOrderPage() {
             ))}
           </div>
 
-          <div className="flex justify-between pt-3 border-t border-[#F1ECE3] text-base font-semibold">
+          <div className="flex justify-between pt-3 border-t border-[#F1ECE3] text-base font-semibold text-[#0B1F3A]">
             <span>Order Total</span>
             <span className="tabular-nums">{formatPKR(result.total_amount)}</span>
           </div>

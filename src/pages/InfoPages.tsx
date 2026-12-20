@@ -193,7 +193,7 @@ export function ContactPage() {
             </p>
             <div className="flex flex-col gap-2.5 text-sm">
               <a
-                href={settings.instagram_url || 'https://www.instagram.com/trs_textile'}
+                href={'https://www.instagram.com/trs_textile'}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="inline-flex items-center gap-3 text-white/85 hover:text-[#C9A227] transition-colors"
@@ -204,7 +204,7 @@ export function ContactPage() {
                 <span>Instagram — @trs_textile</span>
               </a>
               <a
-                href={settings.tiktok_url || 'https://www.tiktok.com/@trs_textile'}
+                href={'https://www.tiktok.com/@trs.textile'}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="inline-flex items-center gap-3 text-white/85 hover:text-[#C9A227] transition-colors"
@@ -212,7 +212,20 @@ export function ContactPage() {
                 <span className="w-8 h-8 rounded-full bg-black border border-white/25 text-white flex items-center justify-center shrink-0">
                   <TikTokIcon className="w-4 h-4" />
                 </span>
-                <span>TikTok — @trs_textile</span>
+                <span>TikTok — @trs.textile</span>
+              </a>
+              <a
+                href="https://www.facebook.com/TRS.TEXTILE"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-3 text-white/85 hover:text-[#C9A227] transition-colors"
+              >
+                <span className="w-8 h-8 rounded-full bg-[#1877F2] text-white flex items-center justify-center shrink-0">
+                  <svg viewBox="0 0 24 24" className="w-4 h-4 fill-current" aria-hidden="true">
+                    <path d="M22 12a10 10 0 1 0-11.56 9.88v-6.99H7.9V12h2.54V9.8c0-2.5 1.49-3.89 3.77-3.89 1.09 0 2.24.2 2.24.2v2.46h-1.26c-1.24 0-1.63.77-1.63 1.56V12h2.78l-.44 2.89h-2.34v6.99A10 10 0 0 0 22 12Z" />
+                  </svg>
+                </span>
+                <span>Facebook — TRS.TEXTILE</span>
               </a>
             </div>
           </div>

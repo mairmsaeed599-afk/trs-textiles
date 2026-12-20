@@ -1,3 +1,4 @@
+import AnnouncementBar from './components/AnnouncementBar';
 /**
  * @license
  * SPDX-License-Identifier: Apache-2.0
@@ -17,6 +18,9 @@ import { TrackOrderPage } from './pages/TrackOrderPage';
 import { LoginPage, RegisterPage, ForgotPasswordPage } from './pages/AuthPages';
 import { AccountPage, MyOrdersPage, OrderDetailPage, WishlistPage } from './pages/AccountPages';
 import { AboutPage, ContactPage, PolicyPage } from './pages/InfoPages';
+import RefundPolicyPage from './pages/RefundPolicyPage';
+import PrivacyPolicyPage from './pages/PrivacyPolicyPage';
+import TermsPage from './pages/TermsPage';
 import { NotFoundPage } from './pages/NotFoundPage';
 import { AdminDashboard } from './pages/admin/AdminDashboard';
 
@@ -37,9 +41,12 @@ const ROUTE_TITLES: Record<string, string> = {
   '/wishlist': 'Saved Wishlist | TRS TEXTILES',
   '/about': 'About Us | TRS TEXTILES',
   '/contact': 'Contact Us | TRS TEXTILES',
-  '/privacy-policy': 'Privacy Policy | TRS TEXTILES',
-  '/terms-conditions': 'Terms & Conditions | TRS TEXTILES',
+  '/privacy-policy': 'Privacy Policy | TRS Textile',
+  '/terms-conditions': 'Terms of Service | TRS Textile',
   '/shipping-return-policy': 'Shipping & Return Policy | TRS TEXTILES',
+  '/refund-policy': 'Refund Policy | TRS Textile',
+  '/return-policy': 'Refund Policy | TRS Textile',
+  '/shipping-policy': 'Refund Policy | TRS Textile',
 };
 
 function RouteEffects() {
@@ -85,9 +92,12 @@ function StorefrontRoutes() {
         <Route path="/wishlist" element={<WishlistPage />} />
         <Route path="/about" element={<AboutPage />} />
         <Route path="/contact" element={<ContactPage />} />
-        <Route path="/privacy-policy" element={<PolicyPage type="privacy" />} />
-        <Route path="/terms-conditions" element={<PolicyPage type="terms" />} />
+        <Route path="/privacy-policy" element={<PrivacyPolicyPage />} />
+        <Route path="/terms-conditions" element={<TermsPage />} />
         <Route path="/shipping-return-policy" element={<PolicyPage type="shipping" />} />
+        <Route path="/refund-policy" element={<RefundPolicyPage />} />
+        <Route path="/return-policy" element={<RefundPolicyPage />} />
+        <Route path="/shipping-policy" element={<RefundPolicyPage />} />
         <Route path="*" element={<NotFoundPage />} />
       </Routes>
     </Layout>

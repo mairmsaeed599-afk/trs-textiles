@@ -154,32 +154,6 @@ export function HomePage() {
       <section className="bg-white border-b border-[#E5E0D6]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 py-5 grid grid-cols-2 lg:grid-cols-4 gap-6">
           <div className="flex items-center gap-3.5">
-            <Truck className="w-6 h-6 text-[#0B1F3A] shrink-0" strokeWidth={1.5} />
-            <div>
-              <p className="text-sm font-semibold text-[#0B1F3A]">Free Delivery Nationwide</p>
-              <p className="text-xs text-[#0B1F3A]/60">Orders above Rs. 5,000 across Pakistan</p>
-            </div>
-          </div>
-          <div className="flex items-center gap-3.5">
-            <ShieldCheck className="w-6 h-6 text-[#0B1F3A] shrink-0" strokeWidth={1.5} />
-            <div>
-              <p className="text-sm font-semibold text-[#0B1F3A]">Cash on Delivery &amp; Secure Pay</p>
-              <p className="text-xs text-[#0B1F3A]/60">COD, Bank Transfer, JazzCash &amp; Cards</p>
-            </div>
-          </div>
-          <div className="flex items-center gap-3.5">
-            <Headphones className="w-6 h-6 text-[#0B1F3A] shrink-0" strokeWidth={1.5} />
-            <div>
-              <p className="text-sm font-semibold text-[#0B1F3A]">Dedicated Fabric Support</p>
-              <p className="text-xs text-[#0B1F3A]/60">Direct atelier guidance 7 days a week</p>
-            </div>
-          </div>
-          <div className="flex items-center gap-3.5">
-            <RefreshCw className="w-6 h-6 text-[#0B1F3A] shrink-0" strokeWidth={1.5} />
-            <div>
-              <p className="text-sm font-semibold text-[#0B1F3A]">7-Day Hassle-Free Exchange</p>
-              <p className="text-xs text-[#0B1F3A]/60">Simple returns on unstitched articles</p>
-            </div>
           </div>
         </div>
       </section>
@@ -194,36 +168,7 @@ export function HomePage() {
           <span className="h-px w-12 sm:w-24 bg-[#C9A227]" />
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          {categories.map((cat) => (
-            <Link
-              key={cat.id}
-              to={`/category/${cat.slug}`}
-              className="group relative h-64 overflow-hidden bg-[#0B1F3A] border border-[#E5E0D6]"
-            >
-              <SafeImage
-                src={cat.image_url}
-                alt={cat.name}
-                className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
-              />
-              <div className="absolute inset-0 bg-gradient-to-r from-[#0B1F3A]/85 via-[#0B1F3A]/50 to-transparent" />
-              <div className="absolute inset-0 p-7 flex flex-col justify-between text-white">
-                <span className="text-xs text-[#C9A227] tracking-widest uppercase font-medium">
-                  {cat.subcategories.length} Fabric Lines
-                </span>
-                <div>
-                  <h3 className="font-serif text-3xl font-semibold mb-1.5">{cat.name}</h3>
-                  <p className="text-xs text-white/80 line-clamp-2 max-w-[240px] mb-4">
-                    {cat.description}
-                  </p>
-                  <span className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[#C9A227] group-hover:gap-3 transition-all">
-                    Shop Now <ArrowRight className="w-3.5 h-3.5" />
-                  </span>
-                </div>
-              </div>
-            </Link>
-          ))}
-        </div>
+      {/* Men / Women / Kids main category cards removed */}
 
         {/* Circular Curated Fabric Collections (Inspired by Sabri Textile Reference) */}
         {circularCollections.length > 0 && (
@@ -351,59 +296,11 @@ export function HomePage() {
       </section>
 
       {/* 4. Craftsmanship & Pakistani Textile Heritage Story */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 pt-6 pb-8">
-        <div className="bg-[#0B1F3A] text-white grid grid-cols-1 lg:grid-cols-12 items-stretch border border-[#0B1F3A]">
-          <div className="lg:col-span-6 p-8 sm:p-12 lg:p-14 flex flex-col justify-center space-y-5">
-            <p className="text-xs uppercase tracking-[0.2em] text-[#C9A227] font-medium">
-              The TRS Textiles Loom Standard
-            </p>
-            <h2 className="font-serif text-3xl sm:text-4xl font-semibold leading-tight">
-              Woven With Heritage, Tailored For Modern Pakistan
-            </h2>
-            <p className="text-sm sm:text-base text-white/75 leading-relaxed">
-              From long-staple Giza cotton and 8-pound spun Boski in our Faisalabad mills to delicate
-              Schiffli lawn embroidery and micro-9000 winter velvet, every yard carries our selvedge
-              promise of enduring drape, colorfast richness, and breathable comfort.
-            </p>
-            <div className="grid grid-cols-3 gap-4 pt-3 border-t border-white/15">
-              <div>
-                <p className="font-serif text-2xl font-semibold text-[#C9A227] tabular-nums">38+</p>
-                <p className="text-xs text-white/65 mt-0.5">Fabric Categories</p>
-              </div>
-              <div>
-                <p className="font-serif text-2xl font-semibold text-[#C9A227] tabular-nums">100%</p>
-                <p className="text-xs text-white/65 mt-0.5">Mill-Verified Yarns</p>
-              </div>
-              <div>
-                <p className="font-serif text-2xl font-semibold text-[#C9A227] tabular-nums">48â€“72h</p>
-                <p className="text-xs text-white/65 mt-0.5">Nationwide Dispatch</p>
-              </div>
-            </div>
-            <div className="pt-3 flex flex-wrap gap-4">
-              <Link
-                to="/about"
-                className="px-6 py-3 bg-[#C9A227] text-[#0B1F3A] text-sm font-semibold hover:bg-[#D8B43C] transition-colors"
-              >
-                Our Heritage
-              </Link>
-              <Link
-                to="/contact"
-                className="px-6 py-3 border border-white/40 text-white text-sm font-medium hover:bg-white/10 transition-colors"
-              >
-                Bulk &amp; Wholesale Inquiry
-              </Link>
-            </div>
-          </div>
-          <div className="lg:col-span-6 min-h-[320px] lg:h-full">
-            <SafeImage
-              src="/src/assets/images/women_embroidered_lawn_1797405947683.jpg"
-              alt="TRS Textiles Embroidered Craftsmanship"
-              className="w-full h-full object-cover"
-            />
-          </div>
-        </div>
-      </section>
-    </div>
+      {/* TRS Textiles Loom Standard section removed */}
+    
+      {/* Trust Strip */}
+</div>
   );
 }
+
 
