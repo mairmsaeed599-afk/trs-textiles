@@ -1,12 +1,12 @@
 import { GoogleGenAI } from '@google/genai';
-import { getSeedCatalog, isDbConnected } from './db.ts';
+import { getSeedCatalog, isDbConnected } from './db';
 import {
   CategoryModel,
   CouponModel,
   ProductModel,
   SiteSettingModel,
   SubcategoryModel,
-} from './models.ts';
+} from './models';
 
 export interface AssistantHistoryItem {
   role: 'user' | 'assistant';

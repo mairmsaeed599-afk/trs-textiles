@@ -1,7 +1,7 @@
 import crypto from 'node:crypto';
 import type { Request, Response, NextFunction } from 'express';
-import { isDbConnected } from './db.ts';
-import { UserModel } from './models.ts';
+import { isDbConnected } from './db';
+import { UserModel } from './models';
 
 const AUTH_SECRET =
   process.env.AUTH_SECRET && process.env.AUTH_SECRET.trim().length >= 16
