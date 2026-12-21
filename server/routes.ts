@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import express, { type NextFunction, type Request, type Response } from 'express';
 import multer from 'multer';
-import { escapeRegex, getDbError, getSeedCatalog, isDbConnected } from './db';
+import { escapeRegex, getDbError, getSeedCatalog, isDbConnected } from './db.js';
 import {
   BannerModel,
   BrandModel,
@@ -23,7 +23,7 @@ import {
   nowIso,
   type OrderItemSubdoc,
   type ProductDoc,
-} from './models';
+} from './models.js';
 import {
   hashPassword,
   verifyPassword,
@@ -36,8 +36,8 @@ import {
   isSafeUrl,
   toSlug,
   type AuthedRequest,
-} from './auth';
-import { createRateLimiter } from './middleware';
+} from './auth.js';
+import { createRateLimiter } from './middleware.js';
 import {
   isSmtpConfigured,
   sendOrderConfirmationEmail,
@@ -45,8 +45,8 @@ import {
   sendOrderStatusUpdateEmail,
   sendPasswordResetEmail,
   sendContactInquiryAlert,
-} from './mailer';
-import { runFabricConcierge, type AssistantHistoryItem } from './assistant';
+} from './mailer.js';
+import { runFabricConcierge, type AssistantHistoryItem } from './assistant.js';
 
 export const router = express.Router();
 

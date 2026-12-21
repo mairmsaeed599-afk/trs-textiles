@@ -10,7 +10,7 @@ import {
   SiteSettingModel,
   SubcategoryModel,
   nowIso,
-} from './models';
+} from './models.js';
 
 mongoose.set('sanitizeFilter', true);
 
