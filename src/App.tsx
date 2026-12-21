@@ -1,4 +1,3 @@
-import AnnouncementBar from './components/AnnouncementBar';
 /**
  * @license
  * SPDX-License-Identifier: Apache-2.0
@@ -41,12 +40,12 @@ const ROUTE_TITLES: Record<string, string> = {
   '/wishlist': 'Saved Wishlist | TRS TEXTILES',
   '/about': 'About Us | TRS TEXTILES',
   '/contact': 'Contact Us | TRS TEXTILES',
-  '/privacy-policy': 'Privacy Policy | TRS Textile',
-  '/terms-conditions': 'Terms of Service | TRS Textile',
+  '/privacy-policy': 'Privacy Policy | TRS Textiles',
+  '/terms-conditions': 'Terms of Service | TRS Textiles',
   '/shipping-return-policy': 'Shipping & Return Policy | TRS TEXTILES',
-  '/refund-policy': 'Refund Policy | TRS Textile',
-  '/return-policy': 'Refund Policy | TRS Textile',
-  '/shipping-policy': 'Refund Policy | TRS Textile',
+  '/refund-policy': 'Refund Policy | TRS Textiles',
+  '/return-policy': 'Refund Policy | TRS Textiles',
+  '/shipping-policy': 'Refund Policy | TRS Textiles',
 };
 
 function RouteEffects() {

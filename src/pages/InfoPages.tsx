@@ -23,7 +23,7 @@ export function AboutPage() {
           </div>
           <div className="lg:col-span-6 h-80 overflow-hidden border border-[#C9A227]/30">
             <SafeImage
-              src="/src/assets/images/hero_winter_khaddar_1797405949116.jpg"
+              src="/assets/images/hero_winter_khaddar_1797405949116.jpg"
               alt="TRS Textiles Weaving Atelier"
               className="w-full h-full object-cover"
             />

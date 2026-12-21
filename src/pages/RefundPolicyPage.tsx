@@ -26,7 +26,7 @@ export default function RefundPolicyPage() {
             >
               trstextileofficial@gmail.com
             </a>
-            . Please note that returns will need to be sent to our TRS Textile address.
+            . Please note that returns will need to be sent to our TRS Textiles address.
           </p>
 
           <p>

@@ -408,7 +408,7 @@ export function AdminSubcategoriesSection({
           )}
           <input
             type="text"
-            placeholder="Subcategory image path or URL (e.g. /src/assets/images/subcategories/...)"
+            placeholder="Subcategory image path or URL (e.g. /assets/images/subcategories/...)"
             value={imageUrl}
             onChange={(e) => setImageUrl(e.target.value)}
             className="flex-1 min-w-[220px] px-3 py-2 border border-[#E5E0D6] text-sm"
@@ -921,7 +921,7 @@ export function AdminBannersSection({
   const [badgeText, setBadgeText] = useState('');
   const [ctaText, setCtaText] = useState('Shop Collection');
   const [ctaLink, setCtaLink] = useState('/products');
-  const [imageUrl, setImageUrl] = useState('/src/assets/images/hero_winter_khaddar_1797405949116.jpg');
+  const [imageUrl, setImageUrl] = useState('/assets/images/hero_winter_khaddar_1797405949116.jpg');
   const [isActive, setIsActive] = useState(true);
 
   const resetForm = () => {
@@ -931,7 +931,7 @@ export function AdminBannersSection({
     setBadgeText('');
     setCtaText('Shop Collection');
     setCtaLink('/products');
-    setImageUrl('/src/assets/images/hero_winter_khaddar_1797405949116.jpg');
+    setImageUrl('/assets/images/hero_winter_khaddar_1797405949116.jpg');
     setIsActive(true);
   };
 

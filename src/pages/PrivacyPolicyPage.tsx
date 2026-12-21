@@ -27,7 +27,7 @@ export default function PrivacyPolicyPage() {
           <div className="pt-4 space-y-2.5">
             <h2 className="text-[14px] font-semibold text-[#1F2937]">Description</h2>
             <p>
-              At TRS Textile, we collect and store customer information solely to improve your
+              At TRS Textiles, we collect and store customer information solely to improve your
               shopping experience. We do not sell your personal data or credentials to any third party
               under any circumstances.
             </p>
@@ -91,7 +91,7 @@ export default function PrivacyPolicyPage() {
             <h2 className="text-[14px] font-semibold text-[#1F2937]">Links to Other Websites</h2>
             <p>
               For your convenience, our website may contain links to third-party websites. Please
-              note that TRS Textile is not responsible for the privacy practices or content of those
+              note that TRS Textiles is not responsible for the privacy practices or content of those
               linked sites. We encourage you to review their privacy policies before sharing any
               personal information.
             </p>

@@ -12,8 +12,8 @@ export default function TermsPage() {
           <div className="space-y-2.5">
             <h2 className="text-[14px] font-semibold text-[#1F2937]">Overview</h2>
             <p>
-              This website is operated by TRS Textile. Throughout the site, the terms
-              &ldquo;we&rdquo;, &ldquo;us&rdquo;, and &ldquo;our&rdquo; refer to TRS Textile. By
+              This website is operated by TRS Textiles. Throughout the site, the terms
+              &ldquo;we&rdquo;, &ldquo;us&rdquo;, and &ldquo;our&rdquo; refer to TRS Textiles. By
               visiting our store and/or purchasing fabric or apparel from us, you agree to be bound
               by these Terms of Service and all applicable policies referenced herein.
             </p>
@@ -81,7 +81,7 @@ export default function TermsPage() {
             <h2 className="text-[14px] font-semibold text-[#1F2937]">Intellectual Property</h2>
             <p>
               All designs, embroidery patterns, photographs, logos, text, and layouts on this site
-              belong to TRS Textile or its licensors. Reproduction, scraping, or commercial reuse
+              belong to TRS Textiles or its licensors. Reproduction, scraping, or commercial reuse
               without written permission is prohibited.
             </p>
           </div>
@@ -89,7 +89,7 @@ export default function TermsPage() {
           <div className="pt-4 space-y-2.5">
             <h2 className="text-[14px] font-semibold text-[#1F2937]">Limitation of Liability</h2>
             <p>
-              To the fullest extent permitted by law, TRS Textile is not liable for indirect,
+              To the fullest extent permitted by law, TRS Textiles is not liable for indirect,
               incidental, or consequential damages arising from your use of the website or delays
               outside our reasonable control.
             </p>

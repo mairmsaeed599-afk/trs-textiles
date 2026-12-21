@@ -1,4 +1,4 @@
-﻿import React, { useState } from 'react';
+import React, { useState } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import {
   Search,
@@ -108,7 +108,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
         className="sticky top-0 z-40 bg-white/95 backdrop-blur-sm border-b border-[#E5E0D6] print:hidden"
         onMouseLeave={() => setActiveDropdown(null)}
       >
-       {/* Row 1: White Bar — Search (Left), Calligraphy Logo (Center), Account/Wishlist/Bag (Right) */}
+       {/* Row 1: White Bar � Search (Left), Calligraphy Logo (Center), Account/Wishlist/Bag (Right) */}
         <div className="max-w-7xl mx-auto px-3 sm:px-6 h-20 sm:h-24 lg:h-[112px] grid grid-cols-3 overflow-hidden items-center gap-2">
           {/* Left: Mobile Menu + Search */}
           <div className="flex items-center gap-1 justify-self-start">
@@ -253,7 +253,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
                       onClick={() => setActiveDropdown(null)}
                       className="inline-flex items-center text-sm font-medium text-[#0B1F3A] border-b border-[#C9A227] pb-0.5 hover:text-[#A68218]"
                     >
-                      Explore all {cat.name} →
+                      Explore all {cat.name} ?
                     </Link>
                   </div>
 
@@ -514,7 +514,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
           </div>
 
           <div className="mt-10 pt-6 border-t border-[#DFD7C8] flex flex-col sm:flex-row items-center justify-between gap-3 text-xs sm:text-sm text-[#4B5563]">
-            <p>&copy; {new Date().getFullYear()} TRS Textile. All rights reserved.</p>
+            <p>&copy; {new Date().getFullYear()} TRS Textiles. All rights reserved.</p>
           </div>
         </div>
       </footer>
