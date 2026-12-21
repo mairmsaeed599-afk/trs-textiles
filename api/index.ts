@@ -1,7 +1,7 @@
 ﻿import express, { type Express, type Request, type Response } from 'express';
-import { initDatabase } from '../server/db';
-import { router as apiRouter } from '../server/routes';
-import { securityHeaders } from '../server/middleware';
+import { initDatabase } from '../server/db.js';
+import { router as apiRouter } from '../server/routes.js';
+import { securityHeaders } from '../server/middleware.js';
 
 let appPromise: Promise<Express> | null = null;
 
