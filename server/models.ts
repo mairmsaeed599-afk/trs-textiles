@@ -579,3 +579,24 @@ const newsletterSchema = new Schema<NewsletterSubscriberDoc>(
 export const NewsletterSubscriberModel: Model<NewsletterSubscriberDoc> =
   mongoose.models.NewsletterSubscriber ||
   mongoose.model<NewsletterSubscriberDoc>('NewsletterSubscriber', newsletterSchema);
+
+export interface OtpCodeDoc {
+  email: string;
+  codeHash: string;
+  expiresAt: Date;
+  attempts: number;
+  used: boolean;
+  createdAt: Date;
+}
+
+const otpCodeSchema = new Schema<OtpCodeDoc>({
+  email: { type: String, required: true, index: true },
+  codeHash: { type: String, required: true },
+  expiresAt: { type: Date, required: true, index: { expires: 0 } },
+  attempts: { type: Number, default: 0 },
+  used: { type: Boolean, default: false },
+  createdAt: { type: Date, default: Date.now },
+});
+
+export const OtpCodeModel: Model<OtpCodeDoc> =
+  mongoose.models.OtpCode || mongoose.model<OtpCodeDoc>('OtpCode', otpCodeSchema);

@@ -24,6 +24,7 @@ import {
   nowIso,
   type OrderItemSubdoc,
   type ProductDoc,
+  OtpCodeModel
 } from './models.js';
 import {
   hashPassword,
@@ -46,6 +47,7 @@ import {
   sendOrderStatusUpdateEmail,
   sendPasswordResetEmail,
   sendContactInquiryAlert,
+  sendMail
 } from './mailer.js';
 import { runFabricConcierge, type AssistantHistoryItem } from './assistant.js';
 
@@ -583,6 +585,92 @@ router.post(
 router.post('/auth/logout', (req: Request, res: Response) => {
   clearSessionCookie(req, res);
   res.json({ ok: true });
+});
+
+router.post('/auth/otp/request', authLimiter, async (req: Request, res: Response) => {
+  try {
+    const email = String(req.body?.email || '').trim().toLowerCase();
+    const marketingOptIn = Boolean(req.body?.marketingOptIn);
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      return res.status(400).json({ error: 'Please enter a valid email address.' });
+    }
+
+    const code = String(crypto.randomInt(100000, 999999));
+    const codeHash = crypto.createHash('sha256').update(`${email}:${code}`).digest('hex');
+    const expiresAt = new Date(Date.now() + 10 * 60 * 1000);
+
+    await OtpCodeModel.updateMany({ email, used: false }, { $set: { used: true } });
+    await OtpCodeModel.create({ email, codeHash, expiresAt, attempts: 0, used: false });
+
+    if (marketingOptIn) {
+      await UserModel.updateOne(
+        { email },
+        { $setOnInsert: { email, role: 'customer' }, $set: { marketingOptIn: true } },
+        { upsert: true }
+      );
+    }
+
+    const sent = await sendMail(
+      email,
+      'Your TRS Textiles Login Code',
+      'TRS Textiles Verification Code',
+      `<p>Your 6-digit login code is:</p><p style="font-size:28px;font-weight:700;letter-spacing:6px;">${code}</p><p>This code expires in 10 minutes.</p>`
+    );
+
+    if (!sent) {
+      return res.status(500).json({ error: 'Could not send verification email. Try again.' });
+    }
+
+    return res.json({ ok: true, message: 'Verification code sent.' });
+  } catch (err) {
+    console.error('[TRS OTP Request]', err);
+    return res.status(500).json({ error: 'Failed to process OTP request.' });
+  }
+});
+
+router.post('/auth/otp/verify', authLimiter, async (req: Request, res: Response) => {
+  const email = String(req.body?.email || '').trim().toLowerCase();
+  const code = String(req.body?.code || '').trim();
+  if (!email || !/^\d{6}$/.test(code)) {
+    return res.status(400).json({ error: 'Enter a valid 6-digit code.' });
+  }
+
+  const record = await OtpCodeModel.findOne({ email, used: false }).sort({ createdAt: -1 });
+  if (!record || record.expiresAt.getTime() < Date.now()) {
+    return res.status(400).json({ error: 'Code expired or invalid. Request a new code.' });
+  }
+  if (record.attempts >= 5) {
+    record.used = true;
+    await record.save();
+    return res.status(429).json({ error: 'Too many attempts. Request a new code.' });
+  }
+
+  const expectedHash = crypto.createHash('sha256').update(`${email}:${code}`).digest('hex');
+  const valid =
+    record.codeHash.length === expectedHash.length &&
+    crypto.timingSafeEqual(Buffer.from(record.codeHash), Buffer.from(expectedHash));
+
+  if (!valid) {
+    record.attempts += 1;
+    await record.save();
+    return res.status(400).json({ error: 'Incorrect verification code.' });
+  }
+
+  record.used = true;
+  await record.save();
+
+  let user = await UserModel.findOne({ email });
+  if (!user) {
+    user = await UserModel.create({
+      email,
+      name: email.split('@')[0],
+      role: 'customer',
+    });
+  }
+
+  const token = signToken({ id: String(user._id), email: user.email, role: user.role });
+  setSessionCookie(req, res, token);
+  return res.json({ token, user });
 });
 
 router.post(
@@ -2963,3 +3051,4 @@ router.get('/admin/export-zip', (req: AuthedRequest, res: Response) => {
 
   sendArchive();
 });
+

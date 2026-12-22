@@ -1,3 +1,4 @@
+﻿import { AuthOtpModal } from './AuthOtpModal';
 import React, { useState } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import {
@@ -26,6 +27,8 @@ export function Layout({ children }: { children: React.ReactNode }) {
   const location = useLocation();
 
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [otpModalOpen, setOtpModalOpen] = useState(false);
+  const [accountMenuOpen, setAccountMenuOpen] = useState(false);
   const [expandedMobileCat, setExpandedMobileCat] = useState<string | null>(null);
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
@@ -141,13 +144,70 @@ export function Layout({ children }: { children: React.ReactNode }) {
 
           {/* Right: Account, Wishlist, Bag */}
           <div className="flex items-center gap-1 sm:gap-2 justify-self-end">
-            <Link
-              to={user ? (user.role === 'admin' ? '/admin' : '/account') : '/login'}
-              aria-label={user ? 'My Account' : 'Sign In'}
-              className="w-10 h-10 flex items-center justify-center text-[#0B1F3A] hover:text-[#C9A227] transition-colors"
-            >
-              <User className="w-5 h-5" strokeWidth={1.6} />
-            </Link>
+            <div className="relative">
+              <button
+                type="button"
+                aria-label="Account"
+                onClick={() => {
+                  if (!user) {
+                    setOtpModalOpen(true);
+                  } else {
+                    setAccountMenuOpen((prev) => !prev);
+                  }
+                }}
+                className="flex items-center justify-center w-9 h-9 rounded-full hover:bg-[#0B1F3A]/5 transition-colors"
+              >
+                {user ? (
+                  <span className="w-7 h-7 rounded-full bg-[#0B1F3A] text-white text-xs font-semibold flex items-center justify-center">
+                    {(user.email || 'U')[0].toUpperCase()}
+                  </span>
+                ) : (
+                  <User className="w-5 h-5" strokeWidth={1.6} />
+                )}
+              </button>
+
+              {user && accountMenuOpen && (
+                <div className="absolute right-0 mt-2 w-60 rounded-xl bg-white shadow-xl border border-[#0B1F3A]/10 py-2 z-50">
+                  <div className="px-3.5 py-2 border-b border-[#0B1F3A]/10">
+                    <p className="text-xs font-semibold text-[#0B1F3A] truncate">{user.email}</p>
+                    <p className="text-[11px] text-[#0B1F3A]/60 capitalize">{user.role || 'customer'}</p>
+                  </div>
+                  <Link
+                    to="/account"
+                    onClick={() => setAccountMenuOpen(false)}
+                    className="block px-3.5 py-2 text-sm text-[#0B1F3A] hover:bg-[#0B1F3A]/5"
+                  >
+                    Orders
+                  </Link>
+                  <Link
+                    to="/account"
+                    onClick={() => setAccountMenuOpen(false)}
+                    className="block px-3.5 py-2 text-sm text-[#0B1F3A] hover:bg-[#0B1F3A]/5"
+                  >
+                    Profile
+                  </Link>
+                  {user.role === 'admin' && (
+                    <Link
+                      to="/admin"
+                      onClick={() => setAccountMenuOpen(false)}
+                      className="block px-3.5 py-2 text-sm text-[#0B1F3A] hover:bg-[#0B1F3A]/5"
+                    >
+                      Admin
+                    </Link>
+                  )}
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      setAccountMenuOpen(false);
+                      await logout();
+                    }}
+                    className="w-full text-left px-3.5 py-2 text-sm text-red-600 hover:bg-red-50"
+                  >
+                    Sign out
+                  </button>
+                </div>
+              )}
+            </div>
 
             <Link
               to="/wishlist"
@@ -525,7 +585,10 @@ export function Layout({ children }: { children: React.ReactNode }) {
       <AiAssistantWidget whatsappNumber={settings.whatsapp_number} />
 
       <CartDrawer />
-    </div>
+    <AuthOtpModal open={otpModalOpen} onClose={() => setOtpModalOpen(false)} />
+      </div>
   );
 }
+
+
 
