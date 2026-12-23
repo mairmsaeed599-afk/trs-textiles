@@ -128,10 +128,10 @@ export function CustomerReviews({ userEmail }: { userEmail?: string | null }) {
             reviews.map((r) => (
               <article key={r._id} className="rounded-2xl border border-zinc-200 bg-white p-6">
                 <div className="text-[#C9A227]">
-                  {"★".repeat(r.rating)}
-                  <span className="text-zinc-300">{"★".repeat(5 - r.rating)}</span>
+                  {"\u2605".repeat(r.rating)}
+                  <span className="text-zinc-300">{"\u2605".repeat(5 - r.rating)}</span>
                 </div>
-                <p className="mt-3 text-sm text-zinc-700">“{r.comment}”</p>
+                <p className="mt-3 text-sm text-zinc-700">&ldquo;{r.comment}&rdquo;</p>
                 <div className="mt-5 border-t border-zinc-100 pt-3 text-xs font-semibold text-[#0A1F3A]">
                   {r.name} · <span className="font-normal text-zinc-500">Verified Customer</span>
                 </div>
@@ -148,7 +148,10 @@ export function CustomerReviews({ userEmail }: { userEmail?: string | null }) {
       </div>
 
       {open && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-4" onClick={() => setOpen(false)}>
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-4"
+          onClick={() => setOpen(false)}
+        >
           <div className="w-full max-w-md rounded-2xl bg-white p-6" onClick={(e) => e.stopPropagation()}>
             <h3 className="text-lg font-semibold text-[#0A1F3A]">Write a Review</h3>
             <form onSubmit={submitReview} className="mt-4 space-y-3">
@@ -168,7 +171,7 @@ export function CustomerReviews({ userEmail }: { userEmail?: string | null }) {
                     onClick={() => setRating(s)}
                     className={s <= rating ? "text-[#C9A227]" : "text-zinc-300"}
                   >
-                    ★
+                    {"\u2605"}
                   </button>
                 ))}
               </div>
