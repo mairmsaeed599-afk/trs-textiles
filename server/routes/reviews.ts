@@ -9,33 +9,36 @@ router.get("/", async (req, res) => {
     await initDatabase();
 
     const ratingParam = String(req.query.rating || "top");
-    const filter: Record<string, unknown> = {};
+    const allReviews = await Review.find({})
+      .sort({ createdAt: -1 })
+      .limit(100)
+      .lean();
 
+    const totalCount = allReviews.length;
+    const avgRating =
+      totalCount > 0
+        ? Number(
+            (
+              allReviews.reduce((sum, r: any) => sum + Number(r.rating || 0), 0) /
+              totalCount
+            ).toFixed(1)
+          )
+        : 0;
+
+    let reviews = allReviews;
     if (ratingParam === "top") {
-      filter.rating = { $in: [4, 5] };
+      reviews = allReviews.filter((r: any) => Number(r.rating) >= 4).slice(0, 30);
     } else if (["1", "2", "3", "4", "5"].includes(ratingParam)) {
-      filter.rating = Number(ratingParam);
+      const target = Number(ratingParam);
+      reviews = allReviews.filter((r: any) => Number(r.rating) === target).slice(0, 30);
+    } else {
+      reviews = allReviews.slice(0, 30);
     }
-
-    const [reviews, stats] = await Promise.all([
-      Review.find(filter).sort({ createdAt: -1 }).limit(30).lean(),
-      Review.aggregate([
-        {
-          $group: {
-            _id: null,
-            avgRating: { $avg: "$rating" },
-            totalCount: { $sum: 1 },
-          },
-        },
-      ]),
-    ]);
-
-    const summary = stats[0] || { avgRating: 0, totalCount: 0 };
 
     return res.json({
       reviews,
-      avgRating: Number((summary.avgRating || 0).toFixed(1)),
-      totalCount: summary.totalCount || 0,
+      avgRating,
+      totalCount,
     });
   } catch (err: any) {
     console.error("[GET /api/reviews]", err);
@@ -97,4 +100,3 @@ router.post("/", async (req, res) => {
 });
 
 export default router;
-
