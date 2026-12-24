@@ -1,10 +1,13 @@
 ﻿import { Router } from "express";
 import { Review } from "../models/Review.js";
+import { initDatabase, getDbError } from "../db.js";
 
 const router = Router();
 
 router.get("/", async (req, res) => {
   try {
+    await initDatabase();
+
     const ratingParam = String(req.query.rating || "top");
     const filter: Record<string, unknown> = {};
 
@@ -34,14 +37,19 @@ router.get("/", async (req, res) => {
       avgRating: Number((summary.avgRating || 0).toFixed(1)),
       totalCount: summary.totalCount || 0,
     });
-  } catch (err) {
+  } catch (err: any) {
     console.error("[GET /api/reviews]", err);
-    return res.status(500).json({ error: "Failed to load reviews" });
+    return res.status(500).json({
+      error: "Failed to load reviews",
+      detail: err?.message || getDbError() || "Unknown DB error",
+    });
   }
 });
 
 router.post("/", async (req, res) => {
   try {
+    await initDatabase();
+
     const name = String(req.body?.name || "").trim();
     const comment = String(req.body?.comment || "").trim();
     const rating = Number(req.body?.rating);
@@ -79,11 +87,13 @@ router.post("/", async (req, res) => {
         createdAt: review.createdAt,
       },
     });
-  } catch (err) {
+  } catch (err: any) {
     console.error("[POST /api/reviews]", err);
-    return res.status(500).json({ error: "Failed to submit review" });
+    return res.status(500).json({
+      error: "Failed to submit review",
+      detail: err?.message || getDbError() || "Unknown DB error",
+    });
   }
 });
 
 export default router;
-
