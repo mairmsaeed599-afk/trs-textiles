@@ -12,7 +12,7 @@ router.get("/", async (req, res) => {
     const filter: Record<string, unknown> = {};
 
     if (ratingParam === "top") {
-      filter.rating = { $gte: 4 };
+      filter.rating = { $in: [4, 5] };
     } else if (["1", "2", "3", "4", "5"].includes(ratingParam)) {
       filter.rating = Number(ratingParam);
     }
@@ -97,3 +97,4 @@ router.post("/", async (req, res) => {
 });
 
 export default router;
+
