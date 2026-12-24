@@ -1,5 +1,5 @@
 ﻿import { Router } from "express";
-import { Review } from "../models/Review";
+import { Review } from "../models/Review.js";
 
 const router = Router();
 
@@ -86,3 +86,4 @@ router.post("/", async (req, res) => {
 });
 
 export default router;
+
