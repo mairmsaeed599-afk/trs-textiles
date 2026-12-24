@@ -1,4 +1,5 @@
-import os from 'node:os';
+﻿import os from 'node:os';
+import reviewsRouter from './routes/reviews.js';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -3051,4 +3052,6 @@ router.get('/admin/export-zip', (req: AuthedRequest, res: Response) => {
 
   sendArchive();
 });
+
+router.use('/reviews', reviewsRouter);
 

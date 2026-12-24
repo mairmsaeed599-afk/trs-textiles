@@ -1,4 +1,6 @@
-﻿import { useState, useEffect } from 'react';
+﻿import { CustomerReviews } from '../components/CustomerReviews';
+import { TrustFeaturesStrip } from '../components/TrustFeaturesStrip';
+import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import {
   ChevronLeft,
@@ -299,8 +301,11 @@ export function HomePage() {
       {/* TRS Textiles Loom Standard section removed */}
     
       {/* Trust Strip */}
+      <TrustFeaturesStrip />
+      <CustomerReviews />
 </div>
   );
 }
+
 
 
