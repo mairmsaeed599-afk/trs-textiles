@@ -612,7 +612,7 @@ router.post('/auth/otp/request', authLimiter, async (req: Request, res: Response
       );
     }
 
-    const sent = await sendOtpCodeMail(normalizedEmail, code, { brandName: 'TRS TEXTILES', heading: 'Code Requested', expiresMinutes: 10 });
+    const sent = await sendOtpCodeMail(email, code, { brandName: 'TRS TEXTILES', heading: 'Code Requested', expiresMinutes: 10 });
 
     if (!sent) {
       return res.status(500).json({ error: 'Could not send verification email. Try again.' });

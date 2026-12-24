@@ -1,4 +1,4 @@
-﻿import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { apiRequest } from '../api';
 import { useStore } from '../context/StoreContext';
 import type { User } from '../types';
@@ -122,9 +122,6 @@ export function AuthOtpModal({ open, onClose }: AuthOtpModalProps) {
           >
             <div>
               <h2 className="text-xl font-semibold text-[#0B1F3A]">Sign in or create account</h2>
-              <p className="text-sm text-[#0B1F3A]/65 mt-1">
-                Enter your email to receive a 6-digit verification code.
-              </p>
             </div>
             <input
               type="email"
@@ -134,14 +131,6 @@ export function AuthOtpModal({ open, onClose }: AuthOtpModalProps) {
               placeholder="you@example.com"
               className="w-full rounded-lg border border-[#0B1F3A]/20 px-3.5 py-2.5 text-sm outline-none focus:border-[#0B1F3A]"
             />
-            <label className="flex items-center gap-2 text-xs text-[#0B1F3A]/75">
-              <input
-                type="checkbox"
-                checked={marketingOptIn}
-                onChange={(e) => setMarketingOptIn(e.target.checked)}
-              />
-              Email me with news and offers
-            </label>
             {error && <p className="text-xs text-red-600">{error}</p>}
             <button
               type="submit"

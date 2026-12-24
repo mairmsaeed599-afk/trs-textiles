@@ -500,7 +500,7 @@ export function AdminDashboard() {
   if (!user || user.role !== 'admin') {
     return (
       <div className="min-h-screen bg-[#0B1F3A] flex items-center justify-center p-4">
-        <div className="w-full max-w-md bg-white border border-[#C9A227]/40 p-8 space-y-6">
+        <div className="w-full max-w-md bg-white border border-[#C9A227]/40 rounded-md p-8 space-y-5">
           <div className="text-center space-y-1.5">
             <ShieldCheck className="w-9 h-9 text-[#C9A227] mx-auto" />
             <p className="text-xs uppercase tracking-widest text-[#A68218] font-semibold">
@@ -509,12 +509,7 @@ export function AdminDashboard() {
             <h1 className="font-serif text-2xl font-semibold text-[#0B1F3A]">
               {adminStatus?.needsSetup ? 'Claim Administrator Account' : 'Administrator Sign In'}
             </h1>
-            <p className="text-xs text-[#0B1F3A]/65">
-              {adminStatus?.needsSetup
-                ? 'First-run setup: create your encrypted administrator credentials to unlock the store dashboard.'
-                : 'Restricted to authorized TRS TEXTILES store administrators.'}
-            </p>
-          </div>
+            </div>
 
           {authError && (
             <div className="p-3 bg-red-50 border border-red-200 text-xs text-red-800">{authError}</div>
