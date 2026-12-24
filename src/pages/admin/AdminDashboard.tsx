@@ -116,6 +116,18 @@ export function AdminDashboard() {
   const [authPassword, setAuthPassword] = useState('');
   const [authError, setAuthError] = useState('');
   const [authLoading, setAuthLoading] = useState(false);
+  const [adminAuthMode, setAdminAuthMode] = useState<'login' | 'forgot-request' | 'forgot-reset'>('login');
+  const [adminResetCode, setAdminResetCode] = useState('');
+  const [adminNewPassword, setAdminNewPassword] = useState('');
+  const [adminConfirmPassword, setAdminConfirmPassword] = useState('');
+  const [adminResetInfo, setAdminResetInfo] = useState('');
+  const [adminResetCooldown, setAdminResetCooldown] = useState(0);
+
+  useEffect(() => {
+    if (adminResetCooldown <= 0) return;
+    const t = setTimeout(() => setAdminResetCooldown((c) => c - 1), 1000);
+    return () => clearTimeout(t);
+  }, [adminResetCooldown]);
 
   // Dashboard state
   const [activeTab, setActiveTab] = useState<AdminTab>('overview');
@@ -415,7 +427,67 @@ export function AdminDashboard() {
       await setSession(res.token, res.user);
       showToast('Signed in to TRS TEXTILES Admin.');
     } catch (err) {
-      setAuthError(err instanceof Error ? err.message : 'Invalid credentials.');
+      setAuthError(err instanceof Error ? err.message : 'Sign in failed.');
+    } finally {
+      setAuthLoading(false);
+    }
+  };
+
+  const handleAdminForgotRequest = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setAuthError('');
+    setAdminResetInfo('');
+    if (!authEmail.trim()) {
+      setAuthError('Please enter your administrator email.');
+      return;
+    }
+    setAuthLoading(true);
+    try {
+      const res = await apiRequest<{ message?: string }>('/api/auth/forgot-password', {
+        method: 'POST',
+        body: JSON.stringify({ email: authEmail.trim() }),
+      });
+      setAdminAuthMode('forgot-reset');
+      setAdminResetCooldown(45);
+      setAdminResetInfo(res?.message || 'Reset code sent to your email.');
+    } catch (err) {
+      setAuthError(err instanceof Error ? err.message : 'Failed to send reset code.');
+    } finally {
+      setAuthLoading(false);
+    }
+  };
+
+  const handleAdminResetPassword = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setAuthError('');
+    setAdminResetInfo('');
+    if (adminNewPassword.length < 8) {
+      setAuthError('New password must be at least 8 characters long.');
+      return;
+    }
+    if (adminNewPassword !== adminConfirmPassword) {
+      setAuthError('Passwords do not match.');
+      return;
+    }
+    setAuthLoading(true);
+    try {
+      const res = await apiRequest<{ message?: string }>('/api/auth/reset-password', {
+        method: 'POST',
+        body: JSON.stringify({
+          email: authEmail.trim(),
+          code: adminResetCode.trim(),
+          newPassword: adminNewPassword,
+        }),
+      });
+      showToast(res?.message || 'Admin password updated.');
+      setAdminAuthMode('login');
+      setAdminResetCode('');
+      setAdminNewPassword('');
+      setAdminConfirmPassword('');
+      setAuthPassword('');
+      setAdminResetInfo('Password updated. Sign in with your new administrator password.');
+    } catch (err) {
+      setAuthError(err instanceof Error ? err.message : 'Failed to reset password.');
     } finally {
       setAuthLoading(false);
     }
@@ -511,10 +583,14 @@ export function AdminDashboard() {
             </h1>
             </div>
 
+          {adminResetInfo && (
+            <div className="p-3 bg-emerald-50 border border-emerald-200 text-xs text-emerald-800">{adminResetInfo}</div>
+          )}
           {authError && (
             <div className="p-3 bg-red-50 border border-red-200 text-xs text-red-800">{authError}</div>
           )}
 
+          {adminAuthMode === 'login' ? (
           <form
             onSubmit={adminStatus?.needsSetup ? handleAdminSetup : handleAdminLogin}
             className="space-y-4"
@@ -567,7 +643,114 @@ export function AdminDashboard() {
                   ? 'Create Admin & Enter Dashboard'
                   : 'Sign In to Dashboard'}
             </button>
+            {!adminStatus?.needsSetup && (
+              <div className="text-center pt-1">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setAuthError('');
+                    setAdminResetInfo('');
+                    setAdminAuthMode('forgot-request');
+                  }}
+                  className="text-xs font-medium text-[#B9A05B] hover:underline cursor-pointer"
+                >
+                  Forgot password?
+                </button>
+              </div>
+            )}
           </form>
+        ) : adminAuthMode === 'forgot-request' ? (
+          <form onSubmit={handleAdminForgotRequest} className="space-y-4">
+            <div>
+              <label className="block text-xs font-medium text-[#0B1F3A]/75 mb-1">Administrator Email</label>
+              <input
+                type="email"
+                required
+                value={authEmail}
+                onChange={(e) => setAuthEmail(e.target.value)}
+                placeholder="admin@trstextiles.com"
+                className="w-full px-3.5 py-2.5 border border-[#E5E0D6] text-sm"
+              />
+            </div>
+            <button
+              type="submit"
+              disabled={authLoading}
+              className="w-full py-3 bg-[#0B1F3A] text-white text-sm font-semibold hover:bg-[#16325B] cursor-pointer disabled:opacity-60"
+            >
+              {authLoading ? 'Sending reset code...' : 'Send Reset Code'}
+            </button>
+            <div className="text-center">
+              <button
+                type="button"
+                onClick={() => {
+                  setAuthError('');
+                  setAdminResetInfo('');
+                  setAdminAuthMode('login');
+                }}
+                className="text-xs text-[#0B1F3A]/70 underline cursor-pointer"
+              >
+                Back to Administrator Sign In
+              </button>
+            </div>
+          </form>
+        ) : (
+          <form onSubmit={handleAdminResetPassword} className="space-y-3">
+            <input
+              type="text"
+              required
+              value={adminResetCode}
+              onChange={(e) => setAdminResetCode(e.target.value)}
+              placeholder="6-digit reset code"
+              className="w-full px-3.5 py-2.5 border border-[#E5E0D6] text-sm"
+            />
+            <input
+              type="password"
+              required
+              minLength={8}
+              value={adminNewPassword}
+              onChange={(e) => setAdminNewPassword(e.target.value)}
+              placeholder="New password (min 8 characters)"
+              className="w-full px-3.5 py-2.5 border border-[#E5E0D6] text-sm"
+            />
+            <input
+              type="password"
+              required
+              minLength={8}
+              value={adminConfirmPassword}
+              onChange={(e) => setAdminConfirmPassword(e.target.value)}
+              placeholder="Confirm new password"
+              className="w-full px-3.5 py-2.5 border border-[#E5E0D6] text-sm"
+            />
+            <button
+              type="submit"
+              disabled={authLoading}
+              className="w-full py-3 bg-[#0B1F3A] text-white text-sm font-semibold hover:bg-[#16325B] cursor-pointer disabled:opacity-60"
+            >
+              {authLoading ? 'Updating password...' : 'Reset Admin Password'}
+            </button>
+            <div className="flex items-center justify-between text-xs text-[#0B1F3A]/70">
+              <button
+                type="button"
+                disabled={adminResetCooldown > 0 || authLoading}
+                onClick={handleAdminForgotRequest}
+                className="underline disabled:opacity-50 cursor-pointer"
+              >
+                {adminResetCooldown > 0 ? `Resend in ${adminResetCooldown}s` : 'Resend code'}
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setAuthError('');
+                  setAdminResetInfo('');
+                  setAdminAuthMode('login');
+                }}
+                className="underline cursor-pointer"
+              >
+                Back to Sign In
+              </button>
+            </div>
+          </form>
+        )}
 
           <div className="pt-4 border-t border-[#F1ECE3] text-center">
             <Link to="/" className="text-xs text-[#0B1F3A]/65 hover:text-[#0B1F3A]">
