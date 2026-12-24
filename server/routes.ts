@@ -49,7 +49,7 @@ import {
   sendOrderStatusUpdateEmail,
   sendPasswordResetEmail,
   sendContactInquiryAlert,
-  sendMail
+  sendMail, sendOtpCodeMail
 } from './mailer.js';
 import { runFabricConcierge, type AssistantHistoryItem } from './assistant.js';
 
@@ -612,12 +612,7 @@ router.post('/auth/otp/request', authLimiter, async (req: Request, res: Response
       );
     }
 
-    const sent = await sendMail(
-      email,
-      'Your TRS Textiles Login Code',
-      'TRS Textiles Verification Code',
-      `<p>Your 6-digit login code is:</p><p style="font-size:28px;font-weight:700;letter-spacing:6px;">${code}</p><p>This code expires in 10 minutes.</p>`
-    );
+    const sent = await sendOtpCodeMail(normalizedEmail, code, { brandName: 'TRS TEXTILES', heading: 'Code Requested', expiresMinutes: 10 });
 
     if (!sent) {
       return res.status(500).json({ error: 'Could not send verification email. Try again.' });
