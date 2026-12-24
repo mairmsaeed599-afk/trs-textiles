@@ -9,7 +9,8 @@ import { InvoiceModal } from '../components/InvoiceModal';
 import { SafeImage } from '../components/SafeImage';
 
 export function AccountPage() {
-  const { user, logout, showToast } = useStore();
+  const storeCtx = useStore() as ReturnType<typeof useStore> & { setSession?: (token: string, user: NonNullable<ReturnType<typeof useStore>['user']>) => void };
+  const { user, logout, showToast } = storeCtx;
   const navigate = useNavigate();
 
   const [name, setName] = useState(user?.name || '');
@@ -17,6 +18,7 @@ export function AccountPage() {
   const [address, setAddress] = useState(user?.address || '');
   const [city, setCity] = useState(user?.city || '');
   const [postalCode, setPostalCode] = useState(user?.postal_code || '');
+  const [marketingOptIn, setMarketingOptIn] = useState(Boolean((user as { marketingOptIn?: boolean } | null)?.marketingOptIn));
   const [savingProfile, setSavingProfile] = useState(false);
 
   const [currentPassword, setCurrentPassword] = useState('');
@@ -30,6 +32,7 @@ export function AccountPage() {
       setAddress(user.address || '');
       setCity(user.city || '');
       setPostalCode(user.postal_code || '');
+      setMarketingOptIn(Boolean((user as { marketingOptIn?: boolean }).marketingOptIn));
     }
   }, [user]);
 
@@ -51,10 +54,14 @@ export function AccountPage() {
     e.preventDefault();
     setSavingProfile(true);
     try {
-      await apiRequest('/api/account/profile', {
+      const res = await apiRequest<{ user?: NonNullable<typeof user> }>('/api/account/profile', {
         method: 'PUT',
-        body: JSON.stringify({ name, phone, address, city, postal_code: postalCode }),
+        body: JSON.stringify({ name, phone, address, city, postal_code: postalCode, marketingOptIn }),
       });
+      if (res?.user && typeof storeCtx.setSession === 'function') {
+        const currentToken = localStorage.getItem('trs_token') || '';
+        storeCtx.setSession(currentToken, res.user);
+      }
       showToast('Profile details saved.');
     } catch (err) {
       showToast(err instanceof Error ? err.message : 'Unable to save profile.', 'error');
@@ -199,6 +206,18 @@ export function AccountPage() {
                 />
               </div>
             </div>
+            <label className="flex items-center justify-between gap-4 pt-3 border-t border-[#F1ECE3] cursor-pointer">
+              <div>
+                <p className="text-sm font-medium text-[#0B1F3A]">Marketing preferences</p>
+                <p className="text-xs text-[#0B1F3A]/60">Email me with new fabric drops, restocks, and offers.</p>
+              </div>
+              <input
+                type="checkbox"
+                checked={marketingOptIn}
+                onChange={(e) => setMarketingOptIn(e.target.checked)}
+                className="w-4 h-4 accent-[#0B1F3A]"
+              />
+            </label>
             <button
               type="submit"
               disabled={savingProfile}

@@ -301,9 +301,12 @@ export function HomePage() {
       {/* TRS Textiles Loom Standard section removed */}
     
       {/* Trust Strip */}
+      <TrustFeaturesStrip />
+      <CustomerReviews />
 </div>
   );
 }
+
 
 
 

@@ -1,15 +1,22 @@
 ﻿import { Router } from "express";
 import { Review } from "../models/Review.js";
+import { OrderModel } from "../models.js";
 import { initDatabase, getDbError } from "../db.js";
 
 const router = Router();
+
+// Public: only approved (or legacy pre-moderation seeded) reviews, never expose email
+const publicReviewFilter = {
+  $or: [{ status: "approved" }, { status: { $exists: false } }],
+};
 
 router.get("/", async (req, res) => {
   try {
     await initDatabase();
 
     const ratingParam = String(req.query.rating || "top");
-    const allReviews = await Review.find({})
+    const allReviews = await Review.find(publicReviewFilter)
+      .select("name rating comment verified status createdAt")
       .sort({ createdAt: -1 })
       .limit(100)
       .lean();
@@ -56,6 +63,9 @@ router.post("/", async (req, res) => {
     const name = String(req.body?.name || "").trim();
     const comment = String(req.body?.comment || "").trim();
     const rating = Number(req.body?.rating);
+    const email = req.body?.email
+      ? String(req.body.email).trim().toLowerCase()
+      : "";
 
     if (name.length < 2) {
       return res.status(400).json({ error: "Please enter your name." });
@@ -69,24 +79,53 @@ router.post("/", async (req, res) => {
         .json({ error: "Review must be at least 10 characters." });
     }
 
+    // Basic duplicate/spam check in last 24h
+    if (email) {
+      const since = new Date(Date.now() - 24 * 60 * 60 * 1000);
+      const recentDup = await Review.findOne({
+        email,
+        createdAt: { $gte: since },
+      })
+        .select("_id")
+        .lean();
+      if (recentDup) {
+        return res
+          .status(429)
+          .json({ error: "You have already submitted a review recently." });
+      }
+    }
+
+    // Verified buyer check against real orders
+    let verified = false;
+    if (email) {
+      const matchedOrder = await OrderModel.findOne({
+        customer_email: email,
+        order_status: { $ne: "cancelled" },
+      })
+        .select("_id")
+        .lean();
+      verified = Boolean(matchedOrder);
+    }
+
     const review = await Review.create({
       name,
       rating,
       comment,
-      email: req.body?.email
-        ? String(req.body.email).trim().toLowerCase()
-        : undefined,
-      verified: true,
+      email: email || undefined,
+      verified,
+      status: "pending",
     });
 
     return res.status(201).json({
       ok: true,
+      message: "Review submitted for admin approval.",
       review: {
         _id: review._id,
         name: review.name,
         rating: review.rating,
         comment: review.comment,
         verified: review.verified,
+        status: review.status,
         createdAt: review.createdAt,
       },
     });

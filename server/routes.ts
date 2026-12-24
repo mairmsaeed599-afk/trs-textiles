@@ -1,4 +1,5 @@
-﻿import os from 'node:os';
+import mongoose from 'mongoose';
+import os from 'node:os';
 import reviewsRouter from './routes/reviews.js';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
@@ -669,7 +670,9 @@ router.post('/auth/otp/verify', authLimiter, async (req: Request, res: Response)
     });
   }
 
-  const token = signToken({ id: String(user._id), email: user.email, role: user.role });
+  const role: 'customer' | 'admin' = user.role === 'admin' ? 'admin' : 'customer';
+  const numericId = typeof user.id === 'number' ? user.id : await getNextSequence('users');
+  const token = signToken(numericId, role);
   setSessionCookie(req, res, token);
   return res.json({ token, user });
 });
@@ -1501,26 +1504,28 @@ router.put(
   '/account/profile',
   requireAuth,
   wrap(async (req, res) => {
-    const { name, phone, address, city, postal_code } = req.body as Record<string, unknown>;
+    const { name, phone, address, city, postal_code, marketingOptIn } = req.body as Record<string, unknown>;
     const cleanName = typeof name === 'string' ? name.trim() : '';
     if (!cleanName) {
       res.status(400).json({ error: 'Name is required.' });
       return;
     }
+    const updateSet: Record<string, unknown> = {
+      name: cleanName,
+      phone: typeof phone === 'string' ? phone.trim() : '',
+      address: typeof address === 'string' ? address.trim() : '',
+      city: typeof city === 'string' ? city.trim() : '',
+      postal_code: typeof postal_code === 'string' ? postal_code.trim() : '',
+    };
+    if (typeof marketingOptIn === 'boolean') {
+      updateSet.marketingOptIn = marketingOptIn;
+    }
     await UserModel.updateOne(
       { id: req.user!.id },
-      {
-        $set: {
-          name: cleanName,
-          phone: typeof phone === 'string' ? phone.trim() : '',
-          address: typeof address === 'string' ? address.trim() : '',
-          city: typeof city === 'string' ? city.trim() : '',
-          postal_code: typeof postal_code === 'string' ? postal_code.trim() : '',
-        },
-      }
+      { $set: updateSet }
     );
     const updated = await UserModel.findOne({ id: req.user!.id })
-      .select({ id: 1, name: 1, email: 1, phone: 1, role: 1, address: 1, city: 1, postal_code: 1 })
+      .select({ id: 1, name: 1, email: 1, phone: 1, role: 1, address: 1, city: 1, postal_code: 1, marketingOptIn: 1 })
       .lean();
     res.json({ user: updated });
   })
@@ -1936,8 +1941,18 @@ router.post(
         updated_at: now,
       });
 
+      let couponClaimed = false;
       if (appliedCouponCode) {
-        await CouponModel.updateOne({ code: appliedCouponCode }, { $inc: { used_count: 1 } });
+        const claimed = await CouponModel.findOneAndUpdate(
+          {
+            code: appliedCouponCode,
+            is_active: true,
+            $expr: { $lt: ['$used_count', '$max_uses'] },
+          },
+          { $inc: { used_count: 1 } },
+          { new: true }
+        );
+        couponClaimed = Boolean(claimed);
       }
       if (req.user) {
         await CartItemModel.deleteMany({ user_id: req.user.id });
@@ -2314,17 +2329,31 @@ router.patch(
   requireAdmin,
   wrap(async (req, res) => {
     const id = Number(req.params.id);
-    const stock = Math.max(0, Number(req.body?.stock_quantity));
-    const status = ['active', 'draft', 'out_of_stock'].includes(String(req.body?.status))
-      ? String(req.body.status)
+    const rawStock = Number(req.body?.stock_quantity);
+    if (!Number.isInteger(id) || id <= 0) {
+      res.status(400).json({ error: 'Invalid product ID.' });
+      return;
+    }
+    if (!Number.isFinite(rawStock) || rawStock < 0) {
+      res.status(400).json({ error: 'Invalid stock_quantity value.' });
+      return;
+    }
+    const stock = Math.floor(rawStock);
+    const requestedStatus = String(req.body?.status || '');
+    const status = ['active', 'draft', 'out_of_stock'].includes(requestedStatus)
+      ? requestedStatus
       : stock === 0
         ? 'out_of_stock'
         : 'active';
-    await ProductModel.updateOne(
+    const result = await ProductModel.updateOne(
       { id },
       { $set: { stock_quantity: stock, status, updated_at: nowIso() } }
     );
-    res.json({ ok: true });
+    if (result.matchedCount === 0) {
+      res.status(404).json({ error: 'Product not found.' });
+      return;
+    }
+    res.json({ ok: true, id, stock_quantity: stock, status });
   })
 );
 
@@ -2615,6 +2644,59 @@ router.delete(
 );
 
 // Admin Orders & Payments
+router.get(
+  '/admin/orders/export',
+  requireAdmin,
+  wrap(async (req, res) => {
+    const validStatuses = ['pending', 'confirmed', 'processing', 'shipped', 'delivered', 'cancelled'] as const;
+    const status = typeof req.query.status === 'string' ? req.query.status.trim() : '';
+    const orders =
+      status && (validStatuses as readonly string[]).includes(status)
+        ? await OrderModel.find({ order_status: status } as Record<string, unknown>).sort({ id: -1 }).limit(2000).lean()
+        : await OrderModel.find().sort({ id: -1 }).limit(2000).lean();
+    const esc = (v: unknown) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+
+    const headers = [
+      'Order Number',
+      'Customer Name',
+      'Email',
+      'Phone',
+      'City',
+      'Payment Method',
+      'Payment Status',
+      'Order Status',
+      'Tracking Number',
+      'Total Amount',
+      'Receipt URL',
+      'Created At',
+    ];
+
+    const rows = orders.map((o) =>
+      [
+        o.order_number,
+        o.customer_name,
+        o.customer_email,
+        o.customer_phone,
+        o.city,
+        o.payment_method,
+        o.payment_status,
+        o.order_status,
+        o.tracking_number || '',
+        o.total_amount,
+        o.payment_receipt_url || '',
+        o.created_at || '',
+      ]
+        .map(esc)
+        .join(',')
+    );
+
+    const csv = [headers.map(esc).join(','), ...rows].join('\r\n');
+    res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+    res.setHeader('Content-Disposition', 'attachment; filename="trs-orders.csv"');
+    res.send('\uFEFF' + csv);
+  })
+);
+
 router.get(
   '/admin/orders',
   requireAdmin,
@@ -3054,4 +3136,3 @@ router.get('/admin/export-zip', (req: AuthedRequest, res: Response) => {
 });
 
 router.use('/reviews', reviewsRouter);
-
