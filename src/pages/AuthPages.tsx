@@ -1,3 +1,4 @@
+import { Eye, EyeOff } from 'lucide-react';
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { apiRequest } from '../api';
@@ -6,9 +7,11 @@ import type { User } from '../types';
 
 export function LoginPage() {
   const navigate = useNavigate();
+  const isAdminLogin = typeof window !== 'undefined' && (window.location.pathname === '/login' || window.location.pathname.startsWith('/admin'));
   const { setSession, showToast } = useStore();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
@@ -35,7 +38,9 @@ export function LoginPage() {
     <div className="max-w-md mx-auto px-4 py-16">
       <div className="bg-white border border-[#E5E0D6] p-8 space-y-6">
         <div className="text-center space-y-1.5">
-          <p className="text-xs uppercase tracking-widest text-[#A68218] font-medium">TRS TEXTILES</p>
+          {!isAdminLogin && (
+            <p className="text-xs uppercase tracking-widest text-[#A68218] font-medium">TRS TEXTILES</p>
+          )}
           <h1 className="font-serif text-3xl font-semibold text-[#0B1F3A]">Sign In</h1>
           <p className="text-xs text-[#0B1F3A]/65">
             Access your orders, saved wishlist, and faster checkout.
@@ -47,14 +52,16 @@ export function LoginPage() {
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
             <label className="block text-xs font-medium text-[#0B1F3A]/75 mb-1.5">Email Address</label>
-            <input
-              type="email"
-              required
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              placeholder="you@example.com"
-              className="w-full px-3.5 py-2.5 border border-[#E5E0D6] text-sm"
-            />
+            <div className="relative">
+              <input
+                type="email"
+                required
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="you@example.com"
+                className="w-full px-3.5 py-2.5 border border-[#E5E0D6] text-sm pr-10"
+              />
+            </div>
           </div>
           <div>
             <div className="flex items-center justify-between mb-1.5">
@@ -63,14 +70,38 @@ export function LoginPage() {
                 Forgot password?
               </Link>
             </div>
-            <input
-              type="password"
-              required
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              placeholder="Enter your password"
-              className="w-full px-3.5 py-2.5 border border-[#E5E0D6] text-sm"
-            />
+            <div style={{ position: 'relative', width: '100%' }}>
+              <input
+                type={showPassword ? 'text' : 'password'}
+                required
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder="Enter your password"
+                style={{ width: '100%', paddingRight: '2.5rem' }}
+                className="w-full px-3.5 py-2.5 border border-[#E5E0D6] text-sm focus:outline-none focus:border-[#0B1F3A]"
+              />
+              <button
+                type="button"
+                onClick={() => setShowPassword((prev) => !prev)}
+                aria-label={showPassword ? 'Hide password' : 'Show password'}
+                style={{
+                  position: 'absolute',
+                  right: '0.75rem',
+                  top: '50%',
+                  transform: 'translateY(-50%)',
+                  background: 'transparent',
+                  border: 'none',
+                  padding: 0,
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  cursor: 'pointer',
+                }}
+                className="text-[#0B1F3A]/65 hover:text-[#0B1F3A]"
+              >
+                {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+              </button>
+            </div>
           </div>
           <button
             type="submit"
@@ -81,6 +112,7 @@ export function LoginPage() {
           </button>
         </form>
 
+{!isAdminLogin && (
         <div className="pt-4 border-t border-[#F1ECE3] text-center text-xs text-[#0B1F3A]/70">
           <p>
             New to TRS TEXTILES?{' '}
@@ -89,6 +121,7 @@ export function LoginPage() {
             </Link>
           </p>
         </div>
+        )}
       </div>
     </div>
   );

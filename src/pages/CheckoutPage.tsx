@@ -39,19 +39,7 @@ export function CheckoutPage() {
   const { cart, cartSubtotal, user, storefront, clearCart, refreshStorefront, showToast } = useStore();
   const settings = storefront?.settings || {};
 
-  const enabledMethods = useMemo<PaymentMethodKey[]>(() => {
-    const list: PaymentMethodKey[] = [];
-    if (settings.cod_enabled !== 'false') list.push('cod');
-    if (settings.bank_transfer_enabled !== 'false') list.push('bank_transfer');
-    if (settings.jazzcash_enabled !== 'false') list.push('jazzcash_easypaisa');
-    if (settings.card_gateway_enabled === 'true') list.push('card_gateway');
-    return list.length > 0 ? list : ['cod'];
-  }, [
-    settings.cod_enabled,
-    settings.bank_transfer_enabled,
-    settings.jazzcash_enabled,
-    settings.card_gateway_enabled,
-  ]);
+  const enabledMethods = useMemo<PaymentMethodKey[]>(() => ['cod'], []);
 
   const [customerName, setCustomerName] = useState(user?.name || '');
   const [customerEmail, setCustomerEmail] = useState(user?.email || '');
@@ -434,26 +422,12 @@ export function CheckoutPage() {
               </div>
             </div>
 
-            <div>
-              <label className="block text-xs font-medium text-[#0B1F3A]/75 mb-1.5">Order / Delivery Notes (Optional)</label>
-              <textarea
-                rows={2}
-                value={notes}
-                onChange={(e) => setNotes(e.target.value)}
-                placeholder="Preferred delivery window or gift packaging note..."
-                className="w-full px-3.5 py-2.5 border border-[#E5E0D6] text-sm"
-              />
-            </div>
-          </div>
-
-          {/* Payment Method */}
-          <div className="bg-white border border-[#E5E0D6] p-6 sm:p-8 space-y-4">
-            <h2 className="font-serif text-xl font-semibold text-[#0B1F3A] border-b border-[#F1ECE3] pb-3">
-              2. Payment Method
-            </h2>
-
-            <div className="space-y-3">
-              {enabledMethods.includes('cod') && (
+            {/* Payment Method */}
+            <div className="bg-white border border-[#E5E0D6] p-6 space-y-4">
+              <h2 className="font-serif text-xl text-[#0B1F3A] border-b border-[#EFECE6] pb-3">
+                2. Payment Method
+              </h2>
+              <div className="space-y-2.5">
                 <label
                   className={`flex items-start gap-3.5 p-4 border cursor-pointer transition-colors ${
                     paymentMethod === 'cod' ? 'border-[#0B1F3A] bg-[#F8F6F2]' : 'border-[#E5E0D6]'
@@ -477,299 +451,8 @@ export function CheckoutPage() {
                     </p>
                   </div>
                 </label>
-              )}
-
-              {enabledMethods.includes('bank_transfer') && (
-                <label
-                  className={`flex items-start gap-3.5 p-4 border cursor-pointer transition-colors ${
-                    paymentMethod === 'bank_transfer' ? 'border-[#0B1F3A] bg-[#F8F6F2]' : 'border-[#E5E0D6]'
-                  }`}
-                >
-                  <input
-                    type="radio"
-                    name="paymentMethod"
-                    value="bank_transfer"
-                    checked={paymentMethod === 'bank_transfer'}
-                    onChange={() => setPaymentMethod('bank_transfer')}
-                    className="mt-1 accent-[#0B1F3A]"
-                  />
-                  <div className="flex-1">
-                    <div className="flex items-center gap-2 font-semibold text-sm text-[#0B1F3A]">
-                      <Building2 className="w-4 h-4 text-[#C9A227]" />
-                      Direct Bank Transfer (IBFT / Raast)
-                    </div>
-                    <p className="text-xs text-[#0B1F3A]/65 mt-1">
-                      {settings.bank_account_details || 'Corporate bank account details are provided upon confirmation.'}
-                    </p>
-                  </div>
-                </label>
-              )}
-
-              {enabledMethods.includes('jazzcash_easypaisa') && (
-                <label
-                  className={`flex items-start gap-3.5 p-4 border cursor-pointer transition-colors ${
-                    paymentMethod === 'jazzcash_easypaisa' ? 'border-[#0B1F3A] bg-[#F8F6F2]' : 'border-[#E5E0D6]'
-                  }`}
-                >
-                  <input
-                    type="radio"
-                    name="paymentMethod"
-                    value="jazzcash_easypaisa"
-                    checked={paymentMethod === 'jazzcash_easypaisa'}
-                    onChange={() => setPaymentMethod('jazzcash_easypaisa')}
-                    className="mt-1 accent-[#0B1F3A]"
-                  />
-                  <div className="flex-1">
-                    <div className="flex items-center gap-2 font-semibold text-sm text-[#0B1F3A]">
-                      <Smartphone className="w-4 h-4 text-[#C9A227]" />
-                      JazzCash / EasyPaisa Mobile Wallet
-                    </div>
-                    <p className="text-xs text-[#0B1F3A]/65 mt-1">
-                      {settings.jazzcash_account_details || 'Transfer via JazzCash or EasyPaisa and attach your transaction screenshot below.'}
-                    </p>
-                  </div>
-                </label>
-              )}
-
-              {enabledMethods.includes('card_gateway') && (
-                <label
-                  className={`flex items-start gap-3.5 p-4 border cursor-pointer transition-colors ${
-                    paymentMethod === 'card_gateway' ? 'border-[#0B1F3A] bg-[#F8F6F2]' : 'border-[#E5E0D6]'
-                  }`}
-                >
-                  <input
-                    type="radio"
-                    name="paymentMethod"
-                    value="card_gateway"
-                    checked={paymentMethod === 'card_gateway'}
-                    onChange={() => setPaymentMethod('card_gateway')}
-                    className="mt-1 accent-[#0B1F3A]"
-                  />
-                  <div className="flex-1">
-                    <div className="flex items-center gap-2 font-semibold text-sm text-[#0B1F3A]">
-                      <CreditCard className="w-4 h-4 text-[#C9A227]" />
-                      Online Debit / Credit Card (Visa / Mastercard)
-                    </div>
-                    <p className="text-xs text-[#0B1F3A]/65 mt-1">
-                      Secure card checkout processed through our authorized payment partner.
-                    </p>
-                  </div>
-                </label>
-              )}
-            </div>
-
-            {(paymentMethod === 'bank_transfer' || paymentMethod === 'jazzcash_easypaisa') && (
-              <div className="mt-4 p-4 sm:p-5 bg-[#F8F6F2] border border-[#E5E0D6] space-y-4">
-                <div className="text-xs space-y-1">
-                  <p className="font-semibold text-[#0B1F3A] uppercase tracking-wider">
-                    {paymentMethod === 'bank_transfer'
-                      ? 'Bank Account Details'
-                      : 'Mobile Wallet Account Details'}
-                  </p>
-                  <p className="text-[#0B1F3A]/80">
-                    {paymentMethod === 'bank_transfer'
-                      ? settings.bank_account_details || 'Meezan Bank — TRS Textiles'
-                      : settings.jazzcash_account_details || 'JazzCash / EasyPaisa — TRS Textiles'}
-                  </p>
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div>
-                    <label className="block text-xs font-medium text-[#0B1F3A]/75 mb-1.5">
-                      Transaction ID / Reference (Optional)
-                    </label>
-                    <input
-                      type="text"
-                      value={paymentReference}
-                      onChange={(e) => setPaymentReference(e.target.value)}
-                      placeholder="e.g. TID-9843127"
-                      className="w-full px-3 py-2 bg-white border border-[#E5E0D6] text-sm font-mono"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-xs font-medium text-[#0B1F3A]/75 mb-1.5">
-                      Payment Receipt Screenshot (Optional)
-                    </label>
-                    <label className="flex items-center justify-center gap-2 px-3 py-2 bg-white border border-dashed border-[#0B1F3A]/35 text-xs font-medium text-[#0B1F3A] hover:border-[#0B1F3A] cursor-pointer">
-                      <Upload className="w-3.5 h-3.5 text-[#C9A227]" />
-                      {uploadingReceipt
-                        ? 'Uploading...'
-                        : paymentReceiptUrl
-                          ? 'Replace Receipt Image'
-                          : 'Upload JPG / PNG / WebP'}
-                      <input
-                        type="file"
-                        accept="image/jpeg,image/png,image/webp"
-                        disabled={uploadingReceipt}
-                        onChange={(e) => void handleUploadReceipt(e)}
-                        className="hidden"
-                      />
-                    </label>
-                  </div>
-                </div>
-
-                {paymentReceiptUrl && (
-                  <div className="flex items-center gap-3 p-2.5 bg-white border border-[#E5E0D6]">
-                    <SafeImage
-                      src={paymentReceiptUrl}
-                      alt="Uploaded payment receipt"
-                      className="w-14 h-14 object-cover border border-[#E5E0D6]"
-                    />
-                    <div className="flex-1 min-w-0">
-                      <p className="text-xs font-medium text-[#166534]">Receipt attached</p>
-                      <p className="text-[11px] text-[#0B1F3A]/55 truncate">
-                        Our accounts team will verify this screenshot against your order.
-                      </p>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => setPaymentReceiptUrl('')}
-                      aria-label="Remove receipt"
-                      className="p-1.5 text-[#0B1F3A]/60 hover:text-red-700 cursor-pointer"
-                    >
-                      <X className="w-4 h-4" />
-                    </button>
-                  </div>
-                )}
-              </div>
-            )}
-          </div>
-
-            {/* Billing Address */}
-            <div className="bg-white border border-[#E5E0D6] p-5 sm:p-6 space-y-4">
-              <h2 className="font-serif text-xl text-[#0B1F3A]">Billing address</h2>
-
-              <div className="border border-[#E5E0D6] divide-y divide-[#E5E0D6]">
-                <label className={`flex items-center gap-3 p-4 cursor-pointer transition-colors ${billingSameAsShipping ? 'bg-[#F8F6F2]' : 'bg-white'}`}>
-                  <input
-                    type="radio"
-                    name="billingOption"
-                    checked={billingSameAsShipping}
-                    onChange={() => setBillingSameAsShipping(true)}
-                    className="accent-[#0B1F3A]"
-                  />
-                  <span className="text-sm text-[#0B1F3A]">Same as shipping address</span>
-                </label>
-
-                <div className={`${!billingSameAsShipping ? 'bg-[#F8F6F2]/60' : 'bg-white'}`}>
-                  <label className="flex items-center gap-3 p-4 cursor-pointer">
-                    <input
-                      type="radio"
-                      name="billingOption"
-                      checked={!billingSameAsShipping}
-                      onChange={() => setBillingSameAsShipping(false)}
-                      className="accent-[#0B1F3A]"
-                    />
-                    <span className="text-sm text-[#0B1F3A]">Use a different billing address</span>
-                  </label>
-
-                  {!billingSameAsShipping && (
-                    <div className="px-4 pb-4 pt-1 space-y-3">
-                      <div className="border border-[#D8D0C0] bg-white px-3.5 py-2">
-                        <label className="block text-[11px] text-[#0B1F3A]/60">Country/Region</label>
-                        <select
-                          value={billingCountry}
-                          onChange={(e) => setBillingCountry(e.target.value)}
-                          className="w-full bg-transparent text-sm text-[#0B1F3A] focus:outline-none"
-                        >
-                          <option value="Pakistan">Pakistan</option>
-                          <option value="United Arab Emirates">United Arab Emirates</option>
-                          <option value="United Kingdom">United Kingdom</option>
-                          <option value="United States">United States</option>
-                          <option value="Saudi Arabia">Saudi Arabia</option>
-                        </select>
-                      </div>
-
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                        <input
-                          type="text"
-                          placeholder="First name"
-                          value={billingFirstName}
-                          onChange={(e) => setBillingFirstName(e.target.value)}
-                          className="border border-[#D8D0C0] bg-white px-3.5 py-2.5 text-sm text-[#0B1F3A]"
-                        />
-                        <input
-                          type="text"
-                          placeholder="Last name"
-                          value={billingLastName}
-                          onChange={(e) => setBillingLastName(e.target.value)}
-                          className="border border-[#D8D0C0] bg-white px-3.5 py-2.5 text-sm text-[#0B1F3A]"
-                        />
-                      </div>
-
-                      <input
-                        type="text"
-                        placeholder="Address"
-                        value={billingAddress}
-                        onChange={(e) => setBillingAddress(e.target.value)}
-                        className="w-full border border-[#D8D0C0] bg-white px-3.5 py-2.5 text-sm text-[#0B1F3A]"
-                      />
-
-                      <input
-                        type="text"
-                        placeholder="Apartment, suite, etc. (optional)"
-                        value={billingApartment}
-                        onChange={(e) => setBillingApartment(e.target.value)}
-                        className="w-full border border-[#D8D0C0] bg-white px-3.5 py-2.5 text-sm text-[#0B1F3A]"
-                      />
-
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                        <input
-                          type="text"
-                          placeholder="City"
-                          value={billingCity}
-                          onChange={(e) => setBillingCity(e.target.value)}
-                          className="border border-[#D8D0C0] bg-white px-3.5 py-2.5 text-sm text-[#0B1F3A]"
-                        />
-                        <input
-                          type="text"
-                          placeholder="Postal code"
-                          value={billingPostalCode}
-                          onChange={(e) => setBillingPostalCode(e.target.value)}
-                          className="border border-[#D8D0C0] bg-white px-3.5 py-2.5 text-sm text-[#0B1F3A]"
-                        />
-                      </div>
-
-                      <input
-                        type="tel"
-                        placeholder="Phone (optional)"
-                        value={billingPhone}
-                        onChange={(e) => setBillingPhone(e.target.value)}
-                        className="w-full border border-[#D8D0C0] bg-white px-3.5 py-2.5 text-sm text-[#0B1F3A]"
-                      />
-                    </div>
-                  )}
-                </div>
               </div>
             </div>
-        </div>
-
-        {/* Right Summary */}
-        <aside className="lg:col-span-5 bg-white border border-[#E5E0D6] p-6 sm:p-7 space-y-5 sticky top-24">
-          <h2 className="font-serif text-xl font-semibold text-[#0B1F3A] border-b border-[#F1ECE3] pb-3">
-            Order Summary ({cart.reduce((a, b) => a + b.quantity, 0)} items)
-          </h2>
-
-          <div className="max-h-72 overflow-y-auto divide-y divide-[#F1ECE3] pr-1">
-            {cart.map((item) => {
-              const unitPrice = item.discount_price ?? item.price;
-              return (
-                <div key={item.id} className="py-3 flex gap-3.5 items-center">
-                  <div className="w-14 h-14 shrink-0 bg-[#F1ECE3] overflow-hidden">
-                    <SafeImage src={item.image} alt={item.name} className="w-full h-full object-cover" />
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <p className="text-sm font-medium text-[#0B1F3A] truncate">{item.name}</p>
-                    <p className="text-xs text-[#0B1F3A]/60">
-                      Qty {item.quantity} · {[item.selected_color, item.selected_size].filter(Boolean).join(' · ')}
-                    </p>
-                  </div>
-                  <span className="text-sm font-semibold tabular-nums">
-                    {formatPKR(unitPrice * item.quantity)}
-                  </span>
-                </div>
-              );
-            })}
           </div>
 
           {/* Coupon Code */}
@@ -824,7 +507,9 @@ export function CheckoutPage() {
               <span className="tabular-nums">{formatPKR(grandTotal)}</span>
             </div>
           </div>
+        </div>
 
+        <aside className="lg:col-span-5 space-y-6">
           <button
             type="submit"
             disabled={submitting}

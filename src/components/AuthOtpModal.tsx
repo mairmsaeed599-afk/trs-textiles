@@ -63,6 +63,7 @@ export function AuthOtpModal({ open, onClose }: AuthOtpModalProps) {
   };
 
   const verifyCode = async (codeValue: string) => {
+    if (loading || codeValue.length !== 6) return;
     setError('');
     setInfo('');
     setLoading(true);

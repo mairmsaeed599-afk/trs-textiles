@@ -1,18 +1,8 @@
 import { AuthOtpModal } from './AuthOtpModal';
 import React, { useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
-import {
-  Search,
-  User,
-  ShoppingBag,
-  Heart,
-  Menu,
-  X,
-  ChevronDown,
-  Phone,
-  Mail,
-  Send,
-} from 'lucide-react';
+import { Search, User, ShoppingBag, Heart, Menu, X, ChevronDown, Phone, Mail, Send } from 'lucide-react';
 import { apiRequest, formatWhatsAppNumber } from '../api';
 import { useStore } from '../context/StoreContext';
 import { CartDrawer } from './CartDrawer';
@@ -29,6 +19,8 @@ export function Layout({ children }: { children: React.ReactNode }) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [otpModalOpen, setOtpModalOpen] = useState(false);
   const [accountMenuOpen, setAccountMenuOpen] = useState(false);
+  const accountBtnRef = React.useRef<HTMLButtonElement | null>(null);
+  const [accountMenuPos, setAccountMenuPos] = useState<{ top: number; right: number }>({ top: 76, right: 24 });
   const [expandedMobileCat, setExpandedMobileCat] = useState<string | null>(null);
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
@@ -108,11 +100,11 @@ export function Layout({ children }: { children: React.ReactNode }) {
 
       {/* Main Sticky Header */}
       <header
-        className="sticky top-0 z-40 bg-white/95 backdrop-blur-sm border-b border-[#E5E0D6] print:hidden"
+        className="sticky top-0  bg-white/95 backdrop-blur-sm border-b border-[#E5E0D6] print:hidden relative z-[200] overflow-visible"
         onMouseLeave={() => setActiveDropdown(null)}
       >
        {/* Row 1: White Bar â€” Search (Left), Calligraphy Logo (Center), Account/Wishlist/Bag (Right) */}
-        <div className="max-w-7xl mx-auto px-3 sm:px-6 h-20 sm:h-24 lg:h-[112px] grid grid-cols-3 overflow-hidden items-center gap-2">
+        <div className="relative max-w-7xl mx-auto px-3 sm:px-6 h-20 sm:h-24 lg:h-[112px] flex flex-row items-center justify-between gap-3 overflow-visible">
           {/* Left: Mobile Menu + Search */}
           <div className="flex items-center gap-1 justify-self-start">
             <button
@@ -134,103 +126,108 @@ export function Layout({ children }: { children: React.ReactNode }) {
           </div>
 
           {/* Center: TRS Calligraphy Logo Only (ENG Wordmark Removed) */}
-          <Link to="/" className="justify-self-center flex items-center justify-center">
+          <Link to="/" className="absolute left-1/2 -translate-x-1/2 flex items-center justify-center">
             <img
               src={LOGO_URL}
               alt="TRS"
-              className="h-20 sm:h-24 lg:h-[112px] w-auto max-w-[240px] sm:max-w-[310px] lg:max-w-[390px] object-contain object-center block select-none"
+              className="h-20 sm:h-24 lg:h-[112px] w-auto max-w-[140px] sm:max-w-[280px] lg:max-w-[390px] object-contain object-center block select-none"
             />
           </Link>
 
           {/* Right: Account, Wishlist, Bag */}
-          <div className="flex items-center gap-1 sm:gap-2 justify-self-end">
-            <div className="relative">
+          <div style={{ display: "flex", flexDirection: "row", flexWrap: "nowrap", alignItems: "center", justifyContent: "flex-end", gap: "8px", flexShrink: 0, whiteSpace: "nowrap", marginLeft: "auto" }}>
+            <div style={{ position: "relative", display: "inline-flex", alignItems: "center", flexShrink: 0 }}>
               <button
+                ref={accountBtnRef}
                 type="button"
                 aria-label="Account"
                 onClick={() => {
                   if (!user) {
                     setOtpModalOpen(true);
                   } else {
+                    const rect = accountBtnRef.current?.getBoundingClientRect();
+                    if (rect) {
+                      setAccountMenuPos({
+                        top: Math.round(rect.bottom + 8),
+                        right: Math.max(12, Math.round(window.innerWidth - rect.right)),
+                      });
+                    }
                     setAccountMenuOpen((prev) => !prev);
                   }
                 }}
-                className="flex items-center justify-center w-9 h-9 rounded-full hover:bg-[#0B1F3A]/5 transition-colors"
+                style={{ flexShrink: 0 }}
+                className="relative inline-flex items-center justify-center w-9 h-9 rounded-full bg-[#0B1F3A] text-white text-xs font-semibold hover:bg-[#0B1F3A]/90 transition-colors cursor-pointer"
               >
-                {user ? (
-                  <span className="w-7 h-7 rounded-full bg-[#0B1F3A] text-white text-xs font-semibold flex items-center justify-center">
-                    {(user.email || 'U')[0].toUpperCase()}
-                  </span>
-                ) : (
-                  <User className="w-5 h-5" strokeWidth={1.6} />
-                )}
+                {user ? (user.name || user.email || "U").trim().charAt(0).toUpperCase() : <User className="w-4 h-4" strokeWidth={1.8} />}
               </button>
-
-              {user && accountMenuOpen && (
-                <div className="absolute right-0 mt-2 w-60 rounded-xl bg-white shadow-xl border border-[#0B1F3A]/10 py-2 z-50">
-                  <div className="px-3.5 py-2 border-b border-[#0B1F3A]/10">
-                    <p className="text-xs font-semibold text-[#0B1F3A] truncate">{user.email}</p>
-                    <p className="text-[11px] text-[#0B1F3A]/60 capitalize">{user.role || 'customer'}</p>
-                  </div>
-                  <Link
-                    to="/account"
+              {user && accountMenuOpen && typeof document !== "undefined" && createPortal(
+                <>
+                  <div
+                    className="fixed inset-0 z-[9998]"
                     onClick={() => setAccountMenuOpen(false)}
-                    className="block px-3.5 py-2 text-sm text-[#0B1F3A] hover:bg-[#0B1F3A]/5"
+                  />
+                  <div
+                    style={{ top: accountMenuPos.top, right: accountMenuPos.right }}
+                    className="fixed z-[99999] w-56 rounded-xl bg-white shadow-xl border border-[#0B1F3A]/15 py-2 text-left"
                   >
-                    Orders
-                  </Link>
-                  <Link
-                    to="/account"
-                    onClick={() => setAccountMenuOpen(false)}
-                    className="block px-3.5 py-2 text-sm text-[#0B1F3A] hover:bg-[#0B1F3A]/5"
-                  >
-                    Profile
-                  </Link>
-                  {user.role === 'admin' && (
+                    <div className="px-3.5 py-2 border-b border-[#0B1F3A]/10">
+                      <p className="text-xs font-semibold text-[#0B1F3A] truncate">{user.email}</p>
+                      <p className="text-[11px] text-[#0B1F3A]/60 capitalize">{user.role || "customer"}</p>
+                    </div>
                     <Link
-                      to="/admin"
+                      to="/account"
                       onClick={() => setAccountMenuOpen(false)}
                       className="block px-3.5 py-2 text-sm text-[#0B1F3A] hover:bg-[#0B1F3A]/5"
                     >
-                      Admin
+                      My Account
                     </Link>
-                  )}
-                  <button
-                    type="button"
-                    onClick={async () => {
-                      setAccountMenuOpen(false);
-                      await logout();
-                    }}
-                    className="w-full text-left px-3.5 py-2 text-sm text-red-600 hover:bg-red-50"
-                  >
-                    Sign out
-                  </button>
-                </div>
+                    {user.role === "admin" && (
+                      <Link
+                        to="/admin"
+                        onClick={() => setAccountMenuOpen(false)}
+                        className="block px-3.5 py-2 text-sm text-[#0B1F3A] hover:bg-[#0B1F3A]/5"
+                      >
+                        Admin Panel
+                      </Link>
+                    )}
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        setAccountMenuOpen(false);
+                        await logout();
+                      }}
+                      className="w-full text-left px-3.5 py-2 text-sm text-red-600 hover:bg-red-50"
+                    >
+                      Sign out
+                    </button>
+                  </div>
+                </>,
+                document.body
               )}
             </div>
-
             <Link
               to="/wishlist"
               aria-label="Wishlist"
-              className="relative w-10 h-10 flex items-center justify-center text-[#0B1F3A] hover:text-[#C9A227] transition-colors"
+              style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", flexShrink: 0, width: "36px", height: "36px", borderRadius: "9999px" }}
+              className="relative hover:bg-[#0B1F3A]/5 transition-colors"
             >
-              <Heart className="w-5 h-5" strokeWidth={1.6} />
+              <Heart className="w-5 h-5 text-[#0B1F3A]" strokeWidth={1.6} />
               {wishlistIds.length > 0 && (
-                <span className="absolute top-1.5 right-1 w-4 h-4 rounded-full bg-[#0B1F3A] text-white text-[10px] font-bold flex items-center justify-center tabular-nums">
+                <span className="absolute -top-0.5 -right-0.5 min-w-[16px] h-[16px] px-1 rounded-full bg-[#0B1F3A] text-white text-[10px] font-semibold flex items-center justify-center">
                   {wishlistIds.length}
                 </span>
               )}
             </Link>
-
             <button
               type="button"
+              aria-label="Cart"
               onClick={() => setCartDrawerOpen(true)}
-              aria-label="Open shopping bag"
-              className="relative w-10 h-10 flex items-center justify-center text-[#0B1F3A] hover:text-[#C9A227] transition-colors cursor-pointer"
+              style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", flexShrink: 0, width: "36px", height: "36px", borderRadius: "9999px" }}
+              className="relative hover:bg-[#0B1F3A]/5 transition-colors"
             >
-              <ShoppingBag className="w-5 h-5" strokeWidth={1.6} />
+              <ShoppingBag className="w-5 h-5 text-[#0B1F3A]" strokeWidth={1.6} />
               {cartCount > 0 && (
-                <span className="absolute top-1.5 right-1 min-w-4 h-4 px-1 rounded-full bg-[#0B1F3A] text-white text-[10px] font-bold flex items-center justify-center tabular-nums">
+                <span className="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] px-1 rounded-full bg-[#0B1F3A] text-white text-[10px] font-semibold flex items-center justify-center">
                   {cartCount}
                 </span>
               )}
@@ -238,7 +235,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
           </div>
         </div>
 
-        {/* Row 2: Deep Navy Blue Category Strip (Centered) */}
+      {/* Row 2: Deep Navy Blue Category Strip (Centered) */}
         <div className="hidden lg:block bg-[#0B1F3A] text-white border-t border-white/10">
           <nav
             aria-label="Primary navigation"
@@ -507,7 +504,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
             <div className="lg:col-span-2 space-y-3">
               <h3 className="font-serif text-lg font-semibold text-[#0B1F3A]">Customer care</h3>
               <ul className="space-y-2.5 text-sm text-[#374151]">
-                <li><Link to="/track-order" className="hover:text-[#0B1F3A] hover:underline underline-offset-4">Order Tracking</Link></li>
+                <li><Link to="/track-order" className="hover:text-[#0B1F3A] hover:underline underline-offset-4">Check Your Order Status</Link></li>
                 <li><Link to="/contact" className="hover:text-[#0B1F3A] hover:underline underline-offset-4">Contact Us</Link></li>
 </ul>
             </div>
@@ -575,7 +572,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
               })()}
             </div>
           </div>
-          <div className="mt-10 pt-6 border-t border-[#DFD7C8] flex flex-col sm:flex-row items-center justify-between gap-3 text-xs sm:text-sm text-[#4B5563]">
+          <div style={{ display: "flex", flexDirection: "row", flexWrap: "nowrap", alignItems: "center", justifyContent: "flex-end", gap: "8px", flexShrink: 0, whiteSpace: "nowrap", marginLeft: "auto" }}>
             <p>&copy; {new Date().getFullYear()} TRS Textiles. All rights reserved.</p>
           </div>
         </div>
@@ -585,7 +582,8 @@ export function Layout({ children }: { children: React.ReactNode }) {
       <AiAssistantWidget whatsappNumber={settings.whatsapp_number} />
 
       <CartDrawer />
-    <AuthOtpModal open={otpModalOpen} onClose={() => setOtpModalOpen(false)} />
+
+      <AuthOtpModal open={otpModalOpen} onClose={() => setOtpModalOpen(false)} />
       </div>
   );
 }

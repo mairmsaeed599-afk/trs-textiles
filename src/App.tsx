@@ -66,9 +66,10 @@ function RouteEffects() {
 }
 
 function StorefrontRoutes() {
-  return (
-    <Layout>
-      <Routes>
+  const { pathname } = useLocation();
+  const hideLayout = pathname === '/login' || pathname.startsWith('/admin');
+  return hideLayout ? (
+    <Routes>
         <Route path="/" element={<HomePage />} />
         <Route path="/category/:slug" element={<CatalogPage mode="category" />} />
         <Route path="/men" element={<Navigate to="/category/men" replace />} />
@@ -99,7 +100,38 @@ function StorefrontRoutes() {
         <Route path="/shipping-policy" element={<RefundPolicyPage />} />
         <Route path="*" element={<NotFoundPage />} />
       </Routes>
-    </Layout>
+  ) : (
+    <Layout><Routes>
+        <Route path="/" element={<HomePage />} />
+        <Route path="/category/:slug" element={<CatalogPage mode="category" />} />
+        <Route path="/men" element={<Navigate to="/category/men" replace />} />
+        <Route path="/women" element={<Navigate to="/category/women" replace />} />
+        <Route path="/kids" element={<Navigate to="/category/kids" replace />} />
+        <Route path="/products" element={<CatalogPage mode="all" />} />
+        <Route path="/new-arrivals" element={<CatalogPage mode="new-arrivals" />} />
+        <Route path="/featured" element={<CatalogPage mode="featured" />} />
+        <Route path="/sale" element={<CatalogPage mode="sale" />} />
+        <Route path="/product/:slug" element={<ProductDetailPage />} />
+        <Route path="/cart" element={<CartPage />} />
+        <Route path="/checkout" element={<CheckoutPage />} />
+        <Route path="/track-order" element={<TrackOrderPage />} />
+        <Route path="/login" element={<LoginPage />} />
+        <Route path="/register" element={<RegisterPage />} />
+        <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+        <Route path="/account" element={<AccountPage />} />
+        <Route path="/account/orders" element={<MyOrdersPage />} />
+        <Route path="/account/orders/:id" element={<OrderDetailPage />} />
+        <Route path="/wishlist" element={<WishlistPage />} />
+        <Route path="/about" element={<AboutPage />} />
+        <Route path="/contact" element={<ContactPage />} />
+        <Route path="/privacy-policy" element={<PrivacyPolicyPage />} />
+        <Route path="/terms-conditions" element={<TermsPage />} />
+        <Route path="/shipping-return-policy" element={<PolicyPage type="shipping" />} />
+        <Route path="/refund-policy" element={<RefundPolicyPage />} />
+        <Route path="/return-policy" element={<RefundPolicyPage />} />
+        <Route path="/shipping-policy" element={<RefundPolicyPage />} />
+        <Route path="*" element={<NotFoundPage />} />
+      </Routes></Layout>
   );
 }
 

@@ -199,3 +199,5 @@ export function CustomerReviews({ userEmail }: { userEmail?: string | null }) {
     </section>
   );
 }
+
+export default CustomerReviews;

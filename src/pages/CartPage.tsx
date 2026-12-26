@@ -46,7 +46,7 @@ export function CartPage() {
               return (
                 <div key={item.id} className="p-5 flex flex-col sm:flex-row gap-5 items-start sm:items-center">
                   <Link to={`/product/${item.slug}`} className="w-24 h-24 shrink-0 bg-[#F1ECE3] overflow-hidden">
-                    <SafeImage src={item.image} alt={item.name} className="w-full h-full object-cover" />
+                    <SafeImage src={item.image} alt={item.name} className="w-full h-full object-cover object-top" />
                   </Link>
                   <div className="flex-1 min-w-0">
                     <p className="text-xs text-[#0B1F3A]/55">{item.fabric_type} · SKU {item.sku}</p>

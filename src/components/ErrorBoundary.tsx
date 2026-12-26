@@ -12,7 +12,7 @@ export class ErrorBoundary extends React.Component<{ children: React.ReactNode }
   }
 
   componentDidCatch(error: Error) {
-    console.error('TRS TEXTILES UI Error:', error);
+    console.error('TRS TEXTILES UI Error:', error); 
   }
 
   render() {

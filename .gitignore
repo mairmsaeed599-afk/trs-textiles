@@ -18,3 +18,5 @@ _backup_logo/
 *.corrupt.bak
 
 _backups_src/
+
+.vercel

@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
+﻿import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import { apiRequest, setAuthToken } from '../api';
 import type { CartItem, Product, StorefrontData, User } from '../types';
 
@@ -46,7 +46,7 @@ interface StoreContextValue {
   refreshWishlist: () => Promise<void>;
   setSession: (token: string, user: User) => Promise<void>;
   logout: () => Promise<void>;
-  addToCart: (product: Product, quantity?: number, color?: string, size?: string) => Promise<void>;
+  addToCart: (product: Product, quantity?: number, color?: string, size?: string) => Promise<boolean>;
   updateCartQuantity: (itemId: number | string, quantity: number) => Promise<void>;
   removeCartItem: (itemId: number | string) => Promise<void>;
   clearCart: () => void;
@@ -234,8 +234,8 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
 
   const addToCart = useCallback(
     async (product: Product, quantity = 1, color?: string, size?: string) => {
-      const chosenColor = color ?? product.colors[0] ?? '';
-      const chosenSize = size ?? product.sizes[0] ?? '';
+      const chosenColor = color ?? (Array.isArray(product.colors) ? product.colors[0] : '') ?? '';
+      const chosenSize = size ?? (Array.isArray(product.sizes) ? product.sizes[0] : '') ?? '';
 
       if (user) {
         try {
@@ -251,8 +251,10 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
           await refreshCart();
           setCartDrawerOpen(true);
           showToast(`Added "${product.name}" to your bag.`);
+          return true;
         } catch (err) {
           showToast(err instanceof Error ? err.message : 'Unable to add item to bag.', 'error');
+          return false;
         }
       } else {
         setCart((prev) => {
@@ -276,7 +278,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
               sku: product.sku,
               price: product.price,
               discount_price: product.discount_price,
-              image: product.images[0] || '',
+              image: (Array.isArray(product.images) ? product.images[0] : '') || '',
               stock_quantity: product.stock_quantity,
               fabric_type: product.fabric_type,
             },
@@ -284,6 +286,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         });
         setCartDrawerOpen(true);
         showToast(`Added "${product.name}" to your bag.`);
+        return true;
       }
     },
     [user, refreshCart, showToast]
@@ -427,3 +430,6 @@ export function useStore() {
   if (!ctx) throw new Error('useStore must be used inside StoreProvider');
   return ctx;
 }
+
+
+

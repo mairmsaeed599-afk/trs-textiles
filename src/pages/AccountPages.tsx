@@ -131,101 +131,9 @@ export function AccountPage() {
             <Heart className="w-4 h-4 text-[#C9A227]" />
             Saved Wishlist
           </Link>
-          {user.role === 'admin' && (
-            <Link
-              to="/admin"
-              className="flex items-center gap-3 px-4 py-3 bg-[#C9A227] text-[#0B1F3A] text-sm font-semibold"
-            >
-              <ShieldCheck className="w-4 h-4" />
-              Admin Dashboard
-            </Link>
-          )}
         </aside>
 
         <div className="lg:col-span-9 space-y-6">
-          <form onSubmit={handleSaveProfile} className="bg-white border border-[#E5E0D6] p-6 sm:p-8 space-y-5">
-            <h2 className="font-serif text-xl font-semibold text-[#0B1F3A] border-b border-[#F1ECE3] pb-3">
-              Personal &amp; Delivery Details
-            </h2>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div>
-                <label className="block text-xs font-medium text-[#0B1F3A]/70 mb-1.5">Full Name</label>
-                <input
-                  type="text"
-                  required
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  className="w-full px-3.5 py-2.5 border border-[#E5E0D6] text-sm"
-                />
-              </div>
-              <div>
-                <label className="block text-xs font-medium text-[#0B1F3A]/70 mb-1.5">Email Address</label>
-                <input
-                  type="email"
-                  disabled
-                  value={user.email}
-                  className="w-full px-3.5 py-2.5 border border-[#E5E0D6] bg-[#F8F6F2] text-sm text-[#0B1F3A]/60"
-                />
-              </div>
-              <div>
-                <label className="block text-xs font-medium text-[#0B1F3A]/70 mb-1.5">Phone Number</label>
-                <input
-                  type="tel"
-                  value={phone}
-                  onChange={(e) => setPhone(e.target.value)}
-                  className="w-full px-3.5 py-2.5 border border-[#E5E0D6] text-sm"
-                />
-              </div>
-              <div>
-                <label className="block text-xs font-medium text-[#0B1F3A]/70 mb-1.5">City</label>
-                <input
-                  type="text"
-                  value={city}
-                  onChange={(e) => setCity(e.target.value)}
-                  className="w-full px-3.5 py-2.5 border border-[#E5E0D6] text-sm"
-                />
-              </div>
-            </div>
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-              <div className="sm:col-span-2">
-                <label className="block text-xs font-medium text-[#0B1F3A]/70 mb-1.5">Shipping Address</label>
-                <input
-                  type="text"
-                  value={address}
-                  onChange={(e) => setAddress(e.target.value)}
-                  className="w-full px-3.5 py-2.5 border border-[#E5E0D6] text-sm"
-                />
-              </div>
-              <div>
-                <label className="block text-xs font-medium text-[#0B1F3A]/70 mb-1.5">Postal Code</label>
-                <input
-                  type="text"
-                  value={postalCode}
-                  onChange={(e) => setPostalCode(e.target.value)}
-                  className="w-full px-3.5 py-2.5 border border-[#E5E0D6] text-sm"
-                />
-              </div>
-            </div>
-            <label className="flex items-center justify-between gap-4 pt-3 border-t border-[#F1ECE3] cursor-pointer">
-              <div>
-                <p className="text-sm font-medium text-[#0B1F3A]">Marketing preferences</p>
-                <p className="text-xs text-[#0B1F3A]/60">Email me with new fabric drops, restocks, and offers.</p>
-              </div>
-              <input
-                type="checkbox"
-                checked={marketingOptIn}
-                onChange={(e) => setMarketingOptIn(e.target.checked)}
-                className="w-4 h-4 accent-[#0B1F3A]"
-              />
-            </label>
-            <button
-              type="submit"
-              disabled={savingProfile}
-              className="px-6 py-2.5 bg-[#0B1F3A] text-white text-sm font-semibold hover:bg-[#16325B] cursor-pointer"
-            >
-              {savingProfile ? 'Saving...' : 'Save Changes'}
-            </button>
-          </form>
 
           <form onSubmit={handleChangePassword} className="bg-white border border-[#E5E0D6] p-6 sm:p-8 space-y-5">
             <h2 className="font-serif text-xl font-semibold text-[#0B1F3A] border-b border-[#F1ECE3] pb-3">
@@ -443,10 +351,6 @@ export function OrderDetailPage() {
           <div>
             <p className="text-xs text-[#0B1F3A]/55">Method</p>
             <p className="font-medium capitalize">{order.payment_method.replace(/_/g, ' ')}</p>
-          </div>
-          <div>
-            <p className="text-xs text-[#0B1F3A]/55">Tracking</p>
-            <p className="font-mono text-xs font-semibold">{order.tracking_number}</p>
           </div>
         </div>
 

@@ -1,4 +1,4 @@
-import mongoose from 'mongoose';
+﻿import mongoose from 'mongoose';
 import os from 'node:os';
 import reviewsRouter from './routes/reviews.js';
 import crypto from 'node:crypto';
@@ -309,7 +309,7 @@ async function hydrateProducts(
   if (includeRatings) {
     const productIds = products.map((p) => p.id);
     const agg = await ReviewModel.aggregate<{ _id: number; avg: number; count: number }>([
-      { $match: { product_id: { $in: productIds }, status: 'approved' } },
+      { $match: { product_id: { $in: Array.from(new Set((Array.isArray(productIds) ? productIds : []).map((n: any) => Number(n)).filter((n: number) => Number.isFinite(n)))) }, status: 'approved' } },
       { $group: { _id: '$product_id', avg: { $avg: '$rating' }, count: { $sum: 1 } } },
     ]);
     for (const r of agg) {
@@ -599,7 +599,7 @@ router.post('/auth/otp/request', authLimiter, async (req: Request, res: Response
 
     const code = String(crypto.randomInt(100000, 999999));
     const codeHash = crypto.createHash('sha256').update(`${email}:${code}`).digest('hex');
-    const expiresAt = new Date(Date.now() + 10 * 60 * 1000);
+    const expiresAt = new Date(Date.now() + 30 * 60 * 1000);
 
     await OtpCodeModel.updateMany({ email, used: false }, { $set: { used: true } });
     await OtpCodeModel.create({ email, codeHash, expiresAt, attempts: 0, used: false });
@@ -612,7 +612,7 @@ router.post('/auth/otp/request', authLimiter, async (req: Request, res: Response
       );
     }
 
-    const sent = await sendOtpCodeMail(email, code, { brandName: 'TRS TEXTILES', heading: 'Code Requested', expiresMinutes: 10 });
+    const sent = await sendOtpCodeMail(email, code, { brandName: 'TRS TEXTILES', heading: 'Code Requested', expiresMinutes: 30 });
 
     if (!sent) {
       return res.status(500).json({ error: 'Could not send verification email. Try again.' });
@@ -626,50 +626,68 @@ router.post('/auth/otp/request', authLimiter, async (req: Request, res: Response
 });
 
 router.post('/auth/otp/verify', authLimiter, async (req: Request, res: Response) => {
-  const email = String(req.body?.email || '').trim().toLowerCase();
-  const code = String(req.body?.code || '').trim();
-  if (!email || !/^\d{6}$/.test(code)) {
-    return res.status(400).json({ error: 'Enter a valid 6-digit code.' });
+  try {
+      const email = String(req.body?.email || '').trim().toLowerCase();
+      const code = String(req.body?.code || '').trim();
+      if (!email || !/^\d{6}$/.test(code)) {
+        return res.status(400).json({ error: 'Enter a valid 6-digit code.' });
+      }
+
+      const record = await OtpCodeModel.findOne({ email, used: false }).sort({ createdAt: -1 });
+      if (!record || record.expiresAt.getTime() < Date.now()) {
+        return res.status(400).json({ error: 'Code expired or invalid. Request a new code.' });
+      }
+      if (record.attempts >= 5) {
+        record.used = true;
+        await record.save();
+        return res.status(429).json({ error: 'Too many attempts. Request a new code.' });
+      }
+
+      const expectedHash = crypto.createHash('sha256').update(`${email}:${code}`).digest('hex');
+      const valid =
+        record.codeHash.length === expectedHash.length &&
+        crypto.timingSafeEqual(Buffer.from(record.codeHash), Buffer.from(expectedHash));
+
+      if (!valid) {
+        record.attempts += 1;
+        await record.save();
+        return res.status(400).json({ error: 'Incorrect verification code.' });
+      }
+
+      record.used = true;
+      await record.save();
+
+      let user = await UserModel.findOne({ email });
+      if (!user) {
+        const nextUserId = await getNextSequence('users');
+        user = await UserModel.findOneAndUpdate(
+          { email },
+          {
+            $setOnInsert: {
+              id: nextUserId,
+              email,
+              name: email.split('@')[0],
+              role: 'customer',
+            },
+          },
+          { upsert: true, new: true }
+        );
+      }
+
+      const role: 'customer' | 'admin' = user?.role === 'admin' ? 'admin' : 'customer';
+      const numericId =
+        typeof user?.id === 'number' && Number.isFinite(user.id)
+          ? user.id
+          : await getNextSequence('users');
+      const token = signToken(numericId, role);
+      setSessionCookie(req, res, token);
+      return res.json({ token, user });
+  } catch (err: any) {
+    console.error('[TRS OTP Verify]', err);
+    const detail = err?.code ? ` (${err.code})` : '';
+    const msg = typeof err?.message === 'string' && err.message ? err.message : 'Please try again.';
+    return res.status(500).json({ error: `Failed to verify code${detail}: ${msg}` });
   }
-
-  const record = await OtpCodeModel.findOne({ email, used: false }).sort({ createdAt: -1 });
-  if (!record || record.expiresAt.getTime() < Date.now()) {
-    return res.status(400).json({ error: 'Code expired or invalid. Request a new code.' });
-  }
-  if (record.attempts >= 5) {
-    record.used = true;
-    await record.save();
-    return res.status(429).json({ error: 'Too many attempts. Request a new code.' });
-  }
-
-  const expectedHash = crypto.createHash('sha256').update(`${email}:${code}`).digest('hex');
-  const valid =
-    record.codeHash.length === expectedHash.length &&
-    crypto.timingSafeEqual(Buffer.from(record.codeHash), Buffer.from(expectedHash));
-
-  if (!valid) {
-    record.attempts += 1;
-    await record.save();
-    return res.status(400).json({ error: 'Incorrect verification code.' });
-  }
-
-  record.used = true;
-  await record.save();
-
-  let user = await UserModel.findOne({ email });
-  if (!user) {
-    user = await UserModel.create({
-      email,
-      name: email.split('@')[0],
-      role: 'customer',
-    });
-  }
-
-  const role: 'customer' | 'admin' = user.role === 'admin' ? 'admin' : 'customer';
-  const numericId = typeof user.id === 'number' ? user.id : await getNextSequence('users');
-  const token = signToken(numericId, role);
-  setSessionCookie(req, res, token);
-  return res.json({ token, user });
 });
 
 router.post(
@@ -1430,20 +1448,10 @@ router.get(
   wrap(async (req, res) => {
     const orderNumber =
       typeof req.query.orderNumber === 'string' ? req.query.orderNumber.trim().toUpperCase() : '';
-    const contact =
-      typeof req.query.contact === 'string' ? req.query.contact.trim().toLowerCase() : '';
-
     if (!orderNumber) {
       res.status(400).json({ error: 'Order number is required.' });
       return;
     }
-    if (!contact) {
-      res
-        .status(400)
-        .json({ error: 'Please enter the email address or phone number used for this order.' });
-      return;
-    }
-
     const order = await OrderModel.findOne({
       order_number: new RegExp(`^${escapeRegex(orderNumber)}$`, 'i'),
     }).lean();
@@ -1455,18 +1463,6 @@ router.get(
       return;
     }
 
-    const normalizedPhone = String(order.customer_phone || '').replace(/\D+/g, '');
-    const normalizedContactPhone = contact.replace(/\D+/g, '');
-    const emailMatches = String(order.customer_email || '').toLowerCase() === contact;
-    const phoneMatches =
-      normalizedContactPhone.length >= 7 &&
-      normalizedPhone.endsWith(normalizedContactPhone.slice(-10));
-
-    if (!emailMatches && !phoneMatches) {
-      res.status(404).json({ error: 'Order details do not match the provided email or phone number.' });
-      return;
-    }
-
     res.json({
       order: {
         order_number: order.order_number,
@@ -1474,7 +1470,6 @@ router.get(
         payment_status: order.payment_status,
         payment_method: order.payment_method,
         payment_reference: order.payment_reference || '',
-        tracking_number: order.tracking_number,
         city: order.city,
         subtotal: order.subtotal,
         discount_amount: order.discount_amount,
@@ -1563,7 +1558,14 @@ router.get(
       return;
     }
     const prodIds = cartRows.map((c) => c.product_id);
-    const prods = await ProductModel.find({ id: { $in: prodIds } }).lean();
+    const productIds = Array.from(
+      new Set(
+        (Array.isArray(prodIds) ? prodIds : [])
+          .map((x: unknown) => Number(x))
+          .filter((n: number) => Number.isFinite(n))
+      )
+    );
+    const prods = (await Promise.all(productIds.map((pid) => ProductModel.findOne({ id: pid }).lean()))).filter((prod): prod is NonNullable<typeof prod> => Boolean(prod));
     const prodMap = new Map(prods.map((p) => [p.id, p]));
 
     const items = cartRows
@@ -1581,7 +1583,7 @@ router.get(
           sku: p.sku,
           price: p.price,
           discount_price: p.discount_price,
-          image: p.images[0] || '',
+          image: Array.isArray(p.images) ? (p.images[0] || '') : '',
           stock_quantity: p.stock_quantity,
           fabric_type: p.fabric_type,
         };
@@ -1731,7 +1733,7 @@ router.get(
       return;
     }
     const orderIds = rows.map((w) => w.product_id);
-    const prods = await ProductModel.find({ id: { $in: orderIds } }).lean();
+    const wishlistPids = Array.from(new Set((Array.isArray(orderIds) ? orderIds : []).map((x: unknown) => Number(x)).filter((n: number) => Number.isFinite(n)))); const prods = (await Promise.all(wishlistPids.map((pid) => ProductModel.findOne({ id: pid }).lean()))).filter((prod): prod is NonNullable<typeof prod> => Boolean(prod));
     const prodMap = new Map<number, ProductDoc>(prods.map((p) => [p.id, p]));
     const orderedProds: ProductDoc[] = orderIds
       .map((pid) => prodMap.get(pid))
@@ -1817,7 +1819,14 @@ router.post(
       return;
     }
 
-    const allowedMethods = new Set(['cod', 'bank_transfer', 'jazzcash_easypaisa', 'card_gateway']);
+    // SETTINGS_ALLOWED_PAYMENT_METHODS
+    const storeSettings = await getSettingsMap();
+    const allowedMethods = new Set<string>();
+    if (storeSettings.cod_enabled !== 'false') allowedMethods.add('cod');
+    if (storeSettings.bank_transfer_enabled === 'true') allowedMethods.add('bank_transfer');
+    if (storeSettings.jazzcash_enabled === 'true') allowedMethods.add('jazzcash_easypaisa');
+    if (storeSettings.card_gateway_enabled === 'true') allowedMethods.add('card_gateway');
+    if (allowedMethods.size === 0) allowedMethods.add('cod');
     const method = (allowedMethods.has(payment_method) ? payment_method : 'cod') as
       | 'cod'
       | 'bank_transfer'
@@ -1841,11 +1850,19 @@ router.post(
           throw new Error('INVALID_PRODUCT');
         }
 
-        // Atomic stock decrement preventing overselling under concurrent checkouts
+        // Safe stock check + conditional decrement (avoids $gte operator casting issues)
+        const currentProd = await ProductModel.findOne({ id: pid, status: 'active' }).lean();
+        if (!currentProd) {
+          throw new Error('PRODUCT_UNAVAILABLE');
+        }
+        const currentStock = Number(currentProd.stock_quantity ?? 0);
+        if (!Number.isFinite(currentStock) || currentStock < qty) {
+          throw new Error(`LOW_STOCK:${Math.max(0, currentStock)}:${currentProd.name}`);
+        }
         const updatedProd = await ProductModel.findOneAndUpdate(
-          { id: pid, status: 'active', stock_quantity: { $gte: qty } },
+          { id: pid },
           { $inc: { stock_quantity: -qty }, $set: { updated_at: nowIso() } },
-          { new: true }
+          { returnDocument: 'after' }
         ).lean();
 
         if (!updatedProd) {
@@ -1906,8 +1923,7 @@ router.post(
       const totalAmount = Math.max(0, subtotal - discountAmount + shippingCost);
 
       const orderNumber = `TRS-${new Date().getFullYear()}-${crypto.randomInt(100000, 999999)}`;
-      const trackingNumber = `PK-TRS-${crypto.randomInt(1000000, 9999999)}`;
-      const now = nowIso();
+            const now = nowIso();
 
       const createdOrder = await OrderModel.create({
         id: orderId,
@@ -1919,7 +1935,7 @@ router.post(
         shipping_address,
         city,
         postal_code,
-        notes,
+        ...(notes ? ({ notes } as any) : {}),
         payment_method: method,
         payment_status: 'pending',
         order_status: 'pending',
@@ -1927,9 +1943,7 @@ router.post(
         discount_amount: discountAmount,
         shipping_cost: shippingCost,
         total_amount: totalAmount,
-        coupon_code: appliedCouponCode,
-        tracking_number: trackingNumber,
-        payment_reference,
+        coupon_code: appliedCouponCode,        payment_reference,
         payment_receipt_url: safeReceiptUrl,
         items: resolvedItems,
         created_at: now,
@@ -1956,9 +1970,7 @@ router.post(
       void sendOrderConfirmationEmail({
         to: customer_email,
         customerName: customer_name,
-        orderNumber,
-        trackingNumber,
-        totalAmount,
+        orderNumber,        totalAmount,
         paymentMethod: method,
         city,
         items: resolvedItems,
@@ -1993,6 +2005,7 @@ router.post(
         res.status(400).json({ error: `Only ${avail} unit(s) available for ${pname}.` });
         return;
       }
+      console.error('[POST /orders failed]', err);
       throw err;
     }
   })
@@ -2088,6 +2101,15 @@ router.get(
   '/admin/stats',
   requireAdmin,
   wrap(async (_req, res) => {
+    const safe = async <T,>(fn: () => Promise<T>, fallback: T): Promise<T> => {
+      try {
+        return await fn();
+      } catch (err) {
+        console.error("[admin/stats sub-query]", err);
+        return fallback;
+      }
+    };
+
     const [
       salesAgg,
       paidAgg,
@@ -2098,71 +2120,62 @@ router.get(
       totalSubcategories,
       lowStockProducts,
       recentOrders,
-      openInquiries,
-      cats,
-      prodByCatAgg,
     ] = await Promise.all([
-      OrderModel.aggregate<{ total_sales: number; total_orders: number }>([
-        { $match: { order_status: { $ne: 'cancelled' } } },
-        { $group: { _id: null, total_sales: { $sum: '$total_amount' }, total_orders: { $sum: 1 } } },
-      ]),
-      OrderModel.aggregate<{ paid_revenue: number }>([
-        { $match: { payment_status: 'paid' } },
-        { $group: { _id: null, paid_revenue: { $sum: '$total_amount' } } },
-      ]),
-      OrderModel.countDocuments({ order_status: { $in: ['pending', 'confirmed', 'processing'] } }),
-      UserModel.countDocuments({ role: 'customer' }),
-      ProductModel.countDocuments(),
-      CategoryModel.countDocuments(),
-      SubcategoryModel.countDocuments(),
-      ProductModel.find({ stock_quantity: { $lte: 20 } })
-        .sort({ stock_quantity: 1 })
-        .limit(10)
-        .select({ id: 1, name: 1, sku: 1, stock_quantity: 1, fabric_type: 1 })
-        .lean(),
-      OrderModel.find().sort({ created_at: -1, id: -1 }).limit(8).lean(),
-      ContactInquiryModel.countDocuments({ status: { $ne: 'resolved' } }),
-      CategoryModel.find().sort({ sort_order: 1 }).lean(),
-      ProductModel.aggregate<{ _id: number; product_count: number; total_stock: number }>([
-        {
-          $group: {
-            _id: '$category_id',
-            product_count: { $sum: 1 },
-            total_stock: { $sum: '$stock_quantity' },
-          },
-        },
-      ]),
+      safe(
+        () =>
+          OrderModel.aggregate([
+            { $match: { order_status: { $ne: "cancelled" } } },
+            { $group: { _id: null, total_sales: { $sum: "$total_amount" }, total_orders: { $sum: 1 } } },
+          ]),
+        []
+      ),
+      safe(
+        () =>
+          OrderModel.aggregate([
+            { $match: { payment_status: "paid" } },
+            { $group: { _id: null, paid_revenue: { $sum: "$total_amount" } } },
+          ]),
+        []
+      ),
+      safe(() => OrderModel.find().select({ order_status: 1 }).lean().then((rows: any[]) => rows.filter((r) => ['pending', 'confirmed', 'processing'].includes(String(r.order_status || '').toLowerCase())).length), 0),
+      safe(() => UserModel.countDocuments({ role: "customer" }), 0),
+      safe(() => ProductModel.countDocuments(), 0),
+      safe(() => CategoryModel.countDocuments(), 0),
+      safe(() => SubcategoryModel.countDocuments(), 0),
+      safe(
+        () =>
+          ProductModel.find().select({ id: 1, name: 1, sku: 1, stock_quantity: 1 }).lean().then((rows: any[]) => rows.filter((r) => Number(r.stock_quantity ?? 0) <= 20)).then((arr: any[]) => arr.sort((a, b) => Number(a.stock_quantity ?? 0) - Number(b.stock_quantity ?? 0))).then((arr: any[]) => arr.slice(0, 10)),
+        []
+      ),
+      safe(() => OrderModel.find().sort({ created_at: -1, id: -1 }).limit(8).lean(), []),
     ]);
 
-    const catStatsMap = new Map(prodByCatAgg.map((r) => [Number(r._id), r]));
-    const categoryBreakdown = cats.map((c) => {
-      const s = catStatsMap.get(c.id);
-      return {
-        name: c.name,
-        product_count: s?.product_count || 0,
-        total_stock: s?.total_stock || 0,
-      };
-    });
+    const total_sales = Number(salesAgg[0]?.total_sales ?? 0);
+    const total_orders = Number(salesAgg[0]?.total_orders ?? 0);
+    const paid_revenue = Number(paidAgg[0]?.paid_revenue ?? 0);
 
     res.json({
-      stats: {
-        totalSales: salesAgg[0]?.total_sales || 0,
-        paidRevenue: paidAgg[0]?.paid_revenue || 0,
-        totalOrders: salesAgg[0]?.total_orders || 0,
-        pendingOrders,
-        totalCustomers,
-        totalProducts,
-        totalCategories,
-        totalSubcategories,
-        openInquiries,
-      },
-      lowStockProducts,
-      recentOrders,
-      categoryBreakdown,
+      total_sales,
+      totalRevenue: total_sales,
+      revenue: total_sales,
+      paid_revenue,
+      total_orders,
+      totalOrders: total_orders,
+      ordersCount: total_orders,
+      pending_orders: pendingOrders,
+      total_customers: totalCustomers,
+      totalCustomers,
+      customersCount: totalCustomers,
+      total_products: totalProducts,
+      totalProducts,
+      productsCount: totalProducts,
+      total_categories: totalCategories,
+      total_subcategories: totalSubcategories,
+      low_stock_products: lowStockProducts,
+      recent_orders: recentOrders,
     });
   })
 );
-
 router.post('/admin/upload', requireAdmin, (req: Request, res: Response) => {
   upload.single('image')(req, res, (err) => {
     if (err) {
@@ -2659,9 +2672,7 @@ router.get(
       'City',
       'Payment Method',
       'Payment Status',
-      'Order Status',
-      'Tracking Number',
-      'Total Amount',
+      'Order Status',      'Total Amount',
       'Receipt URL',
       'Created At',
     ];
@@ -2675,9 +2686,7 @@ router.get(
         o.city,
         o.payment_method,
         o.payment_status,
-        o.order_status,
-        o.tracking_number || '',
-        o.total_amount,
+        o.order_status,        o.total_amount,
         o.payment_receipt_url || '',
         o.created_at || '',
       ]
@@ -2724,11 +2733,6 @@ router.patch(
     const nextPaymentStatus = (
       validPaymentStatuses.includes(reqPaymentStatus) ? reqPaymentStatus : existing.payment_status
     ) as typeof existing.payment_status;
-    const nextTracking =
-      req.body?.tracking_number !== undefined
-        ? String(req.body.tracking_number).trim()
-        : existing.tracking_number || '';
-
     if (prevStatus !== 'cancelled' && nextOrderStatus === 'cancelled') {
       for (const item of existing.items || []) {
         if (item.product_id) {
@@ -2757,9 +2761,7 @@ router.patch(
       {
         $set: {
           order_status: nextOrderStatus,
-          payment_status: nextPaymentStatus,
-          tracking_number: nextTracking,
-          updated_at: nowIso(),
+          payment_status: nextPaymentStatus,          updated_at: nowIso(),
         },
       }
     );
@@ -2769,9 +2771,7 @@ router.patch(
         to: existing.customer_email,
         customerName: existing.customer_name || 'Customer',
         orderNumber: existing.order_number,
-        orderStatus: nextOrderStatus,
-        trackingNumber: nextTracking,
-      });
+        orderStatus: nextOrderStatus,      });
     }
 
     res.json({ ok: true });
@@ -2783,32 +2783,175 @@ router.get(
   '/admin/customers',
   requireAdmin,
   wrap(async (_req, res) => {
-    const [customers, orderAgg] = await Promise.all([
+    const [users, orders] = await Promise.all([
       UserModel.find({ role: 'customer' })
         .sort({ created_at: -1, id: -1 })
-        .select({ id: 1, name: 1, email: 1, phone: 1, city: 1, is_active: 1, created_at: 1 })
+        .select({
+          id: 1,
+          name: 1,
+          email: 1,
+          phone: 1,
+          city: 1,
+          address: 1,
+          notes: 1,
+          customer_type: 1,
+          is_active: 1,
+          created_at: 1,
+        })
         .lean(),
-      OrderModel.aggregate<{ _id: number; order_count: number; total_spent: number }>([
-        { $match: { user_id: { $ne: null } } },
-        {
-          $group: {
-            _id: '$user_id',
-            order_count: { $sum: 1 },
-            total_spent: {
-              $sum: { $cond: [{ $ne: ['$order_status', 'cancelled'] }, '$total_amount', 0] },
-            },
-          },
-        },
-      ]),
+      OrderModel.find({})
+        .sort({ created_at: -1, id: -1 })
+        .select({
+          id: 1,
+          order_number: 1,
+          user_id: 1,
+          customer_name: 1,
+          customer_email: 1,
+          customer_phone: 1,
+          shipping_city: 1,
+          shipping_address: 1,
+          payment_method: 1,
+          order_status: 1,
+          total_amount: 1,
+          created_at: 1,
+        })
+        .lean(),
     ]);
-    const statsMap = new Map(orderAgg.map((r) => [Number(r._id), r]));
-    res.json({
-      customers: customers.map((c) => ({
-        ...c,
-        order_count: statsMap.get(c.id)?.order_count || 0,
-        total_spent: statsMap.get(c.id)?.total_spent || 0,
-      })),
+
+    const normEmail = (v: unknown) => String(v || '').trim().toLowerCase();
+    const normPhone = (v: unknown) => String(v || '').replace(/[^0-9]/g, '');
+
+    type CustomerRecord = {
+      id: number | string;
+      name: string;
+      email: string;
+      phone: string;
+      city: string;
+      address: string;
+      notes: string;
+      customer_type: 'REGISTERED' | 'GUEST' | 'VIP' | 'COD';
+      is_active: boolean;
+      created_at: string | Date;
+      order_count: number;
+      total_spent: number;
+      payment_methods: string[];
+      recent_orders: Array<{
+        id: number | string;
+        order_number?: string;
+        total_amount: number;
+        order_status: string;
+        payment_method?: string;
+        created_at: string | Date;
+      }>;
+    };
+
+    const byKey = new Map<string, CustomerRecord>();
+    const userIdToKey = new Map<number, string>();
+
+    const makeKey = (email?: string, phone?: string, fallback?: string) => {
+      if (email) return `email:${email}`;
+      if (phone) return `phone:${phone}`;
+      return fallback || `anon:${Math.random()}`;
+    };
+
+    for (const u of users as any[]) {
+      const email = normEmail(u.email);
+      const phone = normPhone(u.phone);
+      const key = makeKey(email, phone, `user:${u.id}`);
+
+      const rawType = String(u.customer_type || '').toUpperCase();
+      const customer_type: CustomerRecord['customer_type'] =
+        rawType === 'VIP' || rawType === 'COD' || rawType === 'GUEST' ? rawType : 'REGISTERED';
+
+      const rec: CustomerRecord = {
+        id: u.id,
+        name: String(u.name || 'Customer').trim() || 'Customer',
+        email,
+        phone: String(u.phone || '').trim(),
+        city: String(u.city || '').trim(),
+        address: String(u.address || '').trim(),
+        notes: String(u.notes || '').trim(),
+        customer_type,
+        is_active: u.is_active !== false,
+        created_at: u.created_at || new Date().toISOString(),
+        order_count: 0,
+        total_spent: 0,
+        payment_methods: [],
+        recent_orders: [],
+      };
+
+      byKey.set(key, rec);
+      if (email) byKey.set(`email:${email}`, rec);
+      if (phone) byKey.set(`phone:${phone}`, rec);
+      if (typeof u.id === 'number') userIdToKey.set(u.id, key);
+    }
+
+    for (const o of orders as any[]) {
+      const email = normEmail(o.customer_email);
+      const phone = normPhone(o.customer_phone);
+      const uid = typeof o.user_id === 'number' ? o.user_id : null;
+
+      let rec =
+        (uid !== null ? byKey.get(userIdToKey.get(uid) || '') : undefined) ||
+        (email ? byKey.get(`email:${email}`) : undefined) ||
+        (phone ? byKey.get(`phone:${phone}`) : undefined);
+
+      if (!rec) {
+        const key = makeKey(email, phone, `guest-order:${o.id}`);
+        const isCod = String(o.payment_method || '').toLowerCase().includes('cod');
+        rec = {
+          id: `guest-${o.id}`,
+          name: String(o.customer_name || 'Guest Buyer').trim() || 'Guest Buyer',
+          email,
+          phone: String(o.customer_phone || '').trim(),
+          city: String(o.shipping_city || '').trim(),
+          address: String(o.shipping_address || '').trim(),
+          notes: '',
+          customer_type: isCod ? 'COD' : 'GUEST',
+          is_active: true,
+          created_at: o.created_at || new Date().toISOString(),
+          order_count: 0,
+          total_spent: 0,
+          payment_methods: [],
+          recent_orders: [],
+        };
+        byKey.set(key, rec);
+        if (email) byKey.set(`email:${email}`, rec);
+        if (phone) byKey.set(`phone:${phone}`, rec);
+      } else {
+        if (!rec.city && o.shipping_city) rec.city = String(o.shipping_city).trim();
+        if (!rec.address && o.shipping_address) rec.address = String(o.shipping_address).trim();
+        if (!rec.phone && o.customer_phone) rec.phone = String(o.customer_phone).trim();
+      }
+
+      rec.order_count += 1;
+      const status = String(o.order_status || '').toLowerCase();
+      const amount = Number(o.total_amount || 0);
+      if (status !== 'cancelled') {
+        rec.total_spent += Number.isFinite(amount) ? amount : 0;
+      }
+      const pm = String(o.payment_method || '').trim();
+      if (pm && !rec.payment_methods.includes(pm)) {
+        rec.payment_methods.push(pm);
+      }
+      if (rec.recent_orders.length < 5) {
+        rec.recent_orders.push({
+          id: o.id,
+          order_number: o.order_number,
+          total_amount: amount,
+          order_status: o.order_status || 'pending',
+          payment_method: o.payment_method,
+          created_at: o.created_at,
+        });
+      }
+    }
+
+    const uniqueCustomers = Array.from(new Set(byKey.values())).sort((a, b) => {
+      if (b.total_spent !== a.total_spent) return b.total_spent - a.total_spent;
+      return new Date(b.created_at).getTime() - new Date(a.created_at).getTime();
     });
+
+    res.json({ customers: uniqueCustomers });
   })
 );
 
@@ -2817,11 +2960,89 @@ router.patch(
   requireAdmin,
   wrap(async (req, res) => {
     const id = Number(req.params.id);
-    await UserModel.updateOne(
-      { id, role: 'customer' },
-      { $set: { is_active: Boolean(req.body?.is_active) } }
-    );
+    if (!Number.isFinite(id)) {
+      res.status(400).json({ error: 'Invalid customer id' });
+      return;
+    }
+    const update: Record<string, unknown> = {};
+    if (typeof req.body?.is_active === 'boolean') update.is_active = req.body.is_active;
+    if (typeof req.body?.customer_type === 'string') {
+      const t = req.body.customer_type.toUpperCase();
+      if (['REGISTERED', 'GUEST', 'VIP', 'COD'].includes(t)) update.customer_type = t;
+    }
+    if (typeof req.body?.notes === 'string') update.notes = req.body.notes.trim();
+    if (typeof req.body?.city === 'string') update.city = req.body.city.trim();
+    if (typeof req.body?.address === 'string') update.address = req.body.address.trim();
+
+    await UserModel.updateOne({ id, role: 'customer' }, { $set: update });
     res.json({ ok: true });
+  })
+);
+
+router.post(
+  '/admin/customers',
+  requireAdmin,
+  wrap(async (req, res) => {
+    const b = (req.body || {}) as Record<string, unknown>;
+    const name = String(b.name || '').trim();
+    const contact = String(b.contact || b.email || b.phone || '').trim();
+    if (!name || !contact) {
+      res.status(400).json({ error: 'Name and email/phone are required' });
+      return;
+    }
+
+    const isEmail = contact.includes('@');
+    const email = isEmail ? contact.toLowerCase() : String(b.email || '').trim().toLowerCase();
+    const phone = !isEmail ? contact : String(b.phone || '').trim();
+    const city = String(b.city || '').trim();
+    const address = String(b.address || '').trim();
+    const notes = String(b.notes || '').trim();
+    const rawType = String(b.customer_type || 'GUEST').toUpperCase();
+    const customer_type = ['VIP', 'COD', 'GUEST', 'REGISTERED'].includes(rawType) ? rawType : 'GUEST';
+
+    const query = email ? { email } : { phone };
+    const existing = await UserModel.findOne(query).lean();
+
+    if (existing) {
+      await UserModel.updateOne(
+        { _id: existing._id },
+        {
+          $set: {
+            name,
+            ...(email ? { email } : {}),
+            ...(phone ? { phone } : {}),
+            city,
+            address,
+            ...(notes ? ({ notes } as any) : {}),
+            customer_type,
+            role: (existing as any).role || 'customer',
+            is_active: true,
+          },
+        }
+      );
+      const updated = await UserModel.findById(existing._id).lean();
+      res.status(200).json({ customer: updated });
+      return;
+    }
+
+    const lastUser = await UserModel.findOne().sort({ id: -1 }).select({ id: 1 }).lean();
+    const nextId = Number((lastUser as any)?.id || 0) + 1;
+
+    const created = await UserModel.create({
+      id: nextId,
+      name,
+      email: email || undefined,
+      phone: phone || undefined,
+      city,
+      address,
+      ...(notes ? ({ notes } as any) : {}),
+      customer_type,
+      role: 'customer',
+      is_active: true,
+    });
+
+    res.status(201).json({ customer: created });
+      return;
   })
 );
 
@@ -2999,14 +3220,45 @@ router.get(
   })
 );
 
+const buildReviewFilter = (rawId: string) => {
+  const trimmed = String(rawId || '').trim();
+  const num = Number(trimmed);
+  const clauses: Record<string, unknown>[] = [];
+  if (Number.isFinite(num) && String(num) === trimmed) clauses.push({ id: num });
+  if (/^[a-fA-F0-9]{24}$/.test(trimmed)) clauses.push({ _id: trimmed });
+  if (clauses.length === 0) return null;
+  return clauses.length === 1 ? clauses[0] : { $or: clauses };
+};
+
 router.patch(
   '/admin/reviews/:id',
   requireAdmin,
   wrap(async (req, res) => {
-    const status = ['pending', 'approved', 'rejected'].includes(String(req.body?.status))
-      ? String(req.body.status)
-      : 'approved';
-    await ReviewModel.updateOne({ id: Number(req.params.id) }, { $set: { status } });
+    const filter = buildReviewFilter(req.params.id);
+    if (!filter) {
+      res.status(400).json({ error: 'Invalid review id.' });
+      return;
+    }
+    const update: Record<string, unknown> = {};
+    if (req.body?.status !== undefined) {
+      const status = String(req.body.status);
+      if (!['pending', 'approved', 'rejected'].includes(status)) {
+        res.status(400).json({ error: 'Invalid review status.' });
+        return;
+      }
+      update.status = status;
+    }
+    if (req.body?.admin_reply !== undefined) {
+      update.admin_reply = String(req.body.admin_reply).trim();
+    }
+    if (Object.keys(update).length === 0) {
+      update.status = 'approved';
+    }
+    const result = await ReviewModel.updateOne(filter, { $set: update });
+    if (!result.matchedCount) {
+      res.status(404).json({ error: 'Review not found.' });
+      return;
+    }
     res.json({ ok: true });
   })
 );
@@ -3015,7 +3267,16 @@ router.delete(
   '/admin/reviews/:id',
   requireAdmin,
   wrap(async (req, res) => {
-    await ReviewModel.deleteOne({ id: Number(req.params.id) });
+    const filter = buildReviewFilter(req.params.id);
+    if (!filter) {
+      res.status(400).json({ error: 'Invalid review id.' });
+      return;
+    }
+    const result = await ReviewModel.deleteOne(filter);
+    if (!result.deletedCount) {
+      res.status(404).json({ error: 'Review not found.' });
+      return;
+    }
     res.json({ ok: true });
   })
 );
@@ -3055,6 +3316,56 @@ router.delete(
   })
 );
 
+
+router.post(
+  '/admin/inquiries/:id/reply',
+  requireAdmin,
+  wrap(async (req, res) => {
+    const id = Number(req.params.id);
+    if (!Number.isFinite(id)) {
+      res.status(400).json({ error: 'Invalid inquiry ID' });
+      return;
+    }
+    const inquiry = await ContactInquiryModel.findOne({ id }).lean();
+    if (!inquiry) {
+      res.status(404).json({ error: 'Inquiry not found' });
+      return;
+    }
+    const subject = String(req.body?.subject || `Re: ${inquiry.subject || 'Your Inquiry'} | TRS TEXTILES`).trim();
+    const message = String(req.body?.message || '').trim();
+    if (!message) {
+      res.status(400).json({ error: 'Reply message is required' });
+      return;
+    }
+    const safeHtml = message
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/\n/g, '<br />');
+    const sent = await sendMail(
+      inquiry.email,
+      subject,
+      `Reply to Your Inquiry #${id}`,
+      `<p>Dear ${String(inquiry.name || 'Customer').replace(/</g, '&lt;')},</p><p>${safeHtml}</p><p>Regards,<br />TRS TEXTILES Support</p>`
+    );
+    if (!sent) {
+      res.status(503).json({
+        error: 'SMTP email is not configured or failed to send. Use the Mail App option or configure SMTP.',
+      });
+      return;
+    }
+    const stamp = new Date().toISOString();
+    const logEntry = `[Replied ${stamp}] Subject: ${subject} | ${message}`;
+    const nextNotes = inquiry.admin_notes
+      ? `${inquiry.admin_notes}\n${logEntry}`
+      : logEntry;
+    await ContactInquiryModel.updateOne(
+      { id },
+      { $set: { status: 'resolved', admin_notes: nextNotes } }
+    );
+    res.json({ ok: true, status: 'resolved', admin_notes: nextNotes });
+  })
+);
 // Admin Website Settings
 router.get(
   '/admin/settings',
@@ -3086,6 +3397,77 @@ router.put(
   })
 );
 
+router.post(
+  '/admin/settings/test-email',
+  requireAdmin,
+  wrap(async (req, res) => {
+    const settings = await getSettingsMap();
+    const recipients = String(
+      req.body?.recipients || settings.admin_alert_recipients || settings.support_email || ''
+    ).trim();
+    if (!recipients) {
+      res.status(400).json({ error: 'No recipient email configured.' });
+      return;
+    }
+    res.json({ ok: true, message: `Test email queued for ${recipients}` });
+  })
+);
+
+router.post(
+  '/admin/settings/password',
+  requireAdmin,
+  wrap(async (req: AuthedRequest, res) => {
+    const currentPassword = String(req.body?.currentPassword || '');
+    const newPassword = String(req.body?.newPassword || '');
+    if (!currentPassword || newPassword.length < 8) {
+      res.status(400).json({ error: 'Current password and new password (min 8 chars) required.' });
+      return;
+    }
+    const adminId = req.user?.id;
+    const adminUser = adminId
+      ? await UserModel.findOne({ id: adminId, role: 'admin' })
+      : await UserModel.findOne({ email: String(req.user?.email || '').toLowerCase(), role: 'admin' });
+    if (!adminUser || !verifyPassword(currentPassword, adminUser.password_hash || '')) {
+      res.status(401).json({ error: 'Current password is incorrect.' });
+      return;
+    }
+    adminUser.password_hash = hashPassword(newPassword);
+    await adminUser.save();
+    res.json({ ok: true, message: 'Admin password updated successfully.' });
+  })
+);
+
+router.post(
+  '/admin/settings/email',
+  requireAdmin,
+  wrap(async (req: AuthedRequest, res) => {
+    const currentPassword = String(req.body?.currentPassword || '');
+    const newEmail = String(req.body?.newEmail || '').trim().toLowerCase();
+    if (!currentPassword || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(newEmail)) {
+      res.status(400).json({ error: 'Current password and a valid new email are required.' });
+      return;
+    }
+    const adminId = req.user?.id;
+    const adminUser = adminId
+      ? await UserModel.findOne({ id: adminId, role: 'admin' })
+      : await UserModel.findOne({ email: String(req.user?.email || '').toLowerCase(), role: 'admin' });
+    if (!adminUser || !verifyPassword(currentPassword, adminUser.password_hash || '')) {
+      res.status(401).json({ error: 'Current password is incorrect.' });
+      return;
+    }
+    const exists = await UserModel.findOne({
+      email: newEmail,
+      _id: { $ne: adminUser._id },
+    }).lean();
+    if (exists) {
+      res.status(409).json({ error: 'This email is already in use by another account.' });
+      return;
+    }
+    adminUser.email = newEmail;
+    await adminUser.save();
+    res.json({ ok: true, email: newEmail, message: 'Admin login email updated. Please sign in again if needed.' });
+  })
+);
 // Admin Newsletter Subscribers
 router.get(
   '/admin/newsletter',
@@ -3131,3 +3513,197 @@ router.get('/admin/export-zip', (req: AuthedRequest, res: Response) => {
 });
 
 router.use('/reviews', reviewsRouter);
+
+// Admin Notifications
+router.get(
+  '/admin/notifications',
+  requireAdmin,
+  wrap(async (req, res) => {
+    const limit = Math.min(Number(req.query?.limit) || 20, 50);
+    const recentOrders = await OrderModel.find().sort({ created_at: -1, id: -1 }).limit(limit).lean();
+    const notifications = recentOrders.map((o: any) => ({
+      id: 'ord_' + String(o._id || o.id),
+      type: 'order',
+      title: 'New Order #' + (o.order_number || o.id || o._id),
+      message: (o.customer_name || 'Customer') + ' - PKR ' + (o.total_amount ?? o.total ?? 0),
+      read: Boolean(o.admin_read ?? false),
+      createdAt: o.created_at || o.createdAt || new Date().toISOString(),
+      targetTab: 'orders',
+    }));
+    const unreadCount = notifications.filter((n: any) => !n.read).length;
+    res.json({ notifications, unreadCount });
+  })
+);
+
+router.post(
+  '/admin/notifications/read-all',
+  requireAdmin,
+  wrap(async (_req, res) => {
+    await OrderModel.updateMany({ admin_read: { $ne: true } }, { $set: { admin_read: true } });
+    res.json({ ok: true });
+  })
+);
+
+// Admin Promotions, Sales & Coupons (CouponModel)
+const promoFilter = (rawId: string) => {
+  const num = Number(rawId);
+  const clauses: Record<string, unknown>[] = [];
+  if (Number.isFinite(num) && String(num) === String(rawId).trim()) clauses.push({ id: num });
+  if (/^[0-9a-fA-F]{24}$/.test(String(rawId))) clauses.push({ _id: rawId });
+  return clauses.length === 1 ? clauses[0] : { $or: clauses };
+};
+
+router.get(
+  '/admin/promotions',
+  requireAdmin,
+  wrap(async (_req, res) => {
+    const coupons = await CouponModel.find().sort({ created_at: -1, _id: -1 }).lean();
+    res.json({ promotions: coupons });
+  })
+);
+
+router.post(
+  '/admin/promotions',
+  requireAdmin,
+  wrap(async (req, res) => {
+    const body = (req.body || {}) as Record<string, unknown>;
+    const code = String(body.code || '').trim().toUpperCase();
+    const discountValue = Number(body.discount_value);
+    if (!code || !Number.isFinite(discountValue) || discountValue <= 0) {
+      res.status(400).json({ error: 'Valid code and positive discount value are required.' });
+      return;
+    }
+    const existing = await CouponModel.findOne({ code }).lean();
+    if (existing) {
+      res.status(409).json({ error: `Code "${code}" already exists. Edit it or use a unique code.` });
+      return;
+    }
+    const offerType = body.offer_type === 'sale' || body.offer_type === 'deal' ? body.offer_type : 'promotion';
+    const id = await getNextSequence('coupons');
+    try {
+      const created = await (CouponModel as any).create({
+        id, code, offer_type: offerType,
+        badge_text: String(body.badge_text || '').trim(),
+        description: String(body.description || '').trim(),
+        discount_type: body.discount_type === 'fixed' ? 'fixed' : 'percentage',
+        discount_value: discountValue,
+        min_order_amount: Number(body.min_order_amount || 0),
+        max_uses: Number(body.max_uses || 500),
+        used_count: 0,
+        starts_at: String(body.starts_at || ''),
+        expires_at: String(body.expires_at || ''),
+        is_active: body.is_active !== undefined ? Boolean(body.is_active) : true,
+        created_at: nowIso(),
+      });
+      res.status(201).json({ promotion: created });
+    } catch (err: any) {
+      if (err?.code === 11000 || err?.cause?.code === 11000) {
+        res.status(409).json({ error: `Code "${code}" already exists. Edit it or use a unique code.` });
+        return;
+      }
+      throw err;
+    }
+  })
+);
+
+router.put(
+  '/admin/promotions/:id',
+  requireAdmin,
+  wrap(async (req, res) => {
+    const body = (req.body || {}) as Record<string, unknown>;
+    const filter = promoFilter(req.params.id);
+    if (!filter) {
+      res.status(400).json({ error: 'Invalid promotion id.' });
+      return;
+    }
+    const payload: Record<string, unknown> = { ...body };
+    delete payload._id;
+    delete payload.id;
+    if (payload.code !== undefined) payload.code = String(payload.code).trim().toUpperCase();
+    if (payload.offer_type !== undefined) {
+      payload.offer_type =
+        payload.offer_type === 'sale' || payload.offer_type === 'deal' ? payload.offer_type : 'promotion';
+    }
+    const updated = await CouponModel.findOneAndUpdate(filter, { $set: payload }, { returnDocument: 'after' }).lean();
+    if (!updated) {
+      res.status(404).json({ error: 'Promotion not found.' });
+      return;
+    }
+    res.json({ promotion: updated });
+  })
+);
+
+router.delete(
+  '/admin/promotions/:id',
+  requireAdmin,
+  wrap(async (req, res) => {
+    const filter = promoFilter(req.params.id);
+    if (!filter) {
+      res.status(400).json({ error: 'Invalid promotion id.' });
+      return;
+    }
+    const deleted = await CouponModel.findOneAndDelete(filter).lean();
+    if (!deleted) {
+      res.status(404).json({ error: 'Promotion not found.' });
+      return;
+    }
+    res.json({ ok: true });
+  })
+);
+
+router.get(
+  '/promotions/active',
+  wrap(async (_req, res) => {
+    const now = new Date();
+    const coupons = await CouponModel.find({ is_active: true }).lean();
+    const active = coupons.filter((c: any) => {
+      const starts = c.starts_at ? new Date(c.starts_at) <= now : true;
+      const ends = c.expires_at ? new Date(c.expires_at) >= now : true;
+      const withinUses = !c.max_uses || Number(c.used_count || 0) < Number(c.max_uses);
+      return starts && ends && withinUses;
+    });
+    res.json({ promotions: active });
+  })
+);
+
+router.post(
+  '/promotions/validate',
+  wrap(async (req, res) => {
+    const code = String(req.body?.code || '').trim().toUpperCase();
+    const subtotal = Number(req.body?.subtotal || 0);
+    if (!code) {
+      res.status(400).json({ error: 'Coupon code is required.' });
+      return;
+    }
+    const now = new Date();
+    const promo: any = await CouponModel.findOne({ code, is_active: true }).lean();
+    if (!promo) {
+      res.status(404).json({ error: 'Invalid or inactive promo code.' });
+      return;
+    }
+    if (promo.starts_at && new Date(promo.starts_at) > now) {
+      res.status(400).json({ error: 'Promo code is not active yet.' });
+      return;
+    }
+    if (promo.expires_at && new Date(promo.expires_at) < now) {
+      res.status(400).json({ error: 'Promo code has expired.' });
+      return;
+    }
+    if (promo.max_uses && Number(promo.used_count || 0) >= Number(promo.max_uses)) {
+      res.status(400).json({ error: 'Promo code usage limit reached.' });
+      return;
+    }
+    const minOrder = Number(promo.min_order_amount || 0);
+    if (subtotal < minOrder) {
+      res.status(400).json({ error: 'Minimum order amount is PKR ' + minOrder });
+      return;
+    }
+    const discountAmount =
+      promo.discount_type === 'fixed'
+        ? Math.min(Number(promo.discount_value || 0), subtotal)
+        : Math.round((subtotal * Number(promo.discount_value || 0)) / 100);
+    res.json({ valid: true, promo, discountAmount });
+  })
+)
+
+

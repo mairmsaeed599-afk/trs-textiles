@@ -7,7 +7,11 @@ const router = Router();
 
 // Public: only approved (or legacy pre-moderation seeded) reviews, never expose email
 const publicReviewFilter = {
-  $or: [{ status: "approved" }, { status: { $exists: false } }],
+  $or: [
+    { status: "approved" },
+    { status: { $exists: false } },
+    { status: null },
+  ],
 };
 
 router.get("/", async (req, res) => {
@@ -15,8 +19,20 @@ router.get("/", async (req, res) => {
     await initDatabase();
 
     const ratingParam = String(req.query.rating || "top");
-    const allReviews = await Review.find(publicReviewFilter)
-      .select("name rating comment verified status createdAt")
+    const productIdParam = req.query.productId ? String(req.query.productId).trim() : "";
+    const queryFilter: Record<string, any> = { ...publicReviewFilter };
+    if (productIdParam) {
+      const numId = Number(productIdParam);
+      queryFilter.$and = [
+        {
+          $or: Number.isFinite(numId)
+            ? [{ product_id: numId }, { product_id: productIdParam }]
+            : [{ product_id: productIdParam }],
+        },
+      ];
+    }
+    const allReviews = await Review.find(queryFilter)
+      .select("name rating comment verified status admin_reply product_id createdAt created_at")
       .sort({ createdAt: -1 })
       .limit(100)
       .lean();

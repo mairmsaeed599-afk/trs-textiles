@@ -1,5 +1,6 @@
-import React, { useState, useEffect } from 'react';
+﻿import React, { useState, useEffect } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
+import ProductReviews from '../components/ProductReviews';
 import {
   Heart,
   ShoppingBag,
@@ -89,7 +90,8 @@ export function ProductDetailPage() {
 
   const handleBuyNow = async () => {
     if (!product) return;
-    await addToCart(product, quantity, selectedColor, selectedSize);
+    const added = await addToCart(product, quantity, selectedColor, selectedSize);
+    if (!added) return;
     navigate('/checkout');
   };
 
@@ -200,13 +202,13 @@ export function ProductDetailPage() {
               if (e.key === 'Enter' || e.key === ' ') setZoomOpen(true);
             }}
             aria-label="Zoom product photograph"
-            className="group relative aspect-[4/3] w-full bg-white border border-[#E5E0D6] overflow-hidden cursor-zoom-in"
+            className="group relative aspect-[3/4] w-full bg-white border border-[#E5E0D6] overflow-hidden cursor-zoom-in"
           >
             <SafeImage
               src={product.images[activeImageIdx] || product.images[0]}
               alt={product.name}
               fallbackLabel={product.fabric_type}
-              className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
+              className="w-full h-full object-cover object-top transition-transform duration-500 group-hover:scale-[1.03]"
             />
             <span className="absolute bottom-3 right-3 inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#0B1F3A]/80 text-white text-xs font-medium">
               <ZoomIn className="w-3.5 h-3.5 text-[#C9A227]" />
@@ -221,11 +223,11 @@ export function ProductDetailPage() {
                   key={`${img}-${idx}`}
                   type="button"
                   onClick={() => setActiveImageIdx(idx)}
-                  className={`aspect-[4/3] overflow-hidden border transition-colors cursor-pointer ${
+                  className={`aspect-[3/4] overflow-hidden border transition-colors cursor-pointer ${
                     idx === activeImageIdx ? 'border-[#0B1F3A] ring-1 ring-[#0B1F3A]' : 'border-[#E5E0D6] opacity-75 hover:opacity-100'
                   }`}
                 >
-                  <SafeImage src={img} alt={`${product.name} view ${idx + 1}`} className="w-full h-full object-cover" />
+                  <SafeImage src={img} alt={`${product.name} view ${idx + 1}`} className="w-full h-full object-cover object-top" />
                 </button>
               ))}
             </div>
@@ -719,6 +721,10 @@ export function ProductDetailPage() {
           </div>
         </div>
       )}
+      <ProductReviews productId={String(product.id)} />
     </div>
   );
 }
+
+
+

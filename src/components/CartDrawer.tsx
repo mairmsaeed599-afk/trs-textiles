@@ -95,7 +95,7 @@ export function CartDrawer() {
                     <SafeImage
                       src={item.image}
                       alt={item.name}
-                      className="w-full h-full object-cover"
+                      className="w-full h-full object-cover object-top"
                     />
                   </Link>
                   <div className="flex-1 min-w-0">
