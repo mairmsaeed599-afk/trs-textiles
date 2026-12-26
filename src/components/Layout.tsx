@@ -459,7 +459,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
                 Let&rsquo;s get in touch
               </h3>
               <p className="text-sm text-[#4B5563] mb-5">
-                Sign up for our newsletter and receive 10% off your first order.
+                Join the TRS Textiles circle for new festive drops, fabric care guides & priority restocks.
               </p>
               <form
                 onSubmit={(e) => {
