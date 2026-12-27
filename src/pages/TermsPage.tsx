@@ -12,8 +12,8 @@ export default function TermsPage() {
           <div className="space-y-2.5">
             <h2 className="text-[14px] font-semibold text-[#1F2937]">Overview</h2>
             <p>
-              This website is operated by TRS Textiles. Throughout the site, the terms
-              &ldquo;we&rdquo;, &ldquo;us&rdquo;, and &ldquo;our&rdquo; refer to TRS Textiles. By
+              This website is operated by TRS Textile. Throughout the site, the terms
+              &ldquo;we&rdquo;, &ldquo;us&rdquo;, and &ldquo;our&rdquo; refer to TRS Textile. By
               visiting our store and/or purchasing fabric or apparel from us, you agree to be bound
               by these Terms of Service and all applicable policies referenced herein.
             </p>

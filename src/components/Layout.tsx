@@ -573,7 +573,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
             </div>
           </div>
           <div style={{ display: "flex", flexDirection: "row", flexWrap: "nowrap", alignItems: "center", justifyContent: "flex-end", gap: "8px", flexShrink: 0, whiteSpace: "nowrap", marginLeft: "auto" }}>
-            <p>&copy; {new Date().getFullYear()} TRS Textiles. All rights reserved.</p>
+            <p>&copy; {new Date().getFullYear()} TRS Textile. All rights reserved.</p>
           </div>
         </div>
       </footer>
