@@ -447,7 +447,7 @@ export function CheckoutPage() {
                       Cash on Delivery (COD)
                     </div>
                     <p className="text-xs text-[#0B1F3A]/65 mt-1">
-                      Pay in cash at your doorstep anywhere in Pakistan upon receiving your TRS Textiles parcel.
+                      Pay in cash at your doorstep anywhere in Pakistan upon receiving your TRS Textile parcel.
                     </p>
                   </div>
                 </label>

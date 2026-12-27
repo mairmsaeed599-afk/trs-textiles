@@ -142,7 +142,7 @@ export default function AdminInquiriesManagement({ token }: AdminInquiriesProps)
 
   const openReplyModal = (row: InquiryRow) => {
     setReplyTarget(row);
-    setReplySubject(`Re: ${row.subject || 'Your Inquiry'} | TRS TEXTILES`);
+    setReplySubject(`Re: ${row.subject || 'Your Inquiry'} | TRS TEXTILE`);
     setReplyBody('');
     setReplyNotice(null);
   };
@@ -183,7 +183,7 @@ export default function AdminInquiriesManagement({ token }: AdminInquiriesProps)
   };
 
   const mailtoHref = (row: InquiryRow) => {
-    const subj = encodeURIComponent(`Re: ${row.subject || 'Your Inquiry'} | TRS TEXTILES`);
+    const subj = encodeURIComponent(`Re: ${row.subject || 'Your Inquiry'} | TRS TEXTILE`);
     const body = encodeURIComponent(`Hello ${row.name || 'Customer'},\n\n`);
     return `mailto:${encodeURIComponent(row.email)}?subject=${subj}&body=${body}`;
   };

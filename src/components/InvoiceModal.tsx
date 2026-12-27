@@ -43,10 +43,10 @@ export function InvoiceModal({ order, storeSettings = {}, onClose }: InvoiceModa
         <div className="p-6 sm:p-10 space-y-6 text-[#0B1F3A]">
           <div className="flex flex-wrap items-start justify-between gap-6 border-b border-[#E5E0D6] pb-6">
             <div className="flex items-center gap-3">
-              <img src={LOGO_URL} alt="TRS TEXTILES" className="w-12 h-12 object-contain" />
+              <img src={LOGO_URL} alt="TRS TEXTILE" className="w-12 h-12 object-contain" />
               <div>
                 <h1 className="font-serif text-2xl font-bold tracking-wide">
-                  {storeSettings.store_name || 'TRS TEXTILES'}
+                  {storeSettings.store_name || 'TRS TEXTILE'}
                 </h1>
                 <p className="text-xs text-[#A68218] uppercase tracking-wider">
                   {storeSettings.tagline || 'Premium Unstitched Fabrics & Apparel'}
@@ -166,7 +166,7 @@ export function InvoiceModal({ order, storeSettings = {}, onClose }: InvoiceModa
           </div>
 
           <p className="text-xs text-[#0B1F3A]/55 text-center pt-4 border-t border-[#F1ECE3]">
-            Thank you for choosing {storeSettings.store_name || 'TRS TEXTILES'}. Unstitched fabrics may be exchanged within 7 days in original uncut packaging.
+            Thank you for choosing {storeSettings.store_name || 'TRS TEXTILE'}. Unstitched fabrics may be exchanged within 7 days in original uncut packaging.
           </p>
         </div>
       </div>

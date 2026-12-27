@@ -41,7 +41,7 @@ export function AccountPage() {
       <div className="max-w-lg mx-auto px-4 py-20 text-center">
         <h1 className="font-serif text-3xl text-[#0B1F3A] mb-3">Sign In Required</h1>
         <p className="text-sm text-[#0B1F3A]/65 mb-6">
-          Please sign in to manage your TRS Textiles profile, addresses, and order history.
+          Please sign in to manage your TRS Textile profile, addresses, and order history.
         </p>
         <Link to="/login" className="px-7 py-3 bg-[#0B1F3A] text-white text-sm font-medium">
           Sign In
@@ -493,7 +493,7 @@ export function WishlistPage() {
           <Heart className="w-10 h-10 text-[#0B1F3A]/25 mx-auto mb-3" strokeWidth={1.5} />
           <h2 className="font-serif text-2xl text-[#0B1F3A] mb-2">Your wishlist is empty</h2>
           <p className="text-sm text-[#0B1F3A]/65 mb-6">
-            Tap the heart icon on any TRS Textiles fabric to keep it saved for later.
+            Tap the heart icon on any TRS Textile fabric to keep it saved for later.
           </p>
           <Link to="/products" className="px-7 py-3 bg-[#0B1F3A] text-white text-sm font-medium">
             Explore Collections

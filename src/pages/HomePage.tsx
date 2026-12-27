@@ -1,4 +1,4 @@
-﻿import { CustomerReviews } from '../components/CustomerReviews';
+import { CustomerReviews } from '../components/CustomerReviews';
 import { TrustFeaturesStrip } from '../components/TrustFeaturesStrip';
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
@@ -23,7 +23,7 @@ export function HomePage() {
   const fallbackBanners = [
     {
       id: 'fallback-winter-2026',
-      title: 'TRS Textiles Winter Collection',
+      title: 'TRS Textile Winter Collection',
       subtitle: 'Unstitched fabrics, khaddar, and seasonal weaves crafted for everyday wear.',
       badge_text: 'Winter 2026',
       image_url: '/assets/aistudio/TRS_Textiles_Winter_2026_Homepage_1166044e.png',
@@ -68,7 +68,7 @@ export function HomePage() {
   if (storefrontLoading && !storefront) {
     return (
       <div className="max-w-7xl mx-auto px-4 sm:px-6 py-24 text-center">
-        <p className="font-serif text-xl text-[#0B1F3A]/70">Loading TRS TEXTILES collections...</p>
+        <p className="font-serif text-xl text-[#0B1F3A]/70">Loading TRS TEXTILE collections...</p>
       </div>
     );
   }
@@ -188,7 +188,7 @@ export function HomePage() {
                 to="/products"
                 className="text-sm font-medium text-[#0B1F3A] hover:text-[#A68218] border-b border-[#C9A227] pb-0.5 whitespace-nowrap"
               >
-                All Collections â†’
+                All Collections →
               </Link>
             </div>
 
@@ -298,7 +298,7 @@ export function HomePage() {
       </section>
 
       {/* 4. Craftsmanship & Pakistani Textile Heritage Story */}
-      {/* TRS Textiles Loom Standard section removed */}
+      {/* TRS Textile Loom Standard section removed */}
     
       {/* Trust Strip */}
       <TrustFeaturesStrip />

@@ -39,7 +39,7 @@ export function LoginPage() {
       <div className="bg-white border border-[#E5E0D6] p-8 space-y-6">
         <div className="text-center space-y-1.5">
           {!isAdminLogin && (
-            <p className="text-xs uppercase tracking-widest text-[#A68218] font-medium">TRS TEXTILES</p>
+            <p className="text-xs uppercase tracking-widest text-[#A68218] font-medium">TRS TEXTILE</p>
           )}
           <h1 className="font-serif text-3xl font-semibold text-[#0B1F3A]">Sign In</h1>
           <p className="text-xs text-[#0B1F3A]/65">
@@ -115,7 +115,7 @@ export function LoginPage() {
 {!isAdminLogin && (
         <div className="pt-4 border-t border-[#F1ECE3] text-center text-xs text-[#0B1F3A]/70">
           <p>
-            New to TRS TEXTILES?{' '}
+            New to TRS TEXTILE?{' '}
             <Link to="/register" className="font-semibold text-[#0B1F3A] hover:text-[#A68218]">
               Create an account
             </Link>
@@ -165,7 +165,7 @@ export function RegisterPage() {
     <div className="max-w-md mx-auto px-4 py-16">
       <div className="bg-white border border-[#E5E0D6] p-8 space-y-6">
         <div className="text-center space-y-1.5">
-          <p className="text-xs uppercase tracking-widest text-[#A68218] font-medium">TRS TEXTILES</p>
+          <p className="text-xs uppercase tracking-widest text-[#A68218] font-medium">TRS TEXTILE</p>
           <h1 className="font-serif text-3xl font-semibold text-[#0B1F3A]">Create Account</h1>
           <p className="text-xs text-[#0B1F3A]/65">
             Join for order tracking, saved wishlists, and seasonal previews.

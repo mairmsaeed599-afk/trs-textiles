@@ -88,12 +88,12 @@ export interface StoreSettingsPayload {
 
 const DEFAULT_SETTINGS: StoreSettingsPayload = {
   store: {
-    name: 'TRS TEXTILES',
+    name: 'TRS TEXTILE',
     tagline: 'Premium Unstitched Fabrics Collection',
     supportEmail: 'info@trstextiles.com',
     whatsappNumber: '+92 300 1234567',
     warehouseAddress: '123 Fashion Street, Lahore, Pakistan',
-    invoiceFooterNote: 'Thank you for shopping with TRS TEXTILES.',
+    invoiceFooterNote: 'Thank you for shopping with TRS TEXTILE.',
     returnPolicyUrl: 'https://trstextiles.com/returns',
     socials: {
       facebook: '',

@@ -145,7 +145,7 @@ export function CatalogPage({ mode = 'all' }: CatalogPageProps) {
         : mode === 'featured'
           ? 'Handpicked signature Boski, embroidered lawn, winter Khaddar, and royal festive ensembles.'
           : mode === 'sale'
-            ? 'Exclusive limited-time savings on authentic TRS Textiles fabrics.'
+            ? 'Exclusive limited-time savings on authentic TRS Textile fabrics.'
             : 'Explore our complete collection of unstitched fabrics and tailored seasonal apparel.';
 
   const activeFilterCount = [

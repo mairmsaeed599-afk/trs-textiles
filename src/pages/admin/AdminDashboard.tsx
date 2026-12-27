@@ -1,4 +1,4 @@
-﻿import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import AdminReviewsManagement from '../../components/admin/AdminReviewsManagement';
 import AdminInquiriesManagement from '../../components/admin/AdminInquiriesManagement';
 import AdminSettingsManagement from '../../components/admin/AdminSettingsManagement';
@@ -202,7 +202,7 @@ export function AdminDashboard() {
         <div className='flex flex-col flex-1 min-h-0'>
           <div className='px-4 py-5 border-b border-[#E5E0D6] flex items-center justify-between gap-2 shrink-0'>
             <div className={`min-w-0 ${desktopNavOpen ? '' : 'md:hidden'}`}>
-              <p className='text-[11px] uppercase tracking-[0.2em] text-[#C9A227] font-semibold truncate'>TRS TEXTILES</p>
+              <p className='text-[11px] uppercase tracking-[0.2em] text-[#C9A227] font-semibold truncate'>TRS TEXTILE</p>
               <h1 className='font-serif text-xl text-[#0B1F3A] mt-0.5 truncate'>Admin Studio</h1>
             </div>
             <button
@@ -218,7 +218,7 @@ export function AdminDashboard() {
           </div>
           <div className='flex items-center justify-between border-b border-[#E5E0D6] px-4 py-3 md:hidden shrink-0'>
             <span className='text-xs font-semibold uppercase text-[#0B1F3A]'>Menu</span>
-            <button type='button' data-testid='admin-mobile-close' onClick={() => setMobileNavOpen(false)} className='rounded-lg p-1.5 text-[#0B1F3A] hover:bg-[#F8F7F3]'>✕</button>
+            <button type='button' data-testid='admin-mobile-close' onClick={() => setMobileNavOpen(false)} className='rounded-lg p-1.5 text-[#0B1F3A] hover:bg-[#F8F7F3]'>?</button>
           </div>
           <nav className='p-3 space-y-1 overflow-y-auto flex-1 min-h-0'>
             {NAV_ITEMS.map((item) => {
@@ -312,7 +312,7 @@ export function AdminDashboard() {
                 )}
               </div>
             </div>
-            <p className='text-xs text-[#0B1F3A]/65 mt-1'>Live database management - changes reflect on TRS TEXTILES storefront immediately.</p>
+            <p className='text-xs text-[#0B1F3A]/65 mt-1'>Live database management - changes reflect on TRS TEXTILE storefront immediately.</p>
           </div>
           <button type='button' onClick={() => void loadAllAdminData()} disabled={loading} className='inline-flex items-center gap-2 px-4 py-2 bg-[#0B1F3A] text-white text-xs font-semibold hover:bg-[#1D4ED8] disabled:opacity-60 cursor-pointer'>
             <RefreshCw className={'w-3.5 h-3.5 ' + (loading ? 'animate-spin' : '')} />

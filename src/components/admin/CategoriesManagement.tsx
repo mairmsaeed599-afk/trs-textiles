@@ -639,7 +639,7 @@ export default function CategoriesManagement() {
               <div className="overflow-hidden rounded-xl border border-[#E5E0D6] bg-[#F8F7F3]">
                 <div className="flex items-center justify-between border-b border-[#E5E0D6] bg-white px-4 py-2.5">
                   <span className="text-xs font-bold tracking-[0.18em] text-[#0B1F3A]">
-                    TRS TEXTILES
+                    TRS TEXTILE
                   </span>
                   <span className="text-[11px] text-slate-500">Storefront</span>
                 </div>

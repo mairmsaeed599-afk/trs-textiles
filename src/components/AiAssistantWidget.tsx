@@ -64,7 +64,7 @@ const ROUTE_LABELS: Record<string, string> = {
   '/track-order': 'Open Order Tracking',
   '/shipping-return-policy': 'Read Shipping & Returns',
   '/contact': 'Open Contact Page',
-  '/about': 'About TRS Textiles',
+  '/about': 'About TRS Textile',
 };
 
 const WELCOME_MESSAGE: ChatMessage = {
@@ -206,8 +206,8 @@ export function AiAssistantWidget({ whatsappNumber }: { whatsappNumber?: string 
 
   const lastUserMessage = [...messages].reverse().find((m) => m.role === 'user')?.text;
   const waPrefill = lastUserMessage
-    ? `Assalam-o-Alaikum TRS TEXTILES, I was asking TRS AI Assistant about: "${lastUserMessage.slice(0, 140)}". Please assist me.`
-    : 'Assalam-o-Alaikum TRS TEXTILES, I would like assistance with your fabric collection.';
+    ? `Assalam-o-Alaikum TRS TEXTILE, I was asking TRS AI Assistant about: "${lastUserMessage.slice(0, 140)}". Please assist me.`
+    : 'Assalam-o-Alaikum TRS TEXTILE, I would like assistance with your fabric collection.';
   const waHref = `https://wa.me/${formatWhatsAppNumber(whatsappNumber)}?text=${encodeURIComponent(waPrefill)}`;
 
   const showStarterChips = messages.length === 1 && !loading;
@@ -217,7 +217,7 @@ export function AiAssistantWidget({ whatsappNumber }: { whatsappNumber?: string 
       {/* AI Concierge Drawer Panel */}
       {isOpen && (
         <section
-          aria-label="TRS TEXTILES AI Assistant"
+          aria-label="TRS TEXTILE AI Assistant"
           className="w-[calc(100vw-2.5rem)] sm:w-[400px] h-[540px] max-h-[72vh] bg-[#F8F6F2] border border-[#D8D0C0] shadow-2xl flex flex-col overflow-hidden"
         >
           {/* Concierge Header */}
@@ -495,7 +495,7 @@ export function AiAssistantWidget({ whatsappNumber }: { whatsappNumber?: string 
           href={waHref}
           target="_blank"
           rel="noopener noreferrer"
-          aria-label="Chat with TRS Textiles on WhatsApp"
+          aria-label="Chat with TRS Textile on WhatsApp"
           title="Chat on WhatsApp"
           className="w-14 h-14 rounded-full bg-[#25D366] text-white shadow-xl hover:bg-[#1EBE5D] hover:scale-105 transition-all flex items-center justify-center"
         >

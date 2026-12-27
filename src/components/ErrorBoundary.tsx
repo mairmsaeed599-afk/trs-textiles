@@ -12,7 +12,7 @@ export class ErrorBoundary extends React.Component<{ children: React.ReactNode }
   }
 
   componentDidCatch(error: Error) {
-    console.error('TRS TEXTILES UI Error:', error); 
+    console.error('TRS TEXTILE UI Error:', error); 
   }
 
   render() {
@@ -20,7 +20,7 @@ export class ErrorBoundary extends React.Component<{ children: React.ReactNode }
       return (
         <div className="min-h-screen bg-[#F8F6F2] flex items-center justify-center p-6 text-center">
           <div className="max-w-md bg-white border border-[#E5E0D6] p-8 space-y-4">
-            <p className="text-xs uppercase tracking-widest text-[#A68218] font-semibold">TRS TEXTILES</p>
+            <p className="text-xs uppercase tracking-widest text-[#A68218] font-semibold">TRS TEXTILE</p>
             <h1 className="font-serif text-2xl font-semibold text-[#0B1F3A]">Something went wrong</h1>
             <p className="text-sm text-[#0B1F3A]/70">
               An unexpected display issue occurred. Please reload the page to continue shopping.

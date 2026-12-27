@@ -59,7 +59,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
   };
 
   const waHref = `https://wa.me/${formatWhatsAppNumber(settings.whatsapp_number)}?text=${encodeURIComponent(
-    'Assalam-o-Alaikum TRS TEXTILES, I would like assistance with your fabric collection.'
+    'Assalam-o-Alaikum TRS TEXTILE, I would like assistance with your fabric collection.'
   )}`;
 
   return (
@@ -297,7 +297,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
                 <div key={cat.id} className="max-w-7xl mx-auto px-6 py-8 grid grid-cols-12 gap-8">
                   <div className="col-span-3 pr-6 border-r border-[#F1ECE3]">
                     <p className="text-xs font-medium text-[#A68218] tracking-wider uppercase mb-2">
-                      TRS Textiles Department
+                      TRS Textile Department
                     </p>
                     <h3 className="font-serif text-2xl font-semibold text-[#0B1F3A] mb-2">
                       {cat.name}
@@ -459,7 +459,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
                 Let&rsquo;s get in touch
               </h3>
               <p className="text-sm text-[#4B5563] mb-5">
-                Join the TRS Textiles circle for new festive drops, fabric care guides & priority restocks.
+                Join the TRS Textile circle for new festive drops, fabric care guides & priority restocks.
               </p>
               <form
                 onSubmit={(e) => {

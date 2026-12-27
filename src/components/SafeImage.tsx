@@ -20,7 +20,7 @@ export function SafeImage({ src, alt, className = '', fallbackLabel }: SafeImage
       >
         <Scissors className="w-6 h-6 text-[#C9A227] mb-2" strokeWidth={1.5} />
         <span className="font-serif text-xs tracking-wide px-3 text-center">
-          {fallbackLabel || 'TRS Textiles'}
+          {fallbackLabel || 'TRS Textile'}
         </span>
       </div>
     );

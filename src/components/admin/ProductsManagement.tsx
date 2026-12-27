@@ -784,7 +784,7 @@ export default function ProductsManagement() {
               <div className="overflow-hidden rounded-xl border border-[#E5E0D6] bg-[#F8F7F3]">
                 <div className="flex items-center justify-between border-b border-[#E5E0D6] bg-white px-3.5 py-2">
                   <span className="text-[11px] font-bold tracking-[0.18em] text-[#0B1F3A]">
-                    TRS TEXTILES
+                    TRS TEXTILE
                   </span>
                   <span className="text-[10px] text-slate-500">{fabricType}</span>
                 </div>

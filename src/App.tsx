@@ -24,28 +24,28 @@ import { NotFoundPage } from './pages/NotFoundPage';
 import { AdminDashboard } from './pages/admin/AdminDashboard';
 
 const ROUTE_TITLES: Record<string, string> = {
-  '/': 'TRS TEXTILES — Premium Unstitched Fabrics & Apparel',
-  '/products': 'All Fabrics & Collections | TRS TEXTILES',
-  '/new-arrivals': 'New Arrivals | TRS TEXTILES',
-  '/featured': 'Featured Collections | TRS TEXTILES',
-  '/sale': 'Sale & Promotions | TRS TEXTILES',
-  '/cart': 'Shopping Bag | TRS TEXTILES',
-  '/checkout': 'Secure Checkout | TRS TEXTILES',
-  '/track-order': 'Track Your Order | TRS TEXTILES',
-  '/login': 'Sign In | TRS TEXTILES',
-  '/register': 'Create Account | TRS TEXTILES',
-  '/forgot-password': 'Reset Password | TRS TEXTILES',
-  '/account': 'My Account | TRS TEXTILES',
-  '/account/orders': 'My Orders | TRS TEXTILES',
-  '/wishlist': 'Saved Wishlist | TRS TEXTILES',
-  '/about': 'About Us | TRS TEXTILES',
-  '/contact': 'Contact Us | TRS TEXTILES',
-  '/privacy-policy': 'Privacy Policy | TRS Textiles',
-  '/terms-conditions': 'Terms of Service | TRS Textiles',
-  '/shipping-return-policy': 'Shipping & Return Policy | TRS TEXTILES',
-  '/refund-policy': 'Refund Policy | TRS Textiles',
-  '/return-policy': 'Refund Policy | TRS Textiles',
-  '/shipping-policy': 'Refund Policy | TRS Textiles',
+  '/': 'TRS TEXTILE — Premium Unstitched Fabrics & Apparel',
+  '/products': 'All Fabrics & Collections | TRS TEXTILE',
+  '/new-arrivals': 'New Arrivals | TRS TEXTILE',
+  '/featured': 'Featured Collections | TRS TEXTILE',
+  '/sale': 'Sale & Promotions | TRS TEXTILE',
+  '/cart': 'Shopping Bag | TRS TEXTILE',
+  '/checkout': 'Secure Checkout | TRS TEXTILE',
+  '/track-order': 'Track Your Order | TRS TEXTILE',
+  '/login': 'Sign In | TRS TEXTILE',
+  '/register': 'Create Account | TRS TEXTILE',
+  '/forgot-password': 'Reset Password | TRS TEXTILE',
+  '/account': 'My Account | TRS TEXTILE',
+  '/account/orders': 'My Orders | TRS TEXTILE',
+  '/wishlist': 'Saved Wishlist | TRS TEXTILE',
+  '/about': 'About Us | TRS TEXTILE',
+  '/contact': 'Contact Us | TRS TEXTILE',
+  '/privacy-policy': 'Privacy Policy | TRS Textile',
+  '/terms-conditions': 'Terms of Service | TRS Textile',
+  '/shipping-return-policy': 'Shipping & Return Policy | TRS TEXTILE',
+  '/refund-policy': 'Refund Policy | TRS Textile',
+  '/return-policy': 'Refund Policy | TRS Textile',
+  '/shipping-policy': 'Refund Policy | TRS Textile',
 };
 
 function RouteEffects() {
@@ -57,9 +57,9 @@ function RouteEffects() {
     } else if (pathname.startsWith('/category/')) {
       const slug = pathname.replace('/category/', '').replace(/-/g, ' ');
       const titled = slug.replace(/\b\w/g, (c) => c.toUpperCase());
-      document.title = `${titled} Collection | TRS TEXTILES`;
+      document.title = `${titled} Collection | TRS TEXTILE`;
     } else if (pathname.startsWith('/admin')) {
-      document.title = 'Admin Studio | TRS TEXTILES';
+      document.title = 'Admin Studio | TRS TEXTILE';
     }
   }, [pathname, search]);
   return null;

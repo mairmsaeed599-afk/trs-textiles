@@ -17,14 +17,14 @@ export function AboutPage() {
               Crafting Pakistan’s Finest Unstitched Fabrics
             </h1>
             <p className="text-sm sm:text-base text-white/80 leading-relaxed">
-              Built as a dedicated online Pakistani fabric house, TRS TEXTILES bridges traditional
+              Built as a dedicated online Pakistani fabric house, TRS TEXTILE bridges traditional
               loom mastery with contemporary seasonal wardrobes for Men, Women, and Kids — delivered directly to your doorstep nationwide.
             </p>
           </div>
           <div className="lg:col-span-6 h-80 overflow-hidden border border-[#C9A227]/30">
             <SafeImage
               src="/assets/images/hero_winter_khaddar_1797405949116.jpg"
-              alt="TRS Textiles Weaving Atelier"
+              alt="TRS Textile Weaving Atelier"
               className="w-full h-full object-cover"
             />
           </div>
@@ -118,7 +118,7 @@ export function ContactPage() {
       <div className="mb-10 max-w-2xl">
         <p className="text-xs uppercase tracking-widest text-[#A68218] font-medium mb-1">Customer Concierge</p>
         <h1 className="font-serif text-3xl sm:text-4xl font-semibold text-[#0B1F3A] mb-2">
-          Contact TRS TEXTILES
+          Contact TRS TEXTILE
         </h1>
         <p className="text-sm text-[#0B1F3A]/70">
           Have a question about fabric cutting, sizing, bulk wholesale orders, or an existing shipment? Send us a message below.
@@ -136,7 +136,7 @@ export function ContactPage() {
           <div className="space-y-4 text-sm text-white/80">
             <a
               href={`https://wa.me/${formatWhatsAppNumber(settings.whatsapp_number)}?text=${encodeURIComponent(
-                'Assalam-o-Alaikum TRS TEXTILES, I have an inquiry.'
+                'Assalam-o-Alaikum TRS TEXTILE, I have an inquiry.'
               )}`}
               target="_blank"
               rel="noopener noreferrer"
@@ -189,7 +189,7 @@ export function ContactPage() {
 
           <div className="pt-5 border-t border-white/15 space-y-3">
             <p className="text-xs uppercase tracking-wider text-[#C9A227] font-semibold">
-              Follow TRS TEXTILES
+              Follow TRS TEXTILE
             </p>
             <div className="flex flex-col gap-2.5 text-sm">
               <a
@@ -328,7 +328,7 @@ export function PolicyPage({ type }: { type: 'privacy' | 'terms' | 'shipping' })
       sections: [
         {
           h: '1. Information We Collect',
-          p: 'When you browse TRS TEXTILES, register an account, or place an order, we collect only the information required to fulfill your order and support your account — including your name, email address, phone number, shipping address, and order history.',
+          p: 'When you browse TRS TEXTILE, register an account, or place an order, we collect only the information required to fulfill your order and support your account — including your name, email address, phone number, shipping address, and order history.',
         },
         {
           h: '2. Security of Account Credentials',
@@ -346,7 +346,7 @@ export function PolicyPage({ type }: { type: 'privacy' | 'terms' | 'shipping' })
       sections: [
         {
           h: '1. Product Representation & Colors',
-          p: 'TRS TEXTILES photographs every fabric under controlled studio lighting to represent textures and shades accurately. Subtle variations may appear across individual device displays.',
+          p: 'TRS TEXTILE photographs every fabric under controlled studio lighting to represent textures and shades accurately. Subtle variations may appear across individual device displays.',
         },
         {
           h: '2. Pricing & Availability',
@@ -372,7 +372,7 @@ export function PolicyPage({ type }: { type: 'privacy' | 'terms' | 'shipping' })
         },
         {
           h: '3. 7-Day Exchange & Return Policy',
-          p: 'Unstitched fabrics may be exchanged or returned within 7 days of delivery provided the fabric remains uncut, unwashed, and accompanied by original TRS TEXTILES packaging and invoice. To initiate an exchange, contact trstextileofficial@gmail.com with your order number.',
+          p: 'Unstitched fabrics may be exchanged or returned within 7 days of delivery provided the fabric remains uncut, unwashed, and accompanied by original TRS TEXTILE packaging and invoice. To initiate an exchange, contact trstextileofficial@gmail.com with your order number.',
         },
       ],
     },
@@ -388,7 +388,7 @@ export function PolicyPage({ type }: { type: 'privacy' | 'terms' | 'shipping' })
           <h1 className="font-serif text-3xl sm:text-4xl font-semibold text-[#0B1F3A]">
             {content.title}
           </h1>
-          <p className="text-xs text-[#0B1F3A]/55 mt-2">Effective 2026 · TRS TEXTILES Pakistan</p>
+          <p className="text-xs text-[#0B1F3A]/55 mt-2">Effective 2026 · TRS TEXTILE Pakistan</p>
         </div>
 
         <div className="space-y-6">

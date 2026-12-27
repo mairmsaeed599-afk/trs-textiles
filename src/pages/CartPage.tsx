@@ -16,7 +16,7 @@ export function CartPage() {
     <div className="max-w-7xl mx-auto px-4 sm:px-6 py-12">
       <div className="mb-8">
         <p className="text-xs uppercase tracking-widest text-[#A68218] font-medium mb-1">
-          TRS TEXTILES Bag
+          TRS TEXTILE Bag
         </p>
         <h1 className="font-serif text-3xl sm:text-4xl font-semibold text-[#0B1F3A]">
           Shopping Cart

@@ -178,7 +178,7 @@ export function AuthOtpModal({ open, onClose }: AuthOtpModalProps) {
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
       <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl border border-[#0B1F3A]/10">
         <div className="flex items-center justify-between mb-4">
-          <span className="font-serif text-lg font-semibold text-[#0B1F3A]">TRS TEXTILES</span>
+          <span className="font-serif text-lg font-semibold text-[#0B1F3A]">TRS TEXTILE</span>
           <button
             type="button"
             onClick={() => { setMode('otp'); setStep('email'); setForgotStep('request'); setDigits(['','','','','','']); setResetCode(''); setNewPassword(''); setConfirmPassword(''); setError(''); setInfo(''); onClose(); }}
