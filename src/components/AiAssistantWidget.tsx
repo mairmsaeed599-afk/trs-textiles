@@ -230,7 +230,7 @@ export function AiAssistantWidget({ whatsappNumber }: { whatsappNumber?: string 
                 </span>
               </div>
               <div className="min-w-0">
-                <h2 className="font-serif text-base font-semibold tracking-wide text-white leading-tight truncate">
+                <h2 className="font-sans text-base font-semibold tracking-wide text-white leading-tight truncate">
                   TRS AI Assistant
                 </h2>
                 <p className="text-[11px] text-[#C9A227] truncate">
@@ -325,7 +325,7 @@ export function AiAssistantWidget({ whatsappNumber }: { whatsappNumber?: string 
                               <p className="text-[10px] uppercase tracking-wider text-[#A68218] font-medium truncate">
                                 {prod.category_name} · {prod.fabric_type}
                               </p>
-                              <p className="font-serif text-xs font-semibold text-[#0B1F3A] truncate group-hover:text-[#A68218] transition-colors">
+                              <p className="font-sans text-xs font-semibold text-[#0B1F3A] truncate group-hover:text-[#A68218] transition-colors">
                                 {prod.name}
                               </p>
                               <div className="flex items-center gap-2 mt-0.5">

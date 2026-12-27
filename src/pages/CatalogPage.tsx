@@ -368,7 +368,7 @@ export function CatalogPage({ mode = 'all' }: CatalogPageProps) {
             <span>/</span>
             <span className="text-[#C9A227]">{pageTitle}</span>
           </div>
-          <h1 className="font-serif text-3xl sm:text-4xl font-semibold tracking-tight mb-2">
+          <h1 className="font-sans text-3xl sm:text-4xl font-semibold tracking-tight mb-2">
             {pageTitle}
           </h1>
           <p className="text-sm sm:text-base text-white/75 max-w-2xl">{pageSubtitle}</p>
@@ -517,7 +517,7 @@ export function CatalogPage({ mode = 'all' }: CatalogPageProps) {
             </div>
           ) : products.length === 0 ? (
             <div className="bg-white border border-[#E5E0D6] p-14 text-center">
-              <h3 className="font-serif text-2xl text-[#0B1F3A] mb-2">No matching fabrics found</h3>
+              <h3 className="font-sans text-2xl text-[#0B1F3A] mb-2">No matching fabrics found</h3>
               <p className="text-sm text-[#0B1F3A]/65 mb-6 max-w-md mx-auto">
                 Try clearing one of your active filters or explore our full collection of unstitched fabrics.
               </p>
@@ -590,7 +590,7 @@ export function CatalogPage({ mode = 'all' }: CatalogPageProps) {
           <div className="fixed inset-0 bg-[#0B1F3A]/50" onClick={() => setMobileFiltersOpen(false)} />
           <div className="relative z-10 w-80 max-w-[85vw] bg-[#F8F6F2] h-full overflow-y-auto p-6">
             <div className="flex items-center justify-between mb-6 pb-3 border-b border-[#E5E0D6]">
-              <h3 className="font-serif text-lg font-semibold text-[#0B1F3A]">Filter Fabrics</h3>
+              <h3 className="font-sans text-lg font-semibold text-[#0B1F3A]">Filter Fabrics</h3>
               <button
                 type="button"
                 onClick={() => setMobileFiltersOpen(false)}

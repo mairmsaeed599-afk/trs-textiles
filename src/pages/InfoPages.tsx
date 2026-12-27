@@ -13,7 +13,7 @@ export function AboutPage() {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
           <div className="lg:col-span-6 space-y-4">
             <p className="text-xs uppercase tracking-[0.2em] text-[#C9A227] font-medium">Our Heritage</p>
-            <h1 className="font-serif text-4xl sm:text-5xl font-semibold leading-tight">
+            <h1 className="font-sans text-4xl sm:text-5xl font-semibold leading-tight">
               Crafting Pakistan’s Finest Unstitched Fabrics
             </h1>
             <p className="text-sm sm:text-base text-white/80 leading-relaxed">
@@ -33,21 +33,21 @@ export function AboutPage() {
 
       <section className="max-w-7xl mx-auto px-4 sm:px-6 py-16 grid grid-cols-1 md:grid-cols-3 gap-8">
         <div className="bg-white border border-[#E5E0D6] p-7 space-y-3">
-          <h2 className="font-serif text-xl font-semibold text-[#0B1F3A]">01. Yarn &amp; Fiber Selection</h2>
+          <h2 className="font-sans text-xl font-semibold text-[#0B1F3A]">01. Yarn &amp; Fiber Selection</h2>
           <p className="text-sm text-[#0B1F3A]/75 leading-relaxed">
             Every collection begins with inspected raw fibers — from long-staple Egyptian cotton and 8-pound spun
             Boski silk to breathable 90/70 combed lawn and soft-brushed winter Khaddar.
           </p>
         </div>
         <div className="bg-white border border-[#E5E0D6] p-7 space-y-3">
-          <h2 className="font-serif text-xl font-semibold text-[#0B1F3A]">02. Colorfast Dyeing &amp; Embroidery</h2>
+          <h2 className="font-sans text-xl font-semibold text-[#0B1F3A]">02. Colorfast Dyeing &amp; Embroidery</h2>
           <p className="text-sm text-[#0B1F3A]/75 leading-relaxed">
             Our dye houses formulate rich, fade-resistant seasonal palettes paired with precision Schiffli,
             zari, and resham embroidery designed to retain luster across years of wear.
           </p>
         </div>
         <div className="bg-white border border-[#E5E0D6] p-7 space-y-3">
-          <h2 className="font-serif text-xl font-semibold text-[#0B1F3A]">03. Direct-To-Doorstep Delivery</h2>
+          <h2 className="font-sans text-xl font-semibold text-[#0B1F3A]">03. Direct-To-Doorstep Delivery</h2>
           <p className="text-sm text-[#0B1F3A]/75 leading-relaxed">
             Whether ordering a single festive velvet 3-piece or family unstitched bundles, every parcel is
             quality-checked, sealed in signature packaging, and dispatched nationwide with COD convenience.
@@ -58,7 +58,7 @@ export function AboutPage() {
       <section className="max-w-7xl mx-auto px-4 sm:px-6 pb-10">
         <div className="bg-white border border-[#E5E0D6] p-8 sm:p-12 flex flex-col md:flex-row items-center justify-between gap-6">
           <div>
-            <h2 className="font-serif text-2xl font-semibold text-[#0B1F3A] mb-1">
+            <h2 className="font-sans text-2xl font-semibold text-[#0B1F3A] mb-1">
               Explore Our Seasonal Collections
             </h2>
             <p className="text-sm text-[#0B1F3A]/70">
@@ -117,7 +117,7 @@ export function ContactPage() {
     <div className="max-w-7xl mx-auto px-4 sm:px-6 py-12">
       <div className="mb-10 max-w-2xl">
         <p className="text-xs uppercase tracking-widest text-[#A68218] font-medium mb-1">Customer Concierge</p>
-        <h1 className="font-serif text-3xl sm:text-4xl font-semibold text-[#0B1F3A] mb-2">
+        <h1 className="font-sans text-3xl sm:text-4xl font-semibold text-[#0B1F3A] mb-2">
           Contact TRS TEXTILE
         </h1>
         <p className="text-sm text-[#0B1F3A]/70">
@@ -128,7 +128,7 @@ export function ContactPage() {
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
         <div className="lg:col-span-5 bg-[#0B1F3A] text-white p-8 space-y-6">
           <div>
-            <h2 className="font-serif text-2xl font-semibold">Online Customer Support</h2>
+            <h2 className="font-sans text-2xl font-semibold">Online Customer Support</h2>
             <p className="text-xs text-white/65 mt-1">
               100% online store delivering unstitched fabrics across Pakistan.
             </p>
@@ -235,7 +235,7 @@ export function ContactPage() {
           {submitted ? (
             <div className="py-10 text-center space-y-3">
               <CheckCircle2 className="w-10 h-10 text-[#166534] mx-auto" />
-              <h3 className="font-serif text-2xl text-[#0B1F3A]">Inquiry Received</h3>
+              <h3 className="font-sans text-2xl text-[#0B1F3A]">Inquiry Received</h3>
               <p className="text-sm text-[#0B1F3A]/70 max-w-md mx-auto">
                 Thank you for reaching out to TRS TEXTILES. Your message has been logged in our customer support system and our team will reply shortly.
               </p>
@@ -249,7 +249,7 @@ export function ContactPage() {
             </div>
           ) : (
             <form onSubmit={handleSubmit} className="space-y-4">
-              <h2 className="font-serif text-2xl font-semibold text-[#0B1F3A] mb-2">Send an Inquiry</h2>
+              <h2 className="font-sans text-2xl font-semibold text-[#0B1F3A] mb-2">Send an Inquiry</h2>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <label className="block text-xs font-medium text-[#0B1F3A]/75 mb-1.5">Your Name *</label>
@@ -385,7 +385,7 @@ export function PolicyPage({ type }: { type: 'privacy' | 'terms' | 'shipping' })
           <p className="text-xs uppercase tracking-widest text-[#A68218] font-medium mb-1">
             {content.kicker}
           </p>
-          <h1 className="font-serif text-3xl sm:text-4xl font-semibold text-[#0B1F3A]">
+          <h1 className="font-sans text-3xl sm:text-4xl font-semibold text-[#0B1F3A]">
             {content.title}
           </h1>
           <p className="text-xs text-[#0B1F3A]/55 mt-2">Effective 2026 · TRS TEXTILE Pakistan</p>
@@ -394,7 +394,7 @@ export function PolicyPage({ type }: { type: 'privacy' | 'terms' | 'shipping' })
         <div className="space-y-6">
           {content.sections.map((sec) => (
             <div key={sec.h} className="space-y-2">
-              <h2 className="font-serif text-xl font-semibold text-[#0B1F3A]">{sec.h}</h2>
+              <h2 className="font-sans text-xl font-semibold text-[#0B1F3A]">{sec.h}</h2>
               <p className="text-sm sm:text-[15px] text-[#0B1F3A]/80 leading-relaxed">{sec.p}</p>
             </div>
           ))}

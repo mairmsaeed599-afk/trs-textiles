@@ -203,7 +203,7 @@ export function AdminDashboard() {
           <div className='px-4 py-5 border-b border-[#E5E0D6] flex items-center justify-between gap-2 shrink-0'>
             <div className={`min-w-0 ${desktopNavOpen ? '' : 'md:hidden'}`}>
               <p className='text-[11px] uppercase tracking-[0.2em] text-[#C9A227] font-semibold truncate'>TRS TEXTILE</p>
-              <h1 className='font-serif text-xl text-[#0B1F3A] mt-0.5 truncate'>Admin Studio</h1>
+              <h1 className='font-sans text-xl text-[#0B1F3A] mt-0.5 truncate'>Admin Studio</h1>
             </div>
             <button
               type='button'
@@ -254,7 +254,7 @@ export function AdminDashboard() {
         <div className='flex items-center justify-between pb-4 border-b border-[#E5E0D6] mb-6'>
           <div>
             <div className="flex items-center justify-between gap-4">
-              <h2 className='font-serif text-3xl text-[#0B1F3A]'>{NAV_ITEMS.find((n) => n.id === activeTab)?.label ?? 'Dashboard'}</h2>
+              <h2 className='font-sans text-3xl text-[#0B1F3A]'>{NAV_ITEMS.find((n) => n.id === activeTab)?.label ?? 'Dashboard'}</h2>
               <div className="relative">
                 <button
                   type="button"
@@ -329,10 +329,10 @@ export function AdminDashboard() {
 
         {activeTab === 'overview' && (
           <div className='grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4'>
-            <div className='bg-white border border-[#E5E0D6] p-5'><p className='text-xs uppercase tracking-wider text-[#0B1F3A]/60'>Revenue</p><p className='font-serif text-2xl text-[#0B1F3A] mt-2'>{formatPKR ? formatPKR(revenueVal) : 'PKR ' + revenueVal.toLocaleString()}</p></div>
-            <div className='bg-white border border-[#E5E0D6] p-5'><p className='text-xs uppercase tracking-wider text-[#0B1F3A]/60'>Orders</p><p className='font-serif text-2xl text-[#0B1F3A] mt-2'>{ordersVal}</p></div>
-            <div className='bg-white border border-[#E5E0D6] p-5'><p className='text-xs uppercase tracking-wider text-[#0B1F3A]/60'>Products</p><p className='font-serif text-2xl text-[#0B1F3A] mt-2'>{productsVal}</p></div>
-            <div className='bg-white border border-[#E5E0D6] p-5'><p className='text-xs uppercase tracking-wider text-[#0B1F3A]/60'>Customers</p><p className='font-serif text-2xl text-[#0B1F3A] mt-2'>{customersVal}</p></div>
+            <div className='bg-white border border-[#E5E0D6] p-5'><p className='text-xs uppercase tracking-wider text-[#0B1F3A]/60'>Revenue</p><p className='font-sans text-2xl text-[#0B1F3A] mt-2'>{formatPKR ? formatPKR(revenueVal) : 'PKR ' + revenueVal.toLocaleString()}</p></div>
+            <div className='bg-white border border-[#E5E0D6] p-5'><p className='text-xs uppercase tracking-wider text-[#0B1F3A]/60'>Orders</p><p className='font-sans text-2xl text-[#0B1F3A] mt-2'>{ordersVal}</p></div>
+            <div className='bg-white border border-[#E5E0D6] p-5'><p className='text-xs uppercase tracking-wider text-[#0B1F3A]/60'>Products</p><p className='font-sans text-2xl text-[#0B1F3A] mt-2'>{productsVal}</p></div>
+            <div className='bg-white border border-[#E5E0D6] p-5'><p className='text-xs uppercase tracking-wider text-[#0B1F3A]/60'>Customers</p><p className='font-sans text-2xl text-[#0B1F3A] mt-2'>{customersVal}</p></div>
           </div>
         )}
 

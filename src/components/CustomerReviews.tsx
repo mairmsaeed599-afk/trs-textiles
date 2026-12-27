@@ -1,4 +1,4 @@
-﻿import React, { useEffect, useState } from "react";
+import React, { useEffect, useState } from "react";
 
 interface ReviewItem {
   _id: string;
@@ -88,7 +88,7 @@ export function CustomerReviews({ userEmail }: { userEmail?: string | null }) {
           <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#B9A05B]">
             Loved by our customers
           </p>
-          <h2 className="mt-2 font-serif text-3xl font-semibold text-[#0A1F3A]">
+          <h2 className="mt-2 font-sans text-3xl font-semibold text-[#0A1F3A]">
             What Our Customers Say
           </h2>
 
@@ -133,7 +133,7 @@ export function CustomerReviews({ userEmail }: { userEmail?: string | null }) {
                 </div>
                 <p className="mt-3 text-sm text-zinc-700">&ldquo;{r.comment}&rdquo;</p>
                 <div className="mt-5 border-t border-zinc-100 pt-3 text-xs font-semibold text-[#0A1F3A]">
-                  {r.name} · <span className="font-normal text-zinc-500">Verified Customer</span>
+                  {r.name} � <span className="font-normal text-zinc-500">Verified Customer</span>
                 </div>
               </article>
             ))

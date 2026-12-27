@@ -6,7 +6,7 @@ export function NotFoundPage() {
       <p className="font-mono text-xs uppercase tracking-[0.25em] text-[#A68218] font-semibold">
         404 · Page Not Found
       </p>
-      <h1 className="font-serif text-4xl sm:text-5xl font-semibold text-[#0B1F3A]">
+      <h1 className="font-sans text-4xl sm:text-5xl font-semibold text-[#0B1F3A]">
         This Collection Could Not Be Found
       </h1>
       <p className="text-sm sm:text-base text-[#0B1F3A]/70 max-w-md mx-auto">

@@ -196,7 +196,7 @@ export function CheckoutPage() {
               <p className="text-xs uppercase tracking-widest text-[#A68218] font-semibold">
                 Order Confirmed — Preparing Shipment
               </p>
-              <h1 className="font-serif text-3xl font-semibold text-[#0B1F3A] mt-1">
+              <h1 className="font-sans text-3xl font-semibold text-[#0B1F3A] mt-1">
                 Thank You, {order.customer_name}
               </h1>
               <p className="text-sm text-[#0B1F3A]/70 mt-1.5">
@@ -312,7 +312,7 @@ export function CheckoutPage() {
   if (cart.length === 0) {
     return (
       <div className="max-w-2xl mx-auto px-4 py-20 text-center">
-        <h1 className="font-serif text-3xl text-[#0B1F3A] mb-3">Your Bag Is Empty</h1>
+        <h1 className="font-sans text-3xl text-[#0B1F3A] mb-3">Your Bag Is Empty</h1>
         <p className="text-sm text-[#0B1F3A]/65 mb-6">Add fabrics to your shopping bag before checking out.</p>
         <Link to="/products" className="px-7 py-3 bg-[#0B1F3A] text-white text-sm font-medium">
           Explore Collections
@@ -327,7 +327,7 @@ export function CheckoutPage() {
         <p className="text-xs uppercase tracking-widest text-[#A68218] font-medium mb-1">
           Secure Checkout
         </p>
-        <h1 className="font-serif text-3xl sm:text-4xl font-semibold text-[#0B1F3A]">
+        <h1 className="font-sans text-3xl sm:text-4xl font-semibold text-[#0B1F3A]">
           Delivery &amp; Payment
         </h1>
       </div>
@@ -341,7 +341,7 @@ export function CheckoutPage() {
 
           {/* Delivery Information */}
           <div className="bg-white border border-[#E5E0D6] p-6 sm:p-8 space-y-5">
-            <h2 className="font-serif text-xl font-semibold text-[#0B1F3A] border-b border-[#F1ECE3] pb-3">
+            <h2 className="font-sans text-xl font-semibold text-[#0B1F3A] border-b border-[#F1ECE3] pb-3">
               1. Delivery Information
             </h2>
 
@@ -424,7 +424,7 @@ export function CheckoutPage() {
 
             {/* Payment Method */}
             <div className="bg-white border border-[#E5E0D6] p-6 space-y-4">
-              <h2 className="font-serif text-xl text-[#0B1F3A] border-b border-[#EFECE6] pb-3">
+              <h2 className="font-sans text-xl text-[#0B1F3A] border-b border-[#EFECE6] pb-3">
                 2. Payment Method
               </h2>
               <div className="space-y-2.5">

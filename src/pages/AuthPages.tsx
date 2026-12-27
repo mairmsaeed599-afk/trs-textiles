@@ -41,7 +41,7 @@ export function LoginPage() {
           {!isAdminLogin && (
             <p className="text-xs uppercase tracking-widest text-[#A68218] font-medium">TRS TEXTILE</p>
           )}
-          <h1 className="font-serif text-3xl font-semibold text-[#0B1F3A]">Sign In</h1>
+          <h1 className="font-sans text-3xl font-semibold text-[#0B1F3A]">Sign In</h1>
           <p className="text-xs text-[#0B1F3A]/65">
             Access your orders, saved wishlist, and faster checkout.
           </p>
@@ -166,7 +166,7 @@ export function RegisterPage() {
       <div className="bg-white border border-[#E5E0D6] p-8 space-y-6">
         <div className="text-center space-y-1.5">
           <p className="text-xs uppercase tracking-widest text-[#A68218] font-medium">TRS TEXTILE</p>
-          <h1 className="font-serif text-3xl font-semibold text-[#0B1F3A]">Create Account</h1>
+          <h1 className="font-sans text-3xl font-semibold text-[#0B1F3A]">Create Account</h1>
           <p className="text-xs text-[#0B1F3A]/65">
             Join for order tracking, saved wishlists, and seasonal previews.
           </p>
@@ -301,7 +301,7 @@ export function ForgotPasswordPage() {
       <div className="bg-white border border-[#E5E0D6] p-8 space-y-6">
         <div className="text-center space-y-1.5">
           <p className="text-xs uppercase tracking-widest text-[#A68218] font-medium">Account Recovery</p>
-          <h1 className="font-serif text-3xl font-semibold text-[#0B1F3A]">Reset Password</h1>
+          <h1 className="font-sans text-3xl font-semibold text-[#0B1F3A]">Reset Password</h1>
         </div>
 
         {error && <div className="p-3 bg-red-50 border border-red-200 text-xs text-red-800">{error}</div>}

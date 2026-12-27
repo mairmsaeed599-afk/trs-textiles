@@ -143,7 +143,7 @@ export function ProductDetailPage() {
   if (error || !product) {
     return (
       <div className="max-w-3xl mx-auto px-4 py-24 text-center">
-        <h1 className="font-serif text-3xl text-[#0B1F3A] mb-3">Product Not Found</h1>
+        <h1 className="font-sans text-3xl text-[#0B1F3A] mb-3">Product Not Found</h1>
         <p className="text-sm text-[#0B1F3A]/65 mb-6">{error || 'This fabric article may have been moved.'}</p>
         <Link to="/products" className="px-6 py-3 bg-[#0B1F3A] text-white text-sm font-medium">
           Browse All Products
@@ -244,7 +244,7 @@ export function ProductDetailPage() {
               <span className="font-mono">SKU: {product.sku}</span>
             </div>
 
-            <h1 className="font-serif text-2xl sm:text-3xl font-semibold text-[#0B1F3A] leading-tight">
+            <h1 className="font-sans text-2xl sm:text-3xl font-semibold text-[#0B1F3A] leading-tight">
               {product.name}
             </h1>
 
@@ -420,7 +420,7 @@ export function ProductDetailPage() {
           {/* Fabric & Cutting Specification Table */}
           {product.fabric_details && (
             <div className="pt-5 border-t border-[#F1ECE3] space-y-2.5">
-              <h2 className="font-serif text-base font-semibold text-[#0B1F3A]">
+              <h2 className="font-sans text-base font-semibold text-[#0B1F3A]">
                 Fabric Specifications &amp; Cutting Details
               </h2>
               <div className="bg-[#F8F6F2] p-4 space-y-2 text-xs sm:text-sm text-[#0B1F3A]/80">
@@ -454,7 +454,7 @@ export function ProductDetailPage() {
       {/* Reviews Section */}
       <section className="mt-16 pt-12 border-t border-[#E5E0D6] grid grid-cols-1 lg:grid-cols-12 gap-10">
         <div className="lg:col-span-7 space-y-6">
-          <h2 className="font-serif text-2xl font-semibold text-[#0B1F3A]">
+          <h2 className="font-sans text-2xl font-semibold text-[#0B1F3A]">
             Customer Reviews ({reviews.length})
           </h2>
           {reviews.length === 0 ? (
@@ -477,7 +477,7 @@ export function ProductDetailPage() {
                       ))}
                     </div>
                   </div>
-                  {rev.title && <p className="font-serif font-semibold text-[#0B1F3A]">{rev.title}</p>}
+                  {rev.title && <p className="font-sans font-semibold text-[#0B1F3A]">{rev.title}</p>}
                   <p className="text-sm text-[#0B1F3A]/75 leading-relaxed">{rev.comment}</p>
                 </div>
               ))}
@@ -487,7 +487,7 @@ export function ProductDetailPage() {
 
         <div className="lg:col-span-5">
           <form onSubmit={handleSubmitReview} className="bg-white border border-[#E5E0D6] p-6 space-y-4">
-            <h3 className="font-serif text-xl font-semibold text-[#0B1F3A]">Write a Review</h3>
+            <h3 className="font-sans text-xl font-semibold text-[#0B1F3A]">Write a Review</h3>
             {reviewSubmittedNotice && (
               <div className="p-3 bg-[#F8F6F2] border border-[#C9A227] text-xs text-[#0B1F3A]">
                 {reviewSubmittedNotice}
@@ -555,7 +555,7 @@ export function ProductDetailPage() {
       {/* Related Products */}
       {related.length > 0 && (
         <section className="mt-16 pt-12 border-t border-[#E5E0D6]">
-          <h2 className="font-serif text-2xl font-semibold text-[#0B1F3A] mb-7">
+          <h2 className="font-sans text-2xl font-semibold text-[#0B1F3A] mb-7">
             You May Also Appreciate
           </h2>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
@@ -650,7 +650,7 @@ export function ProductDetailPage() {
                 <p className="text-xs uppercase tracking-widest text-[#A68218] font-medium">
                   TRS Textile Standards
                 </p>
-                <h2 className="font-serif text-2xl font-semibold text-[#0B1F3A]">
+                <h2 className="font-sans text-2xl font-semibold text-[#0B1F3A]">
                   Size Chart &amp; Unstitched Cutting Guide
                 </h2>
               </div>
@@ -665,7 +665,7 @@ export function ProductDetailPage() {
             </div>
 
             <div className="space-y-2 text-xs sm:text-sm">
-              <h3 className="font-serif text-base font-semibold text-[#0B1F3A]">Unstitched Fabric Cuttings</h3>
+              <h3 className="font-sans text-base font-semibold text-[#0B1F3A]">Unstitched Fabric Cuttings</h3>
               <div className="bg-[#F8F6F2] p-4 space-y-1.5 text-[#0B1F3A]/80">
                 <p><strong>Men’s Unstitched Suit:</strong> 4.5 Meters (56&quot; full width) — suitable for Shalwar Kameez up to XXL.</p>
                 <p><strong>Women’s Unstitched 3-Piece:</strong> 3.0m Shirt + 2.5m Dupatta/Shawl + 2.5m Trouser.</p>
@@ -675,7 +675,7 @@ export function ProductDetailPage() {
             </div>
 
             <div className="space-y-2 text-xs">
-              <h3 className="font-serif text-base font-semibold text-[#0B1F3A]">
+              <h3 className="font-sans text-base font-semibold text-[#0B1F3A]">
                 Women’s Ready-to-Wear (Inches)
               </h3>
               <table className="w-full text-left border border-[#E5E0D6]">
@@ -698,7 +698,7 @@ export function ProductDetailPage() {
             </div>
 
             <div className="space-y-2 text-xs">
-              <h3 className="font-serif text-base font-semibold text-[#0B1F3A]">
+              <h3 className="font-sans text-base font-semibold text-[#0B1F3A]">
                 Kids Stitched Sizing (Age Guide)
               </h3>
               <table className="w-full text-left border border-[#E5E0D6]">

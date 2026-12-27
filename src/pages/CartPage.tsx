@@ -18,7 +18,7 @@ export function CartPage() {
         <p className="text-xs uppercase tracking-widest text-[#A68218] font-medium mb-1">
           TRS TEXTILE Bag
         </p>
-        <h1 className="font-serif text-3xl sm:text-4xl font-semibold text-[#0B1F3A]">
+        <h1 className="font-sans text-3xl sm:text-4xl font-semibold text-[#0B1F3A]">
           Shopping Cart
         </h1>
       </div>
@@ -26,7 +26,7 @@ export function CartPage() {
       {cart.length === 0 ? (
         <div className="bg-white border border-[#E5E0D6] p-14 text-center">
           <ShoppingBag className="w-12 h-12 text-[#0B1F3A]/25 mx-auto mb-4" strokeWidth={1.5} />
-          <h2 className="font-serif text-2xl text-[#0B1F3A] mb-2">Your cart is currently empty</h2>
+          <h2 className="font-sans text-2xl text-[#0B1F3A] mb-2">Your cart is currently empty</h2>
           <p className="text-sm text-[#0B1F3A]/65 mb-7 max-w-md mx-auto">
             Discover our Men’s Boski &amp; Egyptian Cotton, Women’s Embroidered Lawn &amp; Velvet, and Kids’ collections.
           </p>
@@ -52,7 +52,7 @@ export function CartPage() {
                     <p className="text-xs text-[#0B1F3A]/55">{item.fabric_type} · SKU {item.sku}</p>
                     <Link
                       to={`/product/${item.slug}`}
-                      className="font-serif text-lg font-semibold text-[#0B1F3A] hover:text-[#A68218]"
+                      className="font-sans text-lg font-semibold text-[#0B1F3A] hover:text-[#A68218]"
                     >
                       {item.name}
                     </Link>
@@ -104,7 +104,7 @@ export function CartPage() {
           </div>
 
           <aside className="lg:col-span-4 bg-white border border-[#E5E0D6] p-6 space-y-5 sticky top-24">
-            <h2 className="font-serif text-xl font-semibold text-[#0B1F3A] border-b border-[#F1ECE3] pb-3">
+            <h2 className="font-sans text-xl font-semibold text-[#0B1F3A] border-b border-[#F1ECE3] pb-3">
               Order Summary
             </h2>
             <div className="space-y-2.5 text-sm">

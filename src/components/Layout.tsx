@@ -299,7 +299,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
                     <p className="text-xs font-medium text-[#A68218] tracking-wider uppercase mb-2">
                       TRS Textile Department
                     </p>
-                    <h3 className="font-serif text-2xl font-semibold text-[#0B1F3A] mb-2">
+                    <h3 className="font-sans text-2xl font-semibold text-[#0B1F3A] mb-2">
                       {cat.name}
                     </h3>
                     <p className="text-sm text-[#0B1F3A]/65 leading-relaxed mb-5">
@@ -398,7 +398,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
                       <Link
                         to={`/category/${cat.slug}`}
                         onClick={() => setMobileMenuOpen(false)}
-                        className="font-serif text-base font-semibold text-[#0B1F3A] py-1"
+                        className="font-sans text-base font-semibold text-[#0B1F3A] py-1"
                       >
                         {cat.name}
                       </Link>
@@ -455,7 +455,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 lg:py-9">
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-10 lg:gap-8 items-start">
             <div className="lg:col-span-4 max-w-sm">
-              <h3 className="font-serif text-2xl sm:text-[26px] font-normal text-[#0B1F3A] mb-2">
+              <h3 className="font-sans text-2xl sm:text-[26px] font-normal text-[#0B1F3A] mb-2">
                 Let&rsquo;s get in touch
               </h3>
               <p className="text-sm text-[#4B5563] mb-5">
@@ -491,7 +491,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
             </div>
 
             <div className="lg:col-span-2 space-y-3">
-              <h3 className="font-serif text-lg font-semibold text-[#0B1F3A]">Information</h3>
+              <h3 className="font-sans text-lg font-semibold text-[#0B1F3A]">Information</h3>
               <ul className="space-y-2.5 text-sm text-[#374151]">
                 <li><Link to="/about" className="hover:text-[#0B1F3A] hover:underline underline-offset-4">About Us</Link></li>
                 <li><Link to="/products" className="hover:text-[#0B1F3A] hover:underline underline-offset-4">Search &amp; All Products</Link></li>
@@ -502,7 +502,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
             </div>
 
             <div className="lg:col-span-2 space-y-3">
-              <h3 className="font-serif text-lg font-semibold text-[#0B1F3A]">Customer care</h3>
+              <h3 className="font-sans text-lg font-semibold text-[#0B1F3A]">Customer care</h3>
               <ul className="space-y-2.5 text-sm text-[#374151]">
                 <li><Link to="/track-order" className="hover:text-[#0B1F3A] hover:underline underline-offset-4">Check Your Order Status</Link></li>
                 <li><Link to="/contact" className="hover:text-[#0B1F3A] hover:underline underline-offset-4">Contact Us</Link></li>
@@ -510,7 +510,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
             </div>
 
             <div className="lg:col-span-4 space-y-4">
-              <h3 className="font-serif text-lg font-semibold text-[#0B1F3A]">Contact us</h3>
+              <h3 className="font-sans text-lg font-semibold text-[#0B1F3A]">Contact us</h3>
               {(() => {
                 const igHref = (settings?.instagram_url || 'https://www.instagram.com/trs_textile/').trim();
                 const ttHref = (settings?.tiktok_url || 'https://www.tiktok.com/@trs.textile').trim();

@@ -36,7 +36,7 @@ export function CartDrawer() {
         <div className="flex items-center justify-between px-6 py-4 bg-white border-b border-[#E5E0D6]">
           <div className="flex items-center gap-2.5">
             <ShoppingBag className="w-5 h-5 text-[#0B1F3A]" strokeWidth={1.75} />
-            <h2 className="font-serif text-lg font-semibold text-[#0B1F3A]">
+            <h2 className="font-sans text-lg font-semibold text-[#0B1F3A]">
               Shopping Bag ({cartCount})
             </h2>
           </div>
@@ -67,7 +67,7 @@ export function CartDrawer() {
           {cart.length === 0 ? (
             <div className="h-full flex flex-col items-center justify-center text-center py-12">
               <ShoppingBag className="w-10 h-10 text-[#0B1F3A]/25 mb-3" strokeWidth={1.5} />
-              <p className="font-serif text-lg text-[#0B1F3A] mb-1">Your shopping bag is empty</p>
+              <p className="font-sans text-lg text-[#0B1F3A] mb-1">Your shopping bag is empty</p>
               <p className="text-sm text-[#0B1F3A]/60 mb-6 max-w-xs">
                 Explore our signature unstitched fabrics and seasonal collections for Men, Women, and Kids.
               </p>
@@ -103,7 +103,7 @@ export function CartDrawer() {
                       <Link
                         to={`/product/${item.slug}`}
                         onClick={() => setCartDrawerOpen(false)}
-                        className="font-serif text-sm font-semibold text-[#0B1F3A] hover:text-[#A68218] line-clamp-2"
+                        className="font-sans text-sm font-semibold text-[#0B1F3A] hover:text-[#A68218] line-clamp-2"
                       >
                         {item.name}
                       </Link>

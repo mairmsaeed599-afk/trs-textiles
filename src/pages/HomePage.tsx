@@ -68,7 +68,7 @@ export function HomePage() {
   if (storefrontLoading && !storefront) {
     return (
       <div className="max-w-7xl mx-auto px-4 sm:px-6 py-24 text-center">
-        <p className="font-serif text-xl text-[#0B1F3A]/70">Loading TRS TEXTILE collections...</p>
+        <p className="font-sans text-xl text-[#0B1F3A]/70">Loading TRS TEXTILE collections...</p>
       </div>
     );
   }
@@ -92,7 +92,7 @@ export function HomePage() {
                   {activeBanner.badge_text}
                 </p>
               )}
-              <h1 className="font-serif text-4xl sm:text-5xl lg:text-[54px] font-semibold leading-[1.1] tracking-tight">
+              <h1 className="font-sans text-4xl sm:text-5xl lg:text-[54px] font-semibold leading-[1.1] tracking-tight">
                 {activeBanner.title}
               </h1>
               <p className="text-sm sm:text-base text-white/85 leading-relaxed max-w-lg">
@@ -164,7 +164,7 @@ export function HomePage() {
       <section className="max-w-7xl mx-auto px-4 sm:px-6 pt-16 pb-10">
         <div className="flex items-center justify-center gap-5 mb-10">
           <span className="h-px w-12 sm:w-24 bg-[#C9A227]" />
-          <h2 className="font-serif text-2xl sm:text-3xl font-semibold text-[#0B1F3A] tracking-wide text-center">
+          <h2 className="font-sans text-2xl sm:text-3xl font-semibold text-[#0B1F3A] tracking-wide text-center">
             Shop By Category
           </h2>
           <span className="h-px w-12 sm:w-24 bg-[#C9A227]" />
@@ -180,7 +180,7 @@ export function HomePage() {
                 <p className="text-xs font-medium uppercase tracking-widest text-[#A68218] mb-1">
                   Signature Looms
                 </p>
-                <h3 className="font-serif text-2xl font-semibold text-[#0B1F3A]">
+                <h3 className="font-sans text-2xl font-semibold text-[#0B1F3A]">
                   Browse By Fabric Collection
                 </h3>
               </div>
@@ -228,7 +228,7 @@ export function HomePage() {
             <p className="text-xs font-medium uppercase tracking-widest text-[#A68218] mb-1">
               Curated For You
             </p>
-            <h2 className="font-serif text-3xl font-semibold text-[#0B1F3A]">
+            <h2 className="font-sans text-3xl font-semibold text-[#0B1F3A]">
               {showcaseTab === 'featured'
                 ? 'Featured Collections'
                 : showcaseTab === 'new'

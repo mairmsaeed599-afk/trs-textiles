@@ -64,7 +64,7 @@ export function TrackOrderPage() {
 
   return (
     <div className="max-w-4xl mx-auto px-4 sm:px-6 py-14 sm:py-20">
-      <h1 className="text-center font-serif text-2xl sm:text-3xl font-semibold uppercase tracking-[0.2em] text-[#0B1F3A] mb-10 sm:mb-12">
+      <h1 className="text-center font-sans text-2xl sm:text-3xl font-semibold uppercase tracking-[0.2em] text-[#0B1F3A] mb-10 sm:mb-12">
         Check Your Order Status
       </h1>
 
@@ -110,7 +110,7 @@ export function TrackOrderPage() {
             </div>
             <div className="text-right">
               <p className="text-xs text-[#0B1F3A]/55">Current Status</p>
-              <p className="font-serif text-lg font-semibold text-[#A68218] capitalize">
+              <p className="font-sans text-lg font-semibold text-[#A68218] capitalize">
                 {result.order_status}
               </p>
               <p className="text-xs text-[#0B1F3A]/60 capitalize">

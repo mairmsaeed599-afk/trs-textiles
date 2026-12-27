@@ -16,7 +16,7 @@ export function InvoiceModal({ order, storeSettings = {}, onClose }: InvoiceModa
       <div className="bg-white border border-[#E5E0D6] w-full max-w-3xl max-h-[92vh] overflow-y-auto shadow-2xl print:max-h-none print:shadow-none print:border-0">
         {/* Action Header (Hidden in Print) */}
         <div className="flex items-center justify-between px-6 py-4 border-b border-[#E5E0D6] bg-[#F8F6F2] print:hidden">
-          <h2 className="font-serif text-lg font-semibold text-[#0B1F3A]">
+          <h2 className="font-sans text-lg font-semibold text-[#0B1F3A]">
             Order Invoice &amp; Packing Slip
           </h2>
           <div className="flex items-center gap-2">
@@ -45,7 +45,7 @@ export function InvoiceModal({ order, storeSettings = {}, onClose }: InvoiceModa
             <div className="flex items-center gap-3">
               <img src={LOGO_URL} alt="TRS TEXTILE" className="w-12 h-12 object-contain" />
               <div>
-                <h1 className="font-serif text-2xl font-bold tracking-wide">
+                <h1 className="font-sans text-2xl font-bold tracking-wide">
                   {storeSettings.store_name || 'TRS TEXTILE'}
                 </h1>
                 <p className="text-xs text-[#A68218] uppercase tracking-wider">

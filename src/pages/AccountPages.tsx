@@ -39,7 +39,7 @@ export function AccountPage() {
   if (!user) {
     return (
       <div className="max-w-lg mx-auto px-4 py-20 text-center">
-        <h1 className="font-serif text-3xl text-[#0B1F3A] mb-3">Sign In Required</h1>
+        <h1 className="font-sans text-3xl text-[#0B1F3A] mb-3">Sign In Required</h1>
         <p className="text-sm text-[#0B1F3A]/65 mb-6">
           Please sign in to manage your TRS Textile profile, addresses, and order history.
         </p>
@@ -93,7 +93,7 @@ export function AccountPage() {
       <div className="flex flex-wrap items-center justify-between gap-4 mb-8">
         <div>
           <p className="text-xs uppercase tracking-widest text-[#A68218] font-medium mb-1">Member Portal</p>
-          <h1 className="font-serif text-3xl font-semibold text-[#0B1F3A]">My Account</h1>
+          <h1 className="font-sans text-3xl font-semibold text-[#0B1F3A]">My Account</h1>
         </div>
         <button
           type="button"
@@ -136,7 +136,7 @@ export function AccountPage() {
         <div className="lg:col-span-9 space-y-6">
 
           <form onSubmit={handleChangePassword} className="bg-white border border-[#E5E0D6] p-6 sm:p-8 space-y-5">
-            <h2 className="font-serif text-xl font-semibold text-[#0B1F3A] border-b border-[#F1ECE3] pb-3">
+            <h2 className="font-sans text-xl font-semibold text-[#0B1F3A] border-b border-[#F1ECE3] pb-3">
               Update Password
             </h2>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -191,7 +191,7 @@ export function MyOrdersPage() {
   if (!user) {
     return (
       <div className="max-w-lg mx-auto px-4 py-20 text-center">
-        <h1 className="font-serif text-3xl text-[#0B1F3A] mb-3">Sign In To View Orders</h1>
+        <h1 className="font-sans text-3xl text-[#0B1F3A] mb-3">Sign In To View Orders</h1>
         <Link to="/login" className="px-7 py-3 bg-[#0B1F3A] text-white text-sm font-medium">
           Sign In
         </Link>
@@ -204,7 +204,7 @@ export function MyOrdersPage() {
       <div className="flex items-center justify-between mb-8">
         <div>
           <p className="text-xs uppercase tracking-widest text-[#A68218] font-medium mb-1">Order History</p>
-          <h1 className="font-serif text-3xl font-semibold text-[#0B1F3A]">My Orders</h1>
+          <h1 className="font-sans text-3xl font-semibold text-[#0B1F3A]">My Orders</h1>
         </div>
         <Link to="/account" className="text-sm text-[#0B1F3A]/70 hover:text-[#0B1F3A]">
           ← Back to Account
@@ -215,7 +215,7 @@ export function MyOrdersPage() {
         <p className="text-sm text-[#0B1F3A]/60">Loading your orders...</p>
       ) : orders.length === 0 ? (
         <div className="bg-white border border-[#E5E0D6] p-12 text-center">
-          <p className="font-serif text-xl text-[#0B1F3A] mb-2">No orders placed yet</p>
+          <p className="font-sans text-xl text-[#0B1F3A] mb-2">No orders placed yet</p>
           <p className="text-sm text-[#0B1F3A]/65 mb-6">Explore our fabric collections to place your first order.</p>
           <Link to="/products" className="px-6 py-2.5 bg-[#0B1F3A] text-white text-sm font-medium">
             Shop Fabrics
@@ -483,7 +483,7 @@ export function WishlistPage() {
     <div className="max-w-7xl mx-auto px-4 sm:px-6 py-12">
       <div className="mb-8">
         <p className="text-xs uppercase tracking-widest text-[#A68218] font-medium mb-1">Saved Fabrics</p>
-        <h1 className="font-serif text-3xl sm:text-4xl font-semibold text-[#0B1F3A]">
+        <h1 className="font-sans text-3xl sm:text-4xl font-semibold text-[#0B1F3A]">
           My Wishlist ({wishlistProducts.length})
         </h1>
       </div>
@@ -491,7 +491,7 @@ export function WishlistPage() {
       {wishlistProducts.length === 0 ? (
         <div className="bg-white border border-[#E5E0D6] p-14 text-center">
           <Heart className="w-10 h-10 text-[#0B1F3A]/25 mx-auto mb-3" strokeWidth={1.5} />
-          <h2 className="font-serif text-2xl text-[#0B1F3A] mb-2">Your wishlist is empty</h2>
+          <h2 className="font-sans text-2xl text-[#0B1F3A] mb-2">Your wishlist is empty</h2>
           <p className="text-sm text-[#0B1F3A]/65 mb-6">
             Tap the heart icon on any TRS Textile fabric to keep it saved for later.
           </p>
