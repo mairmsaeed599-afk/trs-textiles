@@ -239,7 +239,7 @@ export function ProductDetailPage() {
           <div className="space-y-2 border-b border-[#F1ECE3] pb-5">
             <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#0B1F3A]/60">
               <span>
-                {product.brand_name || 'TRS Textile'} · {product.fabric_type}
+                {product.brand_name || 'TRS Textile'} Â· {product.fabric_type}
               </span>
               <span className="font-mono">SKU: {product.sku}</span>
             </div>
@@ -437,7 +437,7 @@ export function ProductDetailPage() {
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-4 border-t border-[#F1ECE3] text-xs text-[#0B1F3A]/75">
             <div className="flex items-center gap-2">
               <Truck className="w-4 h-4 text-[#C9A227] shrink-0" />
-              <span>2–4 days delivery in Pakistan</span>
+              <span>2â€“4 days delivery in Pakistan</span>
             </div>
             <div className="flex items-center gap-2">
               <ShieldCheck className="w-4 h-4 text-[#C9A227] shrink-0" />
@@ -500,7 +500,7 @@ export function ProductDetailPage() {
                 required
                 value={reviewName}
                 onChange={(e) => setReviewName(e.target.value)}
-                placeholder="e.g. Usman Tariq — Lahore"
+                placeholder="e.g. Usman Tariq â€” Lahore"
                 className="w-full px-3.5 py-2.5 border border-[#E5E0D6] text-sm"
               />
             </div>
@@ -667,16 +667,16 @@ export function ProductDetailPage() {
             <div className="space-y-2 text-xs sm:text-sm">
               <h3 className="font-sans text-base font-semibold text-[#0B1F3A]">Unstitched Fabric Cuttings</h3>
               <div className="bg-[#F8F6F2] p-4 space-y-1.5 text-[#0B1F3A]/80">
-                <p><strong>Men’s Unstitched Suit:</strong> 4.5 Meters (56&quot; full width) — suitable for Shalwar Kameez up to XXL.</p>
-                <p><strong>Women’s Unstitched 3-Piece:</strong> 3.0m Shirt + 2.5m Dupatta/Shawl + 2.5m Trouser.</p>
-                <p><strong>Women’s Unstitched 2-Piece:</strong> 2.5m–3.0m Shirt + 2.5m Trouser or Dupatta.</p>
+                <p><strong>Menâ€™s Unstitched Suit:</strong> 4.5 Meters (56&quot; full width) â€” suitable for Shalwar Kameez up to XXL.</p>
+                <p><strong>Womenâ€™s Unstitched 3-Piece:</strong> 3.0m Shirt + 2.5m Dupatta/Shawl + 2.5m Trouser.</p>
+                <p><strong>Womenâ€™s Unstitched 2-Piece:</strong> 2.5mâ€“3.0m Shirt + 2.5m Trouser or Dupatta.</p>
                 <p><strong>Kids Unstitched Length:</strong> 3.0 Meters soft cotton / lawn / khaddar.</p>
               </div>
             </div>
 
             <div className="space-y-2 text-xs">
               <h3 className="font-sans text-base font-semibold text-[#0B1F3A]">
-                Women’s Ready-to-Wear (Inches)
+                Womenâ€™s Ready-to-Wear (Inches)
               </h3>
               <table className="w-full text-left border border-[#E5E0D6]">
                 <thead className="bg-[#F8F6F2] text-[#0B1F3A]/70 uppercase">
@@ -710,11 +710,11 @@ export function ProductDetailPage() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#F1ECE3] tabular-nums">
-                  <tr><td className="px-3 py-2 font-semibold">2–3Y</td><td className="px-3 py-2">12.5&quot;</td><td className="px-3 py-2">21&quot;</td></tr>
-                  <tr><td className="px-3 py-2 font-semibold">4–5Y</td><td className="px-3 py-2">14&quot;</td><td className="px-3 py-2">24&quot;</td></tr>
-                  <tr><td className="px-3 py-2 font-semibold">6–7Y</td><td className="px-3 py-2">15.5&quot;</td><td className="px-3 py-2">27&quot;</td></tr>
-                  <tr><td className="px-3 py-2 font-semibold">8–9Y</td><td className="px-3 py-2">17&quot;</td><td className="px-3 py-2">30&quot;</td></tr>
-                  <tr><td className="px-3 py-2 font-semibold">10–12Y</td><td className="px-3 py-2">18.5&quot;</td><td className="px-3 py-2">33&quot;</td></tr>
+                  <tr><td className="px-3 py-2 font-semibold">2â€“3Y</td><td className="px-3 py-2">12.5&quot;</td><td className="px-3 py-2">21&quot;</td></tr>
+                  <tr><td className="px-3 py-2 font-semibold">4â€“5Y</td><td className="px-3 py-2">14&quot;</td><td className="px-3 py-2">24&quot;</td></tr>
+                  <tr><td className="px-3 py-2 font-semibold">6â€“7Y</td><td className="px-3 py-2">15.5&quot;</td><td className="px-3 py-2">27&quot;</td></tr>
+                  <tr><td className="px-3 py-2 font-semibold">8â€“9Y</td><td className="px-3 py-2">17&quot;</td><td className="px-3 py-2">30&quot;</td></tr>
+                  <tr><td className="px-3 py-2 font-semibold">10â€“12Y</td><td className="px-3 py-2">18.5&quot;</td><td className="px-3 py-2">33&quot;</td></tr>
                 </tbody>
               </table>
             </div>

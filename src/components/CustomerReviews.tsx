@@ -133,7 +133,7 @@ export function CustomerReviews({ userEmail }: { userEmail?: string | null }) {
                 </div>
                 <p className="mt-3 text-sm text-zinc-700">&ldquo;{r.comment}&rdquo;</p>
                 <div className="mt-5 border-t border-zinc-100 pt-3 text-xs font-semibold text-[#0A1F3A]">
-                  {r.name} · <span className="font-normal text-zinc-500">Verified Customer</span>
+                  {r.name} Â· <span className="font-normal text-zinc-500">Verified Customer</span>
                 </div>
               </article>
             ))
