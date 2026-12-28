@@ -6,7 +6,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import express, { type NextFunction, type Request, type Response } from 'express';
 import multer from 'multer';
-import { escapeRegex, getDbError, getSeedCatalog, isDbConnected } from './db.js';
+import { initDatabase,  escapeRegex, getDbError, getSeedCatalog, isDbConnected  } from './db.js';
 import {
   BannerModel,
   BrandModel,
@@ -142,7 +142,7 @@ router.get('/health', (_req: Request, res: Response) => {
 
 // Require live MongoDB connection for write & account/admin data routes;
 // allow health, ZIP export (pre-setup), and read-only storefront catalog routes to render cleanly before MONGODB_URI is set
-router.use((req: Request, res: Response, next: NextFunction) => {
+router.use(async (req: Request, res: Response, next: NextFunction) => {
   const isReadOnlyStorefront =
     (req.method === 'GET' || req.method === 'HEAD') &&
     (req.path === '/health' ||
@@ -155,6 +155,9 @@ router.use((req: Request, res: Response, next: NextFunction) => {
   if (isReadOnlyStorefront || (req.method === 'POST' && req.path === '/assistant/chat')) {
     next();
     return;
+  }
+  if (!isDbConnected()) {
+    await initDatabase();
   }
   if (!isDbConnected()) {
     res.status(503).json({
@@ -3717,6 +3720,7 @@ router.post(
     res.json({ valid: true, promo, discountAmount });
   })
 )
+
 
 
 
