@@ -107,6 +107,54 @@ function getTotalAmount(order: AdminOrder): number {
 
 export default function OrdersManagement() {
   const [orders, setOrders] = useState<AdminOrder[]>([]);
+  const [selectedOrderIds, setSelectedOrderIds] = useState<string[]>([]);
+  const [bulkDeletingOrders, setBulkDeletingOrders] = useState(false);
+
+  const toggleOrderSelectAll = (ids: string[]) => {
+    setSelectedOrderIds((prev) =>
+      ids.length > 0 && ids.every((id) => prev.includes(id)) ? [] : ids
+    );
+  };
+
+  const toggleOrderRow = (id: string) => {
+    setSelectedOrderIds((prev) =>
+      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
+    );
+  };
+
+  const handleBulkDeleteOrder = async (ids: string[]) => {
+    if (!ids.length || bulkDeletingOrders) return;
+    if (!confirm(`Delete ${ids.length} selected orders?`)) return;
+    setBulkDeletingOrders(true);
+    try {
+      const results = await Promise.allSettled(
+        ids.map(async (id) => {
+          const res = await fetch(`/api/admin/orders/${id}`, {
+            method: 'DELETE',
+            credentials: 'include',
+            headers: getAuthHeaders(),
+          });
+          const raw = await res.text();
+          let data: { error?: string } = {};
+          if (raw) {
+            try { data = JSON.parse(raw); } catch { data = {}; }
+          }
+          if (!res.ok) throw new Error(data?.error || `HTTP ${res.status}`);
+          return id;
+        })
+      );
+      const ok = results.filter((r) => r.status === 'fulfilled').length;
+      const failed = results
+        .map((r, i) => (r.status === 'rejected' ? ids[i] : null))
+        .filter((x): x is string => Boolean(x));
+      setSelectedOrderIds(failed);
+      await fetchOrders();
+      alert(failed.length === 0 ? `Deleted ${ok} orders.` : `Deleted ${ok} orders, ${failed.length} failed.`);
+    } finally {
+      setBulkDeletingOrders(false);
+    }
+  };
+
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [search, setSearch] = useState('');
@@ -341,9 +389,18 @@ credentials: 'include',
 
       <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
         <div className="overflow-x-auto">
-          <table className="min-w-full divide-y divide-slate-200 text-left text-sm">
+          {selectedOrderIds.length > 0 && (
+        <div className="mb-3 flex items-center justify-between rounded-lg border border-red-200 bg-red-50 px-4 py-2.5">
+          <span className="text-sm font-medium text-red-900">{selectedOrderIds.length} orders selected</span>
+          <button type="button" disabled={bulkDeletingOrders} onClick={() => void handleBulkDeleteOrder(selectedOrderIds)} className="rounded-lg bg-red-600 px-3.5 py-1.5 text-sm font-medium text-white hover:bg-red-700 disabled:opacity-50">
+            {bulkDeletingOrders ? 'Deleting...' : `Delete Selected (${selectedOrderIds.length})`}
+          </button>
+        </div>
+      )}
+      <table className="min-w-full divide-y divide-slate-200 text-left text-sm">
             <thead className="bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-500">
               <tr>
+                <th className="px-3 py-3 w-10"><input type="checkbox" checked={filteredOrders.length > 0 && filteredOrders.every((item) => selectedOrderIds.includes(String(getOrderId(item))))} onChange={() => toggleOrderSelectAll(filteredOrders.map((item) => String(getOrderId(item))))} aria-label="Select all orders" /></th>
                 <th className="px-4 py-3">Order ID</th>
                 <th className="px-4 py-3">Date</th>
                 <th className="px-4 py-3">Customer Name</th>
@@ -358,13 +415,13 @@ credentials: 'include',
             <tbody className="divide-y divide-slate-100">
               {loading ? (
                 <tr>
-                  <td colSpan={9} className="px-4 py-10 text-center text-slate-500">
+                  <td colSpan={10} className="px-4 py-10 text-center text-slate-500">
                     Loading orders...
                   </td>
                 </tr>
               ) : filteredOrders.length === 0 ? (
                 <tr>
-                  <td colSpan={9} className="px-4 py-10 text-center text-slate-500">
+                  <td colSpan={10} className="px-4 py-10 text-center text-slate-500">
                     No orders found for the current filter.
                   </td>
                 </tr>
@@ -387,6 +444,7 @@ credentials: 'include',
 
                   return (
                     <tr key={id || getOrderNumber(order)} className="hover:bg-slate-50/70">
+                    <td className="px-3 py-3" onClick={(e) => e.stopPropagation()}><input type="checkbox" checked={selectedOrderIds.includes(String(id))} onChange={() => toggleOrderRow(String(id))} aria-label="Select order" /></td>
                       <td className="whitespace-nowrap px-4 py-3 font-semibold text-[#0A1F3A]">
                         {getOrderNumber(order)}
                       </td>

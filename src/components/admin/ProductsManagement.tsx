@@ -72,6 +72,20 @@ function slugify(value: string): string {
     .replace(/^-+|-+$/g, '');
 }
 
+async function parseJsonSafe(res: Response) {
+  const text = await res.text();
+  try {
+    return text ? JSON.parse(text) : {};
+  } catch {
+    const trimmed = text.trim();
+    throw new Error(
+      trimmed.startsWith('<')
+        ? `Server returned HTML (${res.status}) instead of JSON`
+        : (trimmed || `Request failed (${res.status})`)
+    );
+  }
+}
+
 function getAuthHeaders(): HeadersInit {
   const token =
     localStorage.getItem('token') ||
@@ -99,6 +113,54 @@ function formatPKR(amount: number): string {
 
 export default function ProductsManagement() {
   const [products, setProducts] = useState<AdminProductItem[]>([]);
+  const [selectedProductIds, setSelectedProductIds] = useState<string[]>([]);
+  const [bulkDeletingProducts, setBulkDeletingProducts] = useState(false);
+
+  const toggleProductSelectAll = (ids: string[]) => {
+    setSelectedProductIds((prev) =>
+      ids.length > 0 && ids.every((id) => prev.includes(id)) ? [] : ids
+    );
+  };
+
+  const toggleProductRow = (id: string) => {
+    setSelectedProductIds((prev) =>
+      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
+    );
+  };
+
+  const handleBulkDeleteProduct = async (ids: string[]) => {
+    if (!ids.length || bulkDeletingProducts) return;
+    if (!confirm(`Delete ${ids.length} selected products?`)) return;
+    setBulkDeletingProducts(true);
+    try {
+      const results = await Promise.allSettled(
+        ids.map(async (id) => {
+          const res = await fetch(`/api/admin/products/${id}`, {
+            method: 'DELETE',
+            credentials: 'include',
+            headers: getAuthHeaders(),
+          });
+          const raw = await res.text();
+          let data: { error?: string } = {};
+          if (raw) {
+            try { data = JSON.parse(raw); } catch { data = {}; }
+          }
+          if (!res.ok) throw new Error(data?.error || `HTTP ${res.status}`);
+          return id;
+        })
+      );
+      const ok = results.filter((r) => r.status === 'fulfilled').length;
+      const failed = results
+        .map((r, i) => (r.status === 'rejected' ? ids[i] : null))
+        .filter((x): x is string => Boolean(x));
+      setSelectedProductIds(failed);
+      await loadData();
+      showToast(failed.length === 0 ? `Deleted ${ok} products` : `Deleted ${ok} products, ${failed.length} failed`);
+    } finally {
+      setBulkDeletingProducts(false);
+    }
+  };
+
   const [categories, setCategories] = useState<AdminCategoryOption[]>([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -328,7 +390,7 @@ export default function ProductsManagement() {
         headers: getAuthHeaders(),
         body: JSON.stringify(payload),
       });
-      const data = await res.json();
+      const data = await parseJsonSafe(res);
       if (!res.ok) throw new Error(data?.error || 'Failed to save product');
 
       await loadData();
@@ -345,15 +407,13 @@ export default function ProductsManagement() {
     const nextStatus = product.status === 'active' ? 'draft' : 'active';
     setSaving(true);
     try {
-      const res = await fetch(`/api/admin/products/${product.id}`, {
-        method: 'PUT',
-        headers: getAuthHeaders(),
+      const res = await fetch(`/api/admin/products/${product.id}`, { method: 'PUT', credentials: 'include', headers: getAuthHeaders(),
         body: JSON.stringify({
           ...product,
           status: nextStatus,
         }),
       });
-      const data = await res.json();
+      const data = await parseJsonSafe(res);
       if (!res.ok) throw new Error(data?.error || 'Status update failed');
       await loadData();
       showToast(`Marked as ${nextStatus}`);
@@ -368,11 +428,9 @@ export default function ProductsManagement() {
     if (!confirm(`Delete "${product.name}" (${product.sku})?`)) return;
     setSaving(true);
     try {
-      const res = await fetch(`/api/admin/products/${product.id}`, {
-        method: 'DELETE',
-        headers: getAuthHeaders(),
+      const res = await fetch(`/api/admin/products/${product.id}`, { method: 'DELETE', credentials: 'include', headers: getAuthHeaders(),
       });
-      const data = await res.json();
+      const data = await parseJsonSafe(res);
       if (!res.ok) throw new Error(data?.error || 'Delete failed');
       await loadData();
       showToast('Product deleted');
@@ -932,9 +990,18 @@ export default function ProductsManagement() {
       )}
 
       <div className="overflow-x-auto rounded-xl border border-[#E5E0D6] bg-white shadow-sm">
-        <table className="w-full text-left text-sm">
+        {selectedProductIds.length > 0 && (
+        <div className="mb-3 flex items-center justify-between rounded-lg border border-red-200 bg-red-50 px-4 py-2.5">
+          <span className="text-sm font-medium text-red-900">{selectedProductIds.length} products selected</span>
+          <button type="button" disabled={bulkDeletingProducts} onClick={() => void handleBulkDeleteProduct(selectedProductIds)} className="rounded-lg bg-red-600 px-3.5 py-1.5 text-sm font-medium text-white hover:bg-red-700 disabled:opacity-50">
+            {bulkDeletingProducts ? 'Deleting...' : `Delete Selected (${selectedProductIds.length})`}
+          </button>
+        </div>
+      )}
+      <table className="w-full text-left text-sm">
           <thead className="border-b border-[#E5E0D6] bg-[#F8F7F3] text-xs uppercase text-[#0B1F3A]/75">
             <tr>
+                <th className="px-3 py-3 w-10"><input type="checkbox" checked={filteredProducts.length > 0 && filteredProducts.every((item) => selectedProductIds.includes(String(item.id)))} onChange={() => toggleProductSelectAll(filteredProducts.map((item) => String(item.id)))} aria-label="Select all products" /></th>
               <th className="px-4 py-3">Product Title</th>
               <th className="px-4 py-3">Category</th>
               <th className="px-4 py-3">Price</th>
@@ -946,13 +1013,13 @@ export default function ProductsManagement() {
           <tbody className="divide-y divide-[#EFECE6]">
             {loading ? (
               <tr>
-                <td colSpan={6} className="px-4 py-8 text-center text-slate-500">
+                <td colSpan={7} className="px-4 py-8 text-center text-slate-500">
                   Loading products...
                 </td>
               </tr>
             ) : filteredProducts.length === 0 ? (
               <tr>
-                <td colSpan={6} className="px-4 py-8 text-center text-slate-500">
+                <td colSpan={7} className="px-4 py-8 text-center text-slate-500">
                   No products found.
                 </td>
               </tr>
@@ -963,6 +1030,7 @@ export default function ProductsManagement() {
                   Number(product.stock_quantity || 0) > 0 && product.status !== 'out_of_stock';
                 return (
                   <tr key={product.id} className="hover:bg-[#F8F7F3]/60">
+                    <td className="px-3 py-3" onClick={(e) => e.stopPropagation()}><input type="checkbox" checked={selectedProductIds.includes(String(product.id))} onChange={() => toggleProductRow(String(product.id))} aria-label="Select product" /></td>
                     <td className="px-4 py-3">
                       <div className="flex items-center gap-3">
                         <div className="h-11 w-11 shrink-0 overflow-hidden rounded-lg border border-[#E5E0D6] bg-[#F8F7F3]">

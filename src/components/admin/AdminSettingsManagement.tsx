@@ -50,6 +50,7 @@ export interface StoreSettingsPayload {
     mode: 'flat' | 'free_threshold' | 'zone';
     flatShippingFee: number;
     freeShippingThreshold: number;
+    freeDeliveryEnabled: boolean;
     estimatedDeliveryDays: string;
     packagingFeeEnabled: boolean;
     packagingFee: number;
@@ -107,6 +108,7 @@ const DEFAULT_SETTINGS: StoreSettingsPayload = {
     mode: 'flat',
     flatShippingFee: 250,
     freeShippingThreshold: 5000,
+    freeDeliveryEnabled: false,
     estimatedDeliveryDays: '2-4 Business Days',
     packagingFeeEnabled: false,
     packagingFee: 0,
@@ -197,6 +199,7 @@ function flattenSettingsForApi(form: StoreSettingsPayload): Record<string, strin
     shipping_mode: form.delivery.mode,
     standard_shipping_fee: String(form.delivery.flatShippingFee),
     free_shipping_threshold: String(form.delivery.freeShippingThreshold),
+    free_delivery_enabled: String(form.delivery.freeDeliveryEnabled),
     estimated_delivery_days: form.delivery.estimatedDeliveryDays,
     packaging_fee_enabled: String(form.delivery.packagingFeeEnabled),
     packaging_fee: String(form.delivery.packagingFee),
@@ -258,6 +261,7 @@ function unflattenSettingsFromApi(raw: any): StoreSettingsPayload {
       mode: m.shipping_mode ?? DEFAULT_SETTINGS.delivery.mode,
       flatShippingFee: Number(m.standard_shipping_fee ?? DEFAULT_SETTINGS.delivery.flatShippingFee),
       freeShippingThreshold: Number(m.free_shipping_threshold ?? DEFAULT_SETTINGS.delivery.freeShippingThreshold),
+      freeDeliveryEnabled: String(m.free_delivery_enabled) === 'true',
       estimatedDeliveryDays: m.estimated_delivery_days ?? DEFAULT_SETTINGS.delivery.estimatedDeliveryDays,
       packagingFeeEnabled: String(m.packaging_fee_enabled) === 'true',
       packagingFee: Number(m.packaging_fee ?? 0),
@@ -671,6 +675,19 @@ export default function AdminSettingsManagement({
 
           {tab === 'delivery' && (
             <div className="space-y-5">
+              <label className="flex items-center justify-between gap-3 rounded-lg border p-3 cursor-pointer">
+                <span className="text-sm font-medium">Free Delivery (All Orders)</span>
+                <input
+                  type="checkbox"
+                  checked={Boolean(form.delivery.freeDeliveryEnabled)}
+                  onChange={(e) =>
+                    setForm({
+                      ...form,
+                      delivery: { ...form.delivery, freeDeliveryEnabled: e.target.checked },
+                    })
+                  }
+                />
+              </label>
               <div>
                 <label className={labelCls}>Shipping Mode</label>
                 <div className="flex flex-wrap gap-3">

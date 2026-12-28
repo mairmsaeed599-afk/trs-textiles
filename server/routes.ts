@@ -1,4 +1,4 @@
-﻿import mongoose from 'mongoose';
+import mongoose from 'mongoose';
 import os from 'node:os';
 import reviewsRouter from './routes/reviews.js';
 import crypto from 'node:crypto';
@@ -3509,6 +3509,23 @@ router.delete(
 router.get('/admin/export-zip', (req: AuthedRequest, res: Response) => {
   const sendArchive = () => {
     const exportsDir = path.resolve(process.cwd(), 'exports');
+router.delete(
+  '/admin/orders/:id',
+  requireAdmin,
+  wrap(async (req, res) => {
+    const id = Number(req.params.id);
+    if (!Number.isFinite(id)) {
+      res.status(400).json({ error: 'Invalid order id.' });
+      return;
+    }
+    const deleted = await OrderModel.findOneAndDelete({ id });
+    if (!deleted) {
+      res.status(404).json({ error: 'Order not found.' });
+      return;
+    }
+    res.json({ ok: true, deletedId: id });
+  })
+);
     const zipPath = path.resolve(exportsDir, 'TRS.zip');
     if (!zipPath.startsWith(exportsDir + path.sep) || !fs.existsSync(zipPath)) {
       res.status(404).json({ error: 'Project archive not found on server.' });
