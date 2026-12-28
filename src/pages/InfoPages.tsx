@@ -204,7 +204,7 @@ export function ContactPage() {
                 <span>Instagram — @trs_textile</span>
               </a>
               <a
-                href={'https://www.tiktok.com/@trs.textile'}
+                href={'https://www.tiktok.com/@trstextile.store'}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="inline-flex items-center gap-3 text-white/85 hover:text-[#C9A227] transition-colors"
@@ -212,7 +212,7 @@ export function ContactPage() {
                 <span className="w-8 h-8 rounded-full bg-black border border-white/25 text-white flex items-center justify-center shrink-0">
                   <TikTokIcon className="w-4 h-4" />
                 </span>
-                <span>TikTok — @trs.textile</span>
+                <span>TikTok — @trstextile.store</span>
               </a>
               <a
                 href="https://www.facebook.com/TRS.TEXTILE"

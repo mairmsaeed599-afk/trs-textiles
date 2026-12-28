@@ -59,6 +59,7 @@ export interface Product {
   subcategory_name?: string;
   subcategory_slug?: string;
   brand_name?: string;
+  free_shipping?: boolean;
   price: number;
   discount_price: number | null;
   colors: string[];

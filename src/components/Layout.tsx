@@ -513,7 +513,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
               <h3 className="font-sans text-lg font-semibold text-[#0B1F3A]">Contact us</h3>
               {(() => {
                 const igHref = (settings?.instagram_url || 'https://www.instagram.com/trs_textile/').trim();
-                const ttHref = (settings?.tiktok_url || 'https://www.tiktok.com/@trs.textile').trim();
+                const ttHref = (settings?.tiktok_url || 'https://www.tiktok.com/@trstextile.store').trim();
                 const fbHref = 'https://www.facebook.com/TRS.TEXTILE';
                 const cleanWa = formatWhatsAppNumber(settings?.whatsapp_number || '923414805407') || '923414805407';
                 const waLink = `https://wa.me/${cleanWa}`;

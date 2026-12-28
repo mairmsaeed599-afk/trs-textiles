@@ -194,6 +194,7 @@ export interface ProductDoc {
   status: 'active' | 'draft' | 'out_of_stock';
   is_featured: boolean;
   is_new_arrival: boolean;
+  free_shipping: boolean;
   created_at: string;
   updated_at: string;
 }
@@ -219,6 +220,7 @@ const productSchema = new Schema<ProductDoc>(
     status: { type: String, enum: ['active', 'draft', 'out_of_stock'], default: 'active', index: true },
     is_featured: { type: Boolean, default: false },
     is_new_arrival: { type: Boolean, default: false },
+    free_shipping: { type: Boolean, default: false },
     created_at: { type: String, default: nowIso },
     updated_at: { type: String, default: nowIso },
   },
@@ -303,6 +305,7 @@ export interface OrderItemSubdoc {
   unit_price: number;
   quantity: number;
   line_total: number;
+  free_shipping?: boolean;
 }
 
 export interface OrderDoc {
@@ -345,6 +348,7 @@ const orderItemSchema = new Schema<OrderItemSubdoc>(
     unit_price: { type: Number, required: true },
     quantity: { type: Number, required: true },
     line_total: { type: Number, required: true },
+    free_shipping: { type: Boolean, default: false },
   },
   { _id: false }
 );

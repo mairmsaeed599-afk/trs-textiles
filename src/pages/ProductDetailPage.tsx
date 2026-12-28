@@ -368,7 +368,7 @@ export function ProductDetailPage() {
 
             <span className={`text-xs font-medium flex items-center gap-1.5 ${outOfStock ? 'text-red-700' : 'text-[#166534]'}`}>
               {!outOfStock && <Check className="w-3.5 h-3.5" />}
-              {outOfStock ? 'Currently Out of Stock' : `In Stock (${product.stock_quantity} available)`}
+              {outOfStock ? 'Currently Out of Stock' : 'In Stock'}
             </span>
           </div>
 

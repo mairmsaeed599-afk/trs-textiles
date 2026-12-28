@@ -288,6 +288,7 @@ async function hydrateProducts(
         images: Array.isArray(p.images) ? p.images : [],
         is_featured: Boolean(p.is_featured),
         is_new_arrival: Boolean(p.is_new_arrival),
+        free_shipping: Boolean(p.free_shipping),
         ...(includeRatings
           ? { avg_rating: ratingInfo?.avg ?? null, review_count: ratingInfo?.count ?? 0 }
           : {}),
@@ -337,6 +338,7 @@ async function hydrateProducts(
       images: Array.isArray(p.images) ? p.images : [],
       is_featured: Boolean(p.is_featured),
       is_new_arrival: Boolean(p.is_new_arrival),
+        free_shipping: Boolean(p.free_shipping),
       ...(includeRatings
         ? { avg_rating: ratingInfo?.avg ?? null, review_count: ratingInfo?.count ?? 0 }
         : {}),
@@ -866,6 +868,13 @@ router.get(
       safeStep('hydrateSale', [], () => hydrateProducts(sortedSale)),
     ]);
 
+    const TIKTOK_URL = 'https://www.tiktok.com/@trstextile.store';
+    const normalizedSettings = {
+      ...(settings || {}),
+      tiktok_url: TIKTOK_URL,
+      social_tiktok: TIKTOK_URL,
+    };
+
     res.json({
       categories,
       banners,
@@ -873,7 +882,7 @@ router.get(
       featuredProducts,
       newArrivals,
       saleProducts,
-      settings,
+      settings: normalizedSettings,
     });
   })
 );
@@ -1889,6 +1898,7 @@ router.post(
           product_name: updatedProd.name,
           product_image: updatedProd.images[0] || '',
           sku: updatedProd.sku,
+          free_shipping: Boolean(updatedProd.free_shipping),
           selected_color: String((rawItem as { selected_color?: unknown })?.selected_color || ''),
           selected_size: String((rawItem as { selected_size?: unknown })?.selected_size || ''),
           unit_price: unitPrice,
@@ -1917,9 +1927,9 @@ router.post(
       }
 
       const settings = await getSettingsMap();
-      const freeThreshold = Number(settings.free_shipping_threshold || 5000);
       const stdFee = Number(settings.standard_shipping_fee || 250);
-      const shippingCost = subtotal - discountAmount >= freeThreshold ? 0 : stdFee;
+      const allItemsFreeShipping = resolvedItems.length > 0 && resolvedItems.every((it) => Boolean((it as { free_shipping?: boolean }).free_shipping));
+      const shippingCost = allItemsFreeShipping ? 0 : stdFee;
       const totalAmount = Math.max(0, subtotal - discountAmount + shippingCost);
 
       const orderNumber = `TRS-${new Date().getFullYear()}-${crypto.randomInt(100000, 999999)}`;
@@ -2254,10 +2264,11 @@ router.post(
         colors,
         sizes,
         images,
-        stock_quantity: Math.max(0, Number(b.stock_quantity || 0)),
+        stock_quantity: status === 'out_of_stock' ? 0 : Math.max(1, Number(b.stock_quantity || 1)),
         status,
         is_featured: Boolean(b.is_featured),
         is_new_arrival: Boolean(b.is_new_arrival),
+        free_shipping: Boolean(b.free_shipping),
         created_at: now,
         updated_at: now,
       });
@@ -2316,10 +2327,11 @@ router.put(
             colors,
             sizes,
             images,
-            stock_quantity: Math.max(0, Number(b.stock_quantity || 0)),
+            stock_quantity: status === 'out_of_stock' ? 0 : Math.max(1, Number(b.stock_quantity || 1)),
             status,
             is_featured: Boolean(b.is_featured),
             is_new_arrival: Boolean(b.is_new_arrival),
+            free_shipping: Boolean(b.free_shipping),
             updated_at: nowIso(),
           },
         },
@@ -3705,5 +3717,6 @@ router.post(
     res.json({ valid: true, promo, discountAmount });
   })
 )
+
 
 

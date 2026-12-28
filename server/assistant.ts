@@ -216,8 +216,8 @@ OFFICIAL STORE INFORMATION:
 - Brand: ${settings.store_name || 'TRS TEXTILES'} (${settings.tagline || 'Premium Unstitched Fabrics'})
 - WhatsApp Support: ${settings.whatsapp_number || '+92 300 845 2910'}
 - Official Email: ${settings.support_email || 'trstextileofficial@gmail.com'}
-- Instagram: @trs_textile (${settings.instagram_url || 'https://www.instagram.com/trs_textile'})
-- TikTok: @trs_textile (${settings.tiktok_url || 'https://www.tiktok.com/@trs_textile'})
+- Instagram: @trstextile.store (${settings.instagram_url || 'https://www.instagram.com/trs_textile'})
+- TikTok: @trstextile.store (${settings.tiktok_url || 'https://www.tiktok.com/@trstextile.store'})
 - Shipping Policy: Nationwide delivery across Pakistan (2–5 working days). FREE delivery on orders of Rs. ${freeThreshold.toLocaleString()} or above; flat Rs. ${stdShipping.toLocaleString()} delivery fee below that.
 - Payment Methods: Cash on Delivery (COD), Bank Transfer (IBFT / Raast), and JazzCash / EasyPaisa (customers can upload payment screenshot & transaction reference during checkout).
 - Return & Exchange Policy: 7-day easy exchange/return for unused, unwashed, uncut fabrics in original packaging.

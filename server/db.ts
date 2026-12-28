@@ -1,4 +1,4 @@
-import mongoose from 'mongoose';
+﻿import mongoose from 'mongoose';
 import {
   BannerModel,
   BrandModel,
@@ -57,8 +57,21 @@ export async function initDatabase(): Promise<void> {
   }
 
   try {
+    mongoose.connection.removeAllListeners('error');
+    mongoose.connection.removeAllListeners('disconnected');
+    mongoose.connection.on('error', (err) => {
+      dbConnectionError = err instanceof Error ? err.message : String(err);
+      console.error('[TRS MongoDB] Runtime error:', dbConnectionError);
+    });
+    mongoose.connection.on('disconnected', () => {
+      console.warn('[TRS MongoDB] Disconnected from MongoDB.');
+    });
+
     await mongoose.connect(uri, {
-      serverSelectionTimeoutMS: 10000,
+      serverSelectionTimeoutMS: 15000,
+      socketTimeoutMS: 45000,
+      maxPoolSize: 10,
+      family: 4,
     });
     dbConnectionError = null;
     console.info('[TRS MongoDB] Connected to MongoDB successfully.');
@@ -627,7 +640,7 @@ export function getSeedCatalog(): SeedCatalogSnapshot {
     {
       name: 'Hoorain Embroidered Organza Festive 3-Piece',
       sku: 'TRS-W-ORG-109',
-      desc: 'Translucent fine organza crafted with scalloped zari borders and hand-touched floral embroidery for formal soirées.',
+      desc: 'Translucent fine organza crafted with scalloped zari borders and hand-touched floral embroidery for formal soirÃ©es.',
       fabricType: 'Organza',
       fabricDetails: 'Shirt: 3.0m Embroidered Sheer Organza + Raw Silk Undershirt | Dupatta: 2.5m Scalloped Organza | Trouser: 2.5m Raw Silk',
       catId: womenId,
@@ -714,7 +727,7 @@ export function getSeedCatalog(): SeedCatalogSnapshot {
     {
       name: 'Junior Pure Soft Cotton Unstitched Bundle',
       sku: 'TRS-K-UNS-203',
-      desc: 'Gentle, hypoallergenic combed cotton unstitched fabric cut specifically for custom children’s tailoring.',
+      desc: 'Gentle, hypoallergenic combed cotton unstitched fabric cut specifically for custom childrenâ€™s tailoring.',
       fabricType: 'Kids Cotton Fabric',
       fabricDetails: 'Cutting: 3.0 Meters Kids Unstitched Length | Composition: 100% Pure Combed Cotton | Finish: Pre-Washed Ultra Soft',
       catId: kidsId,
@@ -817,7 +830,7 @@ export function getSeedCatalog(): SeedCatalogSnapshot {
       title: 'Winter 2026 Khaddar & Karandi Edit',
       subtitle:
         'Heirloom winter weaves crafted in Faisalabad with embroidered shawls, rich paisley jacquards, and timeless Pakistani elegance.',
-      badge_text: 'New Arrivals · Winter 2026',
+      badge_text: 'New Arrivals Â· Winter 2026',
       cta_text: 'Shop Winter Edit',
       cta_link: '/new-arrivals',
       image_url: ASSETS.HERO_WINTER,
@@ -840,7 +853,7 @@ export function getSeedCatalog(): SeedCatalogSnapshot {
     },
     {
       id: 3,
-      title: 'Signature Men’s Boski & Egyptian Cotton',
+      title: 'Signature Menâ€™s Boski & Egyptian Cotton',
       subtitle:
         '8-pound spun silk Boski, Giza 88 cotton, and executive wash & wear lengths cut to 4.5 meters with woven selvedge.',
       badge_text: 'Menswear Unstitched',
@@ -891,7 +904,7 @@ export function getSeedCatalog(): SeedCatalogSnapshot {
             id: 1,
             product_id: productIds[0],
             user_id: null,
-            customer_name: 'Tariq Mahmood — Lahore',
+            customer_name: 'Tariq Mahmood â€” Lahore',
             rating: 5,
             title: 'Genuine 8-pound Boski fall',
             comment:
@@ -903,7 +916,7 @@ export function getSeedCatalog(): SeedCatalogSnapshot {
             id: 2,
             product_id: productIds[7],
             user_id: null,
-            customer_name: 'Ayesha Kamran — Islamabad',
+            customer_name: 'Ayesha Kamran â€” Islamabad',
             rating: 5,
             title: 'Crisp embroidery & soft lawn',
             comment:
@@ -915,7 +928,7 @@ export function getSeedCatalog(): SeedCatalogSnapshot {
             id: 3,
             product_id: productIds[8],
             user_id: null,
-            customer_name: 'Sana Fawad — Karachi',
+            customer_name: 'Sana Fawad â€” Karachi',
             rating: 5,
             title: 'Heirloom quality velvet',
             comment:
@@ -927,7 +940,7 @@ export function getSeedCatalog(): SeedCatalogSnapshot {
             id: 4,
             product_id: productIds[9],
             user_id: null,
-            customer_name: 'Hina Zubair — Multan',
+            customer_name: 'Hina Zubair â€” Multan',
             rating: 5,
             title: 'Warm yet lightweight winter Khaddar',
             comment:
@@ -939,7 +952,7 @@ export function getSeedCatalog(): SeedCatalogSnapshot {
             id: 5,
             product_id: productIds[18],
             user_id: null,
-            customer_name: 'Bilal Siddiqui — Rawalpindi',
+            customer_name: 'Bilal Siddiqui â€” Rawalpindi',
             rating: 5,
             title: 'Soft cotton for kids',
             comment:
@@ -966,11 +979,11 @@ export function getSeedCatalog(): SeedCatalogSnapshot {
     bank_transfer_enabled: 'true',
     jazzcash_enabled: 'true',
     card_gateway_enabled: 'false',
-    bank_account_details: 'TRS Textiles · Bank Transfer details provided on confirmation',
-    jazzcash_account_details: 'JazzCash / EasyPaisa · Contact WhatsApp for account details',
+    bank_account_details: 'TRS Textiles Â· Bank Transfer details provided on confirmation',
+    jazzcash_account_details: 'JazzCash / EasyPaisa Â· Contact WhatsApp for account details',
     instagram_url: 'https://www.instagram.com/trs_textile',
     facebook_url: '',
-    tiktok_url: 'https://www.tiktok.com/@trs_textile',
+    tiktok_url: 'https://www.tiktok.com/@trstextile.store',
     google_analytics_id: '',
     meta_pixel_id: '',
   };
@@ -995,11 +1008,11 @@ async function seedInitialData(): Promise<void> {
       support_email: 'trstextileofficial@gmail.com',
       showroom_address: '',
       instagram_url: 'https://www.instagram.com/trs_textile',
-      tiktok_url: 'https://www.tiktok.com/@trs_textile',
+      tiktok_url: 'https://www.tiktok.com/@trstextile.store',
       facebook_url: '',
       google_analytics_id: '',
       meta_pixel_id: '',
-      jazzcash_account_details: 'JazzCash / EasyPaisa Merchant · 0300-8452910 (TRS Textiles)',
+      jazzcash_account_details: 'JazzCash / EasyPaisa Merchant Â· 0300-8452910 (TRS Textiles)',
     };
     for (const [key, value] of Object.entries(defaults)) {
       await SiteSettingModel.updateOne({ key }, { $setOnInsert: { key, value } }, { upsert: true });
@@ -1038,3 +1051,4 @@ async function seedInitialData(): Promise<void> {
 
   console.info('[TRS MongoDB] Seeded initial catalog (3 categories, 38 subcategories, 23 products).');
 }
+

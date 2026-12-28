@@ -315,7 +315,7 @@ export default function ProductsManagement() {
         colors,
         sizes,
         images,
-        stock_quantity: Number.isNaN(parsedStock) ? 0 : Math.max(0, parsedStock),
+        stock_quantity: finalStatus === 'out_of_stock' ? 0 : Math.max(1, Number.isNaN(parsedStock) ? 1 : parsedStock),
         status: finalStatus,
         is_featured: isFeatured,
         is_new_arrival: isNewArrival,
@@ -667,18 +667,7 @@ export default function ProductsManagement() {
                     className="w-full rounded-lg border border-[#D8D2C5] px-3 py-2 text-sm outline-none focus:border-[#0B1F3A]"
                   />
                 </div>
-                <div>
-                  <label className="mb-1 block text-xs font-semibold text-[#0B1F3A]">
-                    Stock Qty *
-                  </label>
-                  <input
-                    type="number"
-                    min={0}
-                    value={stockQuantity}
-                    onChange={(e) => setStockQuantity(e.target.value)}
-                    className="w-full rounded-lg border border-[#D8D2C5] px-3 py-2 text-sm outline-none focus:border-[#0B1F3A]"
-                  />
-                </div>
+                
                 <div>
                   <label className="mb-1 block text-xs font-semibold text-[#0B1F3A]">
                     Low Stock %
@@ -1006,7 +995,7 @@ export default function ProductsManagement() {
                             : 'border-rose-200 bg-rose-50 text-rose-700'
                         }`}
                       >
-                        {inStock ? `${product.stock_quantity} in stock` : 'Out of stock'}
+                        {inStock ? 'In stock' : 'Out of stock'}
                       </span>
                     </td>
                     <td className="px-4 py-3">
