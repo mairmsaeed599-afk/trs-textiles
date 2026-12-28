@@ -77,7 +77,7 @@ function getAuthHeaders(): HeadersInit {
   const token =
     localStorage.getItem('token') ||
     localStorage.getItem('trs_token') ||
-    localStorage.getItem('admin_token') ||
+    localStorage.getItem('admin_token') || localStorage.getItem('trs_admin_token') ||
     '';
   return {
     'Content-Type': 'application/json',
@@ -180,6 +180,7 @@ export default function OrdersManagement() {
     const qs = statusFilter !== 'all' ? `?status=${encodeURIComponent(statusFilter)}` : '';
     try {
       const res = await fetch(`/api/admin/orders/export${qs}`, {
+credentials: 'include',
         headers: getAuthHeaders(),
       });
       if (!res.ok) throw new Error('Export failed');
