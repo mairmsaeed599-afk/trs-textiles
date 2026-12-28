@@ -1,4 +1,4 @@
-import crypto from 'node:crypto';
+﻿import crypto from 'node:crypto';
 import type { Request, Response, NextFunction } from 'express';
 import { isDbConnected } from './db.js';
 import { UserModel } from './models.js';
@@ -106,7 +106,7 @@ export function setSessionCookie(req: Request, res: Response, token: string): vo
     `Max-Age=${TOKEN_TTL_SECONDS}`,
   ];
   if (https) {
-    parts.push('Secure', 'SameSite=None', 'Partitioned');
+    parts.push('Secure', 'SameSite=Lax');
   } else {
     parts.push('SameSite=Lax');
   }
@@ -122,7 +122,7 @@ export function clearSessionCookie(req: Request, res: Response): void {
     'Max-Age=0',
   ];
   if (https) {
-    parts.push('Secure', 'SameSite=None', 'Partitioned');
+    parts.push('Secure', 'SameSite=Lax');
   } else {
     parts.push('SameSite=Lax');
   }
@@ -244,3 +244,4 @@ export function toSlug(input: string): string {
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/(^-|-$)/g, '');
 }
+
