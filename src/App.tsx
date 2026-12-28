@@ -142,7 +142,41 @@ export default function App() {
         <StoreProvider>
           <RouteEffects />
           <Routes>
-            <Route path="/admin/*" element={<AdminDashboard />} />
+function RequireAdminRoute({ children }: { children: React.ReactNode }) {
+  const [status, setStatus] = React.useState<'checking' | 'allowed' | 'denied'>('checking');
+
+  React.useEffect(() => {
+    let active = true;
+    const token =
+      localStorage.getItem('trs_admin_token') ||
+      localStorage.getItem('admin_token') ||
+      localStorage.getItem('token') ||
+      '';
+    const headers: Record<string, string> = token ? { Authorization: `Bearer ${token}` } : {};
+
+    fetch('/api/auth/me', { credentials: 'include', headers })
+      .then(async (res) => {
+        if (!active) return;
+        if (!res.ok) return setStatus('denied');
+        const data = await res.json().catch(() => null);
+        const role = data?.user?.role ?? data?.role;
+        setStatus(role === 'admin' ? 'allowed' : 'denied');
+      })
+      .catch(() => {
+        if (active) setStatus('denied');
+      });
+
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  if (status === 'checking') return null;
+  if (status === 'denied') return <Navigate to="/login" replace />;
+  return <>{children}</>;
+}
+
+            <Route path="/admin/*" element={<RequireAdminRoute><AdminDashboard /></RequireAdminRoute>} />
             <Route path="/*" element={<StorefrontRoutes />} />
           </Routes>
         </StoreProvider>

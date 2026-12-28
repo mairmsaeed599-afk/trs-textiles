@@ -1,10 +1,31 @@
+const TOKEN_STORAGE_KEYS = ['trs_admin_token', 'admin_token', 'token'] as const;
 let authToken: string | null = null;
+
+function readStoredToken(): string | null {
+  if (typeof window === 'undefined') return null;
+  for (const key of TOKEN_STORAGE_KEYS) {
+    const val = window.localStorage.getItem(key) || window.sessionStorage.getItem(key);
+    if (val) return val;
+  }
+  return null;
+}
 
 export function setAuthToken(token: string | null) {
   authToken = token;
+  if (typeof window === 'undefined') return;
+  if (token) {
+    window.localStorage.setItem('trs_admin_token', token);
+    window.sessionStorage.setItem('trs_admin_token', token);
+  } else {
+    for (const key of TOKEN_STORAGE_KEYS) {
+      window.localStorage.removeItem(key);
+      window.sessionStorage.removeItem(key);
+    }
+  }
 }
 
 export function getAuthToken(): string | null {
+  if (!authToken) authToken = readStoredToken();
   return authToken;
 }
 
@@ -21,8 +42,9 @@ export async function apiRequest<T = unknown>(
     headers['Content-Type'] = 'application/json';
   }
 
-  if (authToken) {
-    headers['Authorization'] = `Bearer ${authToken}`;
+  const activeToken = getAuthToken();
+  if (activeToken) {
+    headers['Authorization'] = `Bearer ${activeToken}`;
   }
 
   const res = await fetch(url, {
