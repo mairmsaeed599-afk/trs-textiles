@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import { useEffect } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { BrowserRouter, Routes, Route, useLocation, Navigate } from 'react-router-dom';
 import { StoreProvider } from './context/StoreContext';
 import { ErrorBoundary } from './components/ErrorBoundary';
@@ -135,17 +135,10 @@ function StorefrontRoutes() {
   );
 }
 
-export default function App() {
-  return (
-    <ErrorBoundary>
-      <BrowserRouter>
-        <StoreProvider>
-          <RouteEffects />
-          <Routes>
-function RequireAdminRoute({ children }: { children: React.ReactNode }) {
-  const [status, setStatus] = React.useState<'checking' | 'allowed' | 'denied'>('checking');
+function RequireAdminRoute({ children }: { children: ReactNode }) {
+  const [status, setStatus] = useState<'checking' | 'allowed' | 'denied'>('checking');
 
-  React.useEffect(() => {
+  useEffect(() => {
     let active = true;
     const token =
       localStorage.getItem('trs_admin_token') ||
@@ -175,6 +168,14 @@ function RequireAdminRoute({ children }: { children: React.ReactNode }) {
   if (status === 'denied') return <Navigate to="/login" replace />;
   return <>{children}</>;
 }
+
+export default function App() {
+  return (
+    <ErrorBoundary>
+      <BrowserRouter>
+        <StoreProvider>
+          <RouteEffects />
+          <Routes>
 
             <Route path="/admin/*" element={<RequireAdminRoute><AdminDashboard /></RequireAdminRoute>} />
             <Route path="/*" element={<StorefrontRoutes />} />
