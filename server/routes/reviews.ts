@@ -20,17 +20,16 @@ router.get("/", async (req, res) => {
 
     const ratingParam = String(req.query.rating || "top");
     const productIdParam = req.query.productId ? String(req.query.productId).trim() : "";
-    const queryFilter: Record<string, any> = { ...publicReviewFilter };
+    const clauses: Record<string, any>[] = [publicReviewFilter];
     if (productIdParam) {
       const numId = Number(productIdParam);
-      queryFilter.$and = [
-        {
-          $or: Number.isFinite(numId)
-            ? [{ product_id: numId }, { product_id: productIdParam }]
-            : [{ product_id: productIdParam }],
-        },
-      ];
+      clauses.push({
+        $or: Number.isFinite(numId)
+          ? [{ product_id: numId }, { product_id: productIdParam }]
+          : [{ product_id: productIdParam }],
+      });
     }
+    const queryFilter = clauses.length === 1 ? clauses[0] : { $and: clauses };
     const allReviews = await Review.find(queryFilter)
       .select("name rating comment verified status admin_reply product_id createdAt created_at")
       .sort({ createdAt: -1 })
