@@ -100,6 +100,7 @@ export interface CartItem {
   image: string;
   stock_quantity: number;
   fabric_type: string;
+  free_shipping?: boolean;
 }
 
 export interface OrderItem {

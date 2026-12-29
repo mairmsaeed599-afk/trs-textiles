@@ -244,7 +244,7 @@ async function getCategoriesWithSubs(includeInactive = false) {
 }
 
 async function hydrateProducts(
-  products: ProductDoc[],
+  products: Array<Omit<ProductDoc, 'free_shipping'> & { free_shipping?: boolean }>,
   includeRatings = false
 ): Promise<Record<string, unknown>[]> {
   if (products.length === 0) return [];
@@ -925,7 +925,7 @@ router.get(
         new Set(seed.products.map((p) => p.fabric_type).filter(Boolean))
       ).sort();
 
-      let list: ProductDoc[] = [...seed.products];
+      let list = seed.products.map((p) => ({ ...p, free_shipping: Boolean((p as { free_shipping?: boolean }).free_shipping) })) as unknown as ProductDoc[];
 
       if (category) {
         const catDoc = seed.categories.find((c) => c.slug === category);

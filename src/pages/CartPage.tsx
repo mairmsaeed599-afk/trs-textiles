@@ -9,7 +9,7 @@ export function CartPage() {
 
   const freeThreshold = Number(storefront?.settings?.free_shipping_threshold || 5000);
   const stdFee = Number(storefront?.settings?.standard_shipping_fee || 250);
-  const allItemsFreeShipping = cart.length > 0 && cart.every((item) => Boolean(item.product?.free_shipping));
+  const allItemsFreeShipping = cart.length > 0 && cart.every((item) => Boolean(item.free_shipping));
   const shippingCost = cart.length === 0 ? 0 : allItemsFreeShipping ? 0 : stdFee;
   const total = cartSubtotal + shippingCost;
 
@@ -44,7 +44,7 @@ export function CartPage() {
           <div className="lg:col-span-8 bg-white border border-[#E5E0D6] divide-y divide-[#F1ECE3]">
             {cart.map((item) => {
               const unitPrice = item.discount_price ?? item.price;
-              const itemFreeShipping = Boolean(item.product?.free_shipping);
+              const itemFreeShipping = Boolean(item.free_shipping);
               return (
                 <div key={item.id} className="p-5 flex flex-col sm:flex-row gap-5 items-start sm:items-center">
                   <Link to={`/product/${item.slug}`} className="w-24 h-24 shrink-0 bg-[#F1ECE3] overflow-hidden">

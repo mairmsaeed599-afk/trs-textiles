@@ -91,7 +91,7 @@ export function CheckoutPage() {
   const freeThreshold = Number(settings.free_shipping_threshold || 5000);
   const stdFee = Number(settings.standard_shipping_fee || 250);
   const discountAmount = appliedCoupon?.discountAmount || 0;
-  const allItemsFreeShipping = cart.length > 0 && cart.every((item) => Boolean(item.product?.free_shipping));
+  const allItemsFreeShipping = cart.length > 0 && cart.every((item) => Boolean(item.free_shipping));
   const shippingCost = cart.length === 0 ? 0 : allItemsFreeShipping ? 0 : stdFee;
   const grandTotal = Math.max(0, cartSubtotal - discountAmount + shippingCost);
 

@@ -1017,6 +1017,20 @@ async function seedInitialData(): Promise<void> {
     for (const [key, value] of Object.entries(defaults)) {
       await SiteSettingModel.updateOne({ key }, { $setOnInsert: { key, value } }, { upsert: true });
     }
+    const existingProductCount = await ProductModel.countDocuments();
+    if (existingProductCount === 0) {
+      const seed = getSeedCatalog();
+      if (seed.products.length > 0) {
+        await ProductModel.insertMany(seed.products, { ordered: false }).catch(() => {});
+        const maxId = seed.products.reduce((m, p) => Math.max(m, Number(p.id) || 0), 0);
+        await CounterModel.updateOne(
+          { _id: 'products' },
+          { $max: { seq: maxId } },
+          { upsert: true }
+        );
+        console.info('[TRS MongoDB] Re-seeded ' + seed.products.length + ' products (collection was empty).');
+      }
+    }
     return;
   }
 
