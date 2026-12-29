@@ -38,7 +38,7 @@ export interface AdminProductItem {
   fabric_type?: string;
   fabric_details?: string;
   category_id: number;
-  subcategory_id: number;
+  subcategory_id?: number | null;
   category_name?: string;
   subcategory_name?: string;
   price: number;
@@ -369,8 +369,8 @@ export default function ProductsManagement() {
       alert('Product Name, SKU, and valid Price (PKR) are required.');
       return;
     }
-    if (!categoryId || !subcategoryId) {
-      alert('Please select both Main Category and Sub-Category.');
+    if (!categoryId) {
+      alert('Please select a Main Category.');
       return;
     }
 
@@ -384,7 +384,7 @@ export default function ProductsManagement() {
         fabric_type: fabricType.trim(),
         fabric_details: [suitType, codEligible ? 'COD Eligible' : ''].filter(Boolean).join(' • '),
         category_id: Number(categoryId),
-        subcategory_id: Number(subcategoryId),
+        subcategory_id: subcategoryId ? Number(subcategoryId) : null,
         price: parsedPrice,
         discount_price:
           discountPrice.trim() !== '' && !Number.isNaN(Number(discountPrice))
@@ -612,13 +612,14 @@ export default function ProductsManagement() {
                 </div>
                 <div>
                   <label className="mb-1 block text-xs font-semibold text-[#0B1F3A]">
-                    Sub-Category <span className="text-rose-600">*</span>
+                    Sub-Category <span className="text-slate-400 font-normal">(Optional)</span>
                   </label>
                   <select
                     value={subcategoryId}
                     onChange={(e) => setSubcategoryId(Number(e.target.value))}
                     className="w-full rounded-lg border border-[#D8D2C5] bg-white px-3 py-2 text-sm outline-none focus:border-[#0B1F3A]"
                   >
+                    <option value={0}>None (Main Category only)</option>
                     {availableSubcategories.map((sub) => (
                       <option key={sub.id} value={sub.id}>
                         {sub.name}
