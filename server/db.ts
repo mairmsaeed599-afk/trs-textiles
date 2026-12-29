@@ -1018,7 +1018,7 @@ async function seedInitialData(): Promise<void> {
       await SiteSettingModel.updateOne({ key }, { $setOnInsert: { key, value } }, { upsert: true });
     }
     const existingProductCount = await ProductModel.countDocuments();
-    if (existingProductCount === 0) {
+    if (existingProductCount === 0 && process.env.ALLOW_PRODUCT_RESEED === 'true') {
       const seed = getSeedCatalog();
       if (seed.products.length > 0) {
         await ProductModel.insertMany(seed.products, { ordered: false }).catch(() => {});
