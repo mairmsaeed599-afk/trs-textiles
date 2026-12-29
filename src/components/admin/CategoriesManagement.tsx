@@ -77,6 +77,20 @@ function readFileAsDataUrl(file: File): Promise<string> {
   });
 }
 
+async function parseJsonSafe(res: Response): Promise<any> {
+  const raw = await res.text();
+  const contentType = res.headers.get('content-type') || '';
+  if (!raw) return {};
+  if (!contentType.includes('application/json') && raw.trim().startsWith('<')) {
+    throw new Error(`Server returned HTML instead of JSON (HTTP ${res.status}). Check API route.`);
+  }
+  try {
+    return JSON.parse(raw);
+  } catch {
+    throw new Error(`Invalid JSON response (HTTP ${res.status}).`);
+  }
+}
+
 export default function CategoriesManagement() {
   const [categories, setCategories] = useState<AdminCategory[]>([]);
   const [loading, setLoading] = useState(true);
@@ -150,7 +164,7 @@ export default function CategoriesManagement() {
             credentials: 'include',
           });
           if (!res.ok) {
-            const data = await res.json().catch(() => ({}));
+            const data = await parseJsonSafe(res).catch(() => ({}));
             throw new Error(data?.error || `HTTP ${res.status}`);
           }
         })
@@ -223,7 +237,7 @@ export default function CategoriesManagement() {
     setError('');
     try {
       const res = await fetch('/api/admin/categories', { headers: getAuthHeaders() });
-      const data = await res.json();
+      const data = await parseJsonSafe(res);
       if (!res.ok) throw new Error(data?.error || 'Failed to load categories');
       const list: AdminCategory[] = Array.isArray(data)
         ? data
@@ -329,7 +343,7 @@ export default function CategoriesManagement() {
         headers: getAuthHeaders(),
         body: JSON.stringify(payload),
       });
-      const data = await res.json();
+      const data = await parseJsonSafe(res);
       if (!res.ok) throw new Error(data?.error || 'Could not create category');
       const createdId = Number(data?.category?.id ?? data?.id ?? 0);
       await fetchCategories();
@@ -374,7 +388,7 @@ export default function CategoriesManagement() {
         headers: getAuthHeaders(),
         body: JSON.stringify(payload),
       });
-      const data = await res.json();
+      const data = await parseJsonSafe(res);
       if (!res.ok) throw new Error(data?.error || 'Could not create sub-category');
       await fetchCategories();
       setExpandedIds((prev) => ({ ...prev, [subParentId]: true }));
@@ -399,7 +413,7 @@ export default function CategoriesManagement() {
         headers: getAuthHeaders(),
         body: JSON.stringify({ is_active: !cat.is_active }),
       });
-      const data = await res.json();
+      const data = await parseJsonSafe(res);
       if (!res.ok) throw new Error(data?.error || 'Update failed');
       await fetchCategories();
       showToast('Category status updated');
@@ -426,7 +440,7 @@ export default function CategoriesManagement() {
           is_active: Boolean(editingMain.is_active),
         }),
       });
-      const data = await res.json();
+      const data = await parseJsonSafe(res);
       if (!res.ok) throw new Error(data?.error || 'Update failed');
       setEditingMain(null);
       await fetchCategories();
@@ -446,7 +460,7 @@ export default function CategoriesManagement() {
         method: 'DELETE',
         headers: getAuthHeaders(),
       });
-      const data = await res.json();
+      const data = await parseJsonSafe(res);
       if (!res.ok) throw new Error(data?.error || 'Delete failed');
       await fetchCategories();
       showToast('Category deleted');
@@ -465,7 +479,7 @@ export default function CategoriesManagement() {
         headers: getAuthHeaders(),
         body: JSON.stringify({ is_active: !sub.is_active }),
       });
-      const data = await res.json();
+      const data = await parseJsonSafe(res);
       if (!res.ok) throw new Error(data?.error || 'Update failed');
       await fetchCategories();
       showToast('Sub-category status updated');
@@ -493,7 +507,7 @@ export default function CategoriesManagement() {
           is_active: Boolean(editingSub.is_active),
         }),
       });
-      const data = await res.json();
+      const data = await parseJsonSafe(res);
       if (!res.ok) throw new Error(data?.error || 'Update failed');
       setEditingSub(null);
       await fetchCategories();
@@ -513,7 +527,7 @@ export default function CategoriesManagement() {
         method: 'DELETE',
         headers: getAuthHeaders(),
       });
-      const data = await res.json();
+      const data = await parseJsonSafe(res);
       if (!res.ok) throw new Error(data?.error || 'Delete failed');
       await fetchCategories();
       showToast('Sub-category deleted');
