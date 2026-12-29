@@ -118,6 +118,56 @@ export default function CategoriesManagement() {
     setTimeout(() => setToast(''), 2600);
   };
 
+    const [selectedCategoryIds, setSelectedCategoryIds] = useState<string[]>([]);
+  const [bulkDeletingCategories, setBulkDeletingCategories] = useState(false);
+
+  const toggleCategoryRow = (id: string) => {
+    setSelectedCategoryIds((prev) =>
+      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
+    );
+  };
+
+  const toggleCategorySelectAll = (ids: string[]) => {
+    const allSelected = ids.length > 0 && ids.every((id) => selectedCategoryIds.includes(id));
+    setSelectedCategoryIds(allSelected ? [] : ids);
+  };
+
+  const handleBulkDeleteCategories = async (ids: string[]) => {
+    if (!ids.length || bulkDeletingCategories) return;
+    if (!confirm(`Delete ${ids.length} selected categories?`)) return;
+    setBulkDeletingCategories(true);
+    try {
+      const results = await Promise.allSettled(
+        ids.map(async (id) => {
+          const res = await fetch(`/api/admin/categories/${id}`, {
+            method: 'DELETE',
+            credentials: 'include',
+          });
+          const raw = await res.text();
+          let data: { error?: string } = {};
+          if (raw) {
+            try { data = JSON.parse(raw); } catch { data = {}; }
+          }
+          if (!res.ok) throw new Error(data?.error || `HTTP ${res.status}`);
+          return id;
+        })
+      );
+      const ok = results.filter((r) => r.status === 'fulfilled').length;
+      const failed = results
+        .map((r, i) => (r.status === 'rejected' ? ids[i] : null))
+        .filter((x): x is string => Boolean(x));
+      setSelectedCategoryIds(failed);
+      await fetchCategories();
+      alert(
+        failed.length === 0
+          ? `Deleted ${ok} categories.`
+          : `Deleted ${ok} categories, ${failed.length} failed.`
+      );
+    } finally {
+      setBulkDeletingCategories(false);
+    }
+  };
+
   const fetchCategories = async () => {
     setLoading(true);
     setError('');
@@ -1029,7 +1079,28 @@ export default function CategoriesManagement() {
       </div>
 
       <div className="space-y-3">
-        {loading ? (
+                  {selectedCategoryIds.length > 0 && (
+            <div className="mb-3 flex items-center justify-between rounded-lg border border-red-200 bg-red-50 px-4 py-2.5">
+              <div className="flex items-center gap-3">
+                <input
+                  type="checkbox"
+                  checked={filteredCategories.length > 0 && filteredCategories.every((c) => selectedCategoryIds.includes(String(c.id)))}
+                  onChange={() => toggleCategorySelectAll(filteredCategories.map((c) => String(c.id)))}
+                  aria-label="Select all categories"
+                />
+                <span className="text-sm font-medium text-red-900">{selectedCategoryIds.length} categories selected</span>
+              </div>
+              <button
+                type="button"
+                disabled={bulkDeletingCategories}
+                onClick={() => void handleBulkDeleteCategories(selectedCategoryIds)}
+                className="rounded-lg bg-red-600 px-3.5 py-1.5 text-sm font-medium text-white hover:bg-red-700 disabled:opacity-50"
+              >
+                {bulkDeletingCategories ? 'Deleting...' : `Delete Selected (${selectedCategoryIds.length})`}
+              </button>
+            </div>
+          )}
+{loading ? (
           <div className="rounded-xl border border-[#E5E0D6] bg-white p-8 text-center text-sm text-slate-500">
             Loading categories...
           </div>

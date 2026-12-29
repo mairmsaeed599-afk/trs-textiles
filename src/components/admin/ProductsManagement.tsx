@@ -336,16 +336,13 @@ export default function ProductsManagement() {
     });
   };
 
-  const handleSaveProduct = async (overrideStatus?: 'active' | 'draft') => {
+  const handleSaveProduct = async (overrideStatus?: 'draft') => {
     const finalStatus: 'active' | 'draft' | 'out_of_stock' =
-      overrideStatus ??
-      (!isActiveToggle
+      overrideStatus === 'draft'
         ? 'draft'
-        : Number(stockQuantity) <= 0
-          ? 'out_of_stock'
-          : status === 'draft'
-            ? 'active'
-            : status);
+        : !isActiveToggle
+          ? 'draft'
+          : status;
 
     const parsedPrice = Number(price);
     const parsedStock = Number(stockQuantity);
@@ -377,7 +374,7 @@ export default function ProductsManagement() {
         colors,
         sizes,
         images,
-        stock_quantity: finalStatus === 'out_of_stock' ? 0 : Math.max(1, Number.isNaN(parsedStock) ? 1 : parsedStock),
+        stock_quantity: finalStatus === 'out_of_stock' ? 0 : Math.max(0, Number.isNaN(parsedStock) ? 0 : parsedStock),
         status: finalStatus,
         is_featured: isFeatured,
         is_new_arrival: isNewArrival,
@@ -495,7 +492,7 @@ export default function ProductsManagement() {
             <button
               type="button"
               disabled={saving}
-              onClick={() => void handleSaveProduct('active')}
+              onClick={() => void handleSaveProduct()}
               className="inline-flex items-center gap-1.5 rounded-lg bg-[#0B1F3A] px-4 py-2 text-xs font-semibold text-white hover:bg-[#132f55] disabled:opacity-50"
             >
               {saving ? 'Saving...' : editingId ? 'Update Product' : 'Publish Product'}
