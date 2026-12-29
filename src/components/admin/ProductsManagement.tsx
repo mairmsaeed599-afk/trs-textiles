@@ -300,6 +300,7 @@ export default function ProductsManagement() {
     setIsFeatured(false);
     setIsNewArrival(true);
     setCodEligible(true);
+    setFreeShipping(false);
     setMode('form');
   };
 
