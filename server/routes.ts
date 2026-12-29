@@ -2464,6 +2464,34 @@ router.put(
   })
 );
 
+router.patch(
+  '/admin/categories/:id',
+  requireAdmin,
+  wrap(async (req, res) => {
+    const id = Number(req.params.id);
+    const b = req.body as Record<string, unknown>;
+    const name = typeof b.name === 'string' ? b.name.trim() : '';
+    if (!name) {
+      res.status(400).json({ error: 'Category name is required.' });
+      return;
+    }
+    const image_url = typeof b.image_url === 'string' && isSafeUrl(b.image_url) ? b.image_url.trim() : '';
+    await CategoryModel.updateOne(
+      { id },
+      {
+        $set: {
+          name,
+          description: String(b.description || '').trim(),
+          image_url,
+          sort_order: Number(b.sort_order || 0),
+          is_active: Boolean(b.is_active),
+        },
+      }
+    );
+    res.json({ ok: true });
+  })
+);
+
 router.delete(
   '/admin/categories/:id',
   requireAdmin,
@@ -2551,6 +2579,30 @@ router.post(
 );
 
 router.put(
+  '/admin/subcategories/:id',
+  requireAdmin,
+  wrap(async (req, res) => {
+    const id = Number(req.params.id);
+    const b = req.body as Record<string, unknown>;
+    const image_url = typeof b.image_url === 'string' && isSafeUrl(b.image_url) ? b.image_url.trim() : '';
+    await SubcategoryModel.updateOne(
+      { id },
+      {
+        $set: {
+          category_id: Number(b.category_id),
+          name: String(b.name || '').trim(),
+          description: String(b.description || '').trim(),
+          image_url,
+          sort_order: Number(b.sort_order || 0),
+          is_active: Boolean(b.is_active),
+        },
+      }
+    );
+    res.json({ ok: true });
+  })
+);
+
+router.patch(
   '/admin/subcategories/:id',
   requireAdmin,
   wrap(async (req, res) => {
