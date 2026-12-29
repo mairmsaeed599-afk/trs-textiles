@@ -47,6 +47,7 @@ export interface AdminCategory {
 type ViewMode = 'list' | 'add-main' | 'add-sub';
 
 const FABRIC_TYPES = ['Cambric', 'Lawn', 'Chiffon', 'Khaddar'] as const;
+const CATEGORY_FABRIC_SUGGESTIONS = ['Lawn', 'Cambric', 'Chiffon', 'Khaddar', 'Dhanak', 'Marina', 'Linen', 'Organza', 'Silk', 'Velvet', 'Karandi', 'Cotton'] as const;
 
 function slugify(value: string): string {
   return value
@@ -885,18 +886,33 @@ export default function CategoriesManagement() {
             </div>
 
             <div>
-              <label className="mb-1.5 block text-xs font-semibold text-[#0B1F3A]">
+              <label htmlFor="admin-category-fabric-input" className="mb-1.5 block text-xs font-semibold text-[#0B1F3A]">
                 Fabric Type
               </label>
-              <div className="flex flex-wrap gap-2">
+              <input
+                id="admin-category-fabric-input"
+                type="text"
+                list="admin-category-fabric-suggestions"
+                value={subFabric}
+                onChange={(e) => setSubFabric(e.target.value)}
+                placeholder="Type or pick fabric (e.g. Dhanak, Marina, Linen)"
+                autoComplete="off"
+                className="w-full rounded-lg border border-[#D8D2C5] bg-white px-3 py-2 text-sm text-[#0B1F3A] outline-none focus:border-[#0B1F3A]"
+              />
+              <datalist id="admin-category-fabric-suggestions">
+                {CATEGORY_FABRIC_SUGGESTIONS.map((fabric) => (
+                  <option key={fabric} value={fabric} />
+                ))}
+              </datalist>
+              <div className="mt-2 flex flex-wrap gap-1.5">
                 {FABRIC_TYPES.map((fabric) => {
-                  const active = subFabric === fabric;
+                  const active = subFabric.trim().toLowerCase() === fabric.toLowerCase();
                   return (
                     <button
                       key={fabric}
                       type="button"
                       onClick={() => setSubFabric(fabric)}
-                      className={`rounded-lg border px-3 py-1.5 text-xs font-semibold transition ${
+                      className={`rounded-lg border px-2.5 py-1 text-xs font-semibold transition ${
                         active
                           ? 'border-[#0B1F3A] bg-[#0B1F3A] text-white'
                           : 'border-[#D8D2C5] bg-white text-[#0B1F3A] hover:bg-[#F8F7F3]'

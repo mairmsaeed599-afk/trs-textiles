@@ -2226,10 +2226,10 @@ router.post(
         ? Number(b.discount_price)
         : null;
     const categoryId = Number(b.category_id);
-    const subcategoryId = Number(b.subcategory_id);
+    const subcategoryId = b.subcategory_id === null || b.subcategory_id === undefined || b.subcategory_id === '' || Number(b.subcategory_id) === 0 ? null : Number(b.subcategory_id);
     const brandId = b.brand_id ? Number(b.brand_id) : null;
 
-    if (!name || !sku || Number.isNaN(price) || price <= 0 || !categoryId || !subcategoryId) {
+    if (!name || !sku || Number.isNaN(price) || price <= 0 || !categoryId) {
       res
         .status(400)
         .json({ error: 'Name, SKU, valid price, main category, and subcategory are required.' });
@@ -2323,7 +2323,7 @@ router.put(
             fabric_type: String(b.fabric_type || '').trim(),
             fabric_details: String(b.fabric_details || '').trim(),
             category_id: Number(b.category_id),
-            subcategory_id: Number(b.subcategory_id),
+            subcategory_id: b.subcategory_id === null || b.subcategory_id === undefined || b.subcategory_id === '' || Number(b.subcategory_id) === 0 ? null : Number(b.subcategory_id),
             brand_id: b.brand_id ? Number(b.brand_id) : null,
             price,
             discount_price: discountPrice,

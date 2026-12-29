@@ -183,7 +183,7 @@ export interface ProductDoc {
   fabric_type: string;
   fabric_details: string;
   category_id: number;
-  subcategory_id: number;
+  subcategory_id: number | null;
   brand_id: number | null;
   price: number;
   discount_price: number | null;
@@ -209,7 +209,7 @@ const productSchema = new Schema<ProductDoc>(
     fabric_type: { type: String, default: '' },
     fabric_details: { type: String, default: '' },
     category_id: { type: Number, required: true, index: true },
-    subcategory_id: { type: Number, required: true, index: true },
+    subcategory_id: { type: Number, default: null, index: true },
     brand_id: { type: Number, default: null, index: true },
     price: { type: Number, required: true },
     discount_price: { type: Number, default: null },

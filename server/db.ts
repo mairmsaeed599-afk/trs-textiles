@@ -124,7 +124,7 @@ export interface SeedCatalogSnapshot {
     fabric_type: string;
     fabric_details: string;
     category_id: number;
-    subcategory_id: number;
+    subcategory_id: number | null;
     brand_id: number;
     price: number;
     discount_price: number | null;

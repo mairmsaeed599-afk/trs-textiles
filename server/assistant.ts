@@ -78,7 +78,7 @@ async function getStoreContextSnapshot(currentPath?: string) {
     fabric_type: string;
     fabric_details: string;
     category_id: number;
-    subcategory_id: number;
+    subcategory_id: number | null;
     price: number;
     discount_price: number | null;
     colors: string[];
