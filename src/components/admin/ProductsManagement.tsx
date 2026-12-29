@@ -221,6 +221,7 @@ export default function ProductsManagement() {
   const [isFeatured, setIsFeatured] = useState(false);
   const [isNewArrival, setIsNewArrival] = useState(true);
   const [codEligible, setCodEligible] = useState(true);
+  const [freeShipping, setFreeShipping] = useState(false);
 
   const showToast = (msg: string) => {
     setToast(msg);
