@@ -120,6 +120,56 @@ export default function CategoriesManagement() {
 
     const [selectedCategoryIds, setSelectedCategoryIds] = useState<string[]>([]);
   const [bulkDeletingCategories, setBulkDeletingCategories] = useState(false);
+  const [selectedSubcategoryIds, setSelectedSubcategoryIds] = useState<string[]>([]);
+  const [bulkDeletingSubcategories, setBulkDeletingSubcategories] = useState(false);
+
+  const toggleSubcategoryRow = (id: string) => {
+    setSelectedSubcategoryIds((prev) =>
+      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
+    );
+  };
+
+  const toggleSubcategorySelectAll = (ids: string[]) => {
+    const allSelected = ids.length > 0 && ids.every((id) => selectedSubcategoryIds.includes(id));
+    setSelectedSubcategoryIds((prev) => {
+      const idSet = new Set(ids);
+      if (allSelected) return prev.filter((id) => !idSet.has(id));
+      return Array.from(new Set([...prev, ...ids]));
+    });
+  };
+
+  const handleBulkDeleteSubcategories = async (ids: string[]) => {
+    if (!ids.length || bulkDeletingSubcategories) return;
+    setBulkDeletingSubcategories(true);
+    try {
+      const results = await Promise.allSettled(
+        ids.map(async (id) => {
+          const res = await fetch(`/api/admin/subcategories/${encodeURIComponent(id)}`, {
+            method: 'DELETE',
+            headers: getAuthHeaders(),
+            credentials: 'include',
+          });
+          if (!res.ok) {
+            const data = await res.json().catch(() => ({}));
+            throw new Error(data?.error || `HTTP ${res.status}`);
+          }
+        })
+      );
+      const ok = results.filter((r) => r.status === 'fulfilled').length;
+      const failed = results
+        .map((r, i) => (r.status === 'rejected' ? ids[i] : null))
+        .filter((x): x is string => Boolean(x));
+      setSelectedSubcategoryIds((prev) => prev.filter((id) => !ids.includes(id) || failed.includes(id)));
+      await fetchCategories();
+      alert(
+        failed.length === 0
+          ? `Deleted ${ok} subcategories.`
+          : `Deleted ${ok} subcategories. ${failed.length} could not be deleted (check assigned products).`
+      );
+    } finally {
+      setBulkDeletingSubcategories(false);
+    }
+  };
 
   const toggleCategoryRow = (id: string) => {
     setSelectedCategoryIds((prev) =>
@@ -1173,12 +1223,48 @@ export default function CategoriesManagement() {
 
                 {isExpanded && (
                   <div className="divide-y divide-[#F0ECE4]">
+                    {subs.length > 0 && (
+                      <div className="flex flex-wrap items-center justify-between gap-2 bg-slate-50 px-10 py-2 text-xs border-b border-slate-200/70">
+                        <label className="inline-flex items-center gap-2 font-medium text-slate-700">
+                          <input
+                            type="checkbox"
+                            checked={subs.every((s) => selectedSubcategoryIds.includes(String(s.id)))}
+                            onChange={() => toggleSubcategorySelectAll(subs.map((s) => String(s.id)))}
+                            aria-label="Select all subcategories"
+                          />
+                          Select all subcategories ({subs.length})
+                        </label>
+                        {subs.some((s) => selectedSubcategoryIds.includes(String(s.id))) && (
+                          <button
+                            type="button"
+                            disabled={bulkDeletingSubcategories}
+                            onClick={() => {
+                              const ids = subs
+                                .map((s) => String(s.id))
+                                .filter((id) => selectedSubcategoryIds.includes(id));
+                              void handleBulkDeleteSubcategories(ids);
+                            }}
+                            className="rounded bg-red-600 px-2.5 py-1 text-xs font-medium text-white hover:bg-red-700 disabled:opacity-50"
+                          >
+                            {bulkDeletingSubcategories
+                              ? 'Deleting...'
+                              : `Delete Selected Subs (${subs.filter((s) => selectedSubcategoryIds.includes(String(s.id))).length})`}
+                          </button>
+                        )}
+                      </div>
+                    )}
                     {subs.map((sub) => (
                       <div
                         key={sub.id}
                         className="flex flex-wrap items-center justify-between gap-3 px-10 py-2.5 text-sm"
                       >
                         <div className="flex items-center gap-2.5">
+                          <input
+                            type="checkbox"
+                            checked={selectedSubcategoryIds.includes(String(sub.id))}
+                            onChange={() => toggleSubcategoryRow(String(sub.id))}
+                            aria-label="Select subcategory"
+                          />
                           <span className="h-1.5 w-1.5 rounded-full bg-[#C9A227]" />
                           <span className="font-medium text-[#0B1F3A]">{sub.name}</span>
                           <span className="font-mono text-xs text-slate-400">{sub.slug}</span>
