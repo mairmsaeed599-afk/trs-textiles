@@ -923,7 +923,7 @@ export default function ProductsManagement() {
                 { label: 'New Arrival', val: isNewArrival, set: setIsNewArrival },
                 { label: 'COD Eligible', val: codEligible, set: setCodEligible },
               ].map((row) => (
-                <><label
+                <label
                   key={row.label}
                   className="flex items-center justify-between py-1 text-sm font-medium text-[#0B1F3A]"
                 >
@@ -935,7 +935,8 @@ export default function ProductsManagement() {
                     className="h-4 w-4 accent-[#0B1F3A]"
                   />
                 </label>
-              <label className="flex items-center gap-2.5 rounded-lg border border-[#D8D2C5] bg-white px-3.5 py-2.5 text-sm text-[#0B1F3A] cursor-pointer">
+              ))}
+              <label className="mt-2 flex items-center gap-2.5 rounded-lg border border-[#D8D2C5] bg-white px-3.5 py-2.5 text-sm text-[#0B1F3A] cursor-pointer">
                 <input
                   type="checkbox"
                   checked={freeShipping}
@@ -943,8 +944,7 @@ export default function ProductsManagement() {
                   className="h-4 w-4 rounded border-[#D8D2C5] accent-[#0B1F3A]"
                 />
                 <span>Free Delivery</span>
-              </label></>
-              ))}
+              </label>
             </div>
           </div>
         </div>
