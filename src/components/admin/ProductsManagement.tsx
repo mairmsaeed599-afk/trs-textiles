@@ -54,7 +54,26 @@ export interface AdminProductItem {
 
 type Mode = 'list' | 'form';
 
-const FABRIC_OPTIONS = ['Lawn', 'Cambric', 'Chiffon', 'Khaddar', 'Silk'] as const;
+const COMMON_FABRIC_OPTIONS = [
+  'Lawn',
+  'Cambric',
+  'Chiffon',
+  'Khaddar',
+  'Silk',
+  'Dhanak',
+  'Marina',
+  'Linen',
+  'Organza',
+  'Velvet',
+  'Karandi',
+  'Viscose',
+  'Cotton',
+  'Jacquard',
+  'Boski',
+  'Wash & Wear',
+  'Embroidered Lawn',
+  'Digital Printed Fabric',
+] as const;
 const SUIT_TYPES = [
   '3-Piece Unstitched',
   '2-Piece Unstitched',
@@ -362,7 +381,7 @@ export default function ProductsManagement() {
         slug: slugify(slug || name),
         sku: sku.trim().toUpperCase(),
         description: description.trim(),
-        fabric_type: fabricType,
+        fabric_type: fabricType.trim(),
         fabric_details: [suitType, codEligible ? 'COD Eligible' : ''].filter(Boolean).join(' • '),
         category_id: Number(categoryId),
         subcategory_id: Number(subcategoryId),
@@ -610,26 +629,39 @@ export default function ProductsManagement() {
               </div>
 
               <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-                <div>
-                  <label className="mb-1.5 block text-xs font-semibold text-[#0B1F3A]">
+                <div className="relative">
+                  <label
+                    htmlFor="admin-fabric-type-input"
+                    className="mb-1.5 block text-xs font-semibold text-[#0B1F3A]"
+                  >
                     Fabric Type
                   </label>
-                  <div className="flex flex-wrap gap-2">
-                    {FABRIC_OPTIONS.map((fabric) => (
-                      <button
-                        key={fabric}
-                        type="button"
-                        onClick={() => setFabricType(fabric)}
-                        className={`rounded-lg border px-3 py-1.5 text-xs font-semibold ${
-                          fabricType === fabric
-                            ? 'border-[#0B1F3A] bg-[#0B1F3A] text-white'
-                            : 'border-[#D8D2C5] bg-white text-[#0B1F3A] hover:bg-[#F8F7F3]'
-                        }`}
-                      >
-                        {fabric}
-                      </button>
-                    ))}
-                  </div>
+                  <input
+                    id="admin-fabric-type-input"
+                    type="text"
+                    list="admin-fabric-type-suggestions"
+                    value={fabricType}
+                    onChange={(e) => setFabricType(e.target.value)}
+                    placeholder="Type or pick fabric (e.g. Dhanak, Marina, Linen)"
+                    autoComplete="off"
+                    className="w-full rounded-lg border border-[#D8D2C5] bg-white px-3 py-2 text-sm text-[#0B1F3A] outline-none focus:border-[#0B1F3A]"
+                  />
+                  <datalist id="admin-fabric-type-suggestions">
+                    {Array.from(
+                      new Set([
+                        ...COMMON_FABRIC_OPTIONS,
+                        ...products.map((p) => (p.fabric_type || '').trim()).filter(Boolean),
+                      ])
+                    )
+                      .filter((item) =>
+                        !fabricType.trim()
+                          ? true
+                          : item.toLowerCase().includes(fabricType.trim().toLowerCase())
+                      )
+                      .map((fabric) => (
+                        <option key={fabric} value={fabric} />
+                      ))}
+                  </datalist>
                 </div>
                 <div>
                   <label className="mb-1 block text-xs font-semibold text-[#0B1F3A]">
