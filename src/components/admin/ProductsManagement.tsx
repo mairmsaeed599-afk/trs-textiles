@@ -50,6 +50,7 @@ export interface AdminProductItem {
   status: 'active' | 'draft' | 'out_of_stock';
   is_featured?: boolean;
   is_new_arrival?: boolean;
+  free_shipping?: boolean;
 }
 
 type Mode = 'list' | 'form';
@@ -326,6 +327,7 @@ export default function ProductsManagement() {
     setIsActiveToggle(product.status !== 'draft');
     setIsFeatured(Boolean(product.is_featured));
     setIsNewArrival(Boolean(product.is_new_arrival));
+    setFreeShipping(Boolean(product.free_shipping));
     setCodEligible(true);
     setMode('form');
   };
@@ -397,6 +399,7 @@ export default function ProductsManagement() {
         status: finalStatus,
         is_featured: isFeatured,
         is_new_arrival: isNewArrival,
+        free_shipping: freeShipping,
       };
 
       const url = editingId ? `/api/admin/products/${editingId}` : '/api/admin/products';
@@ -920,7 +923,7 @@ export default function ProductsManagement() {
                 { label: 'New Arrival', val: isNewArrival, set: setIsNewArrival },
                 { label: 'COD Eligible', val: codEligible, set: setCodEligible },
               ].map((row) => (
-                <label
+                <><label
                   key={row.label}
                   className="flex items-center justify-between py-1 text-sm font-medium text-[#0B1F3A]"
                 >
@@ -932,6 +935,15 @@ export default function ProductsManagement() {
                     className="h-4 w-4 accent-[#0B1F3A]"
                   />
                 </label>
+              <label className="flex items-center gap-2.5 rounded-lg border border-[#D8D2C5] bg-white px-3.5 py-2.5 text-sm text-[#0B1F3A] cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={freeShipping}
+                  onChange={(e) => setFreeShipping(e.target.checked)}
+                  className="h-4 w-4 rounded border-[#D8D2C5] accent-[#0B1F3A]"
+                />
+                <span>Free Delivery</span>
+              </label></>
               ))}
             </div>
           </div>
