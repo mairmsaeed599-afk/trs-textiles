@@ -49,14 +49,34 @@ export function HomePage() {
   const activeBanner = banners[slideIdx] || banners[0];
 
   // Collect up to 6 highlighted fabric subcategories evenly across Men, Women, and Kids (2 per department)
-  const circularCollections = categories
-    .flatMap((cat) =>
-      cat.subcategories
-        .filter((s) => Number(s.product_count || 0) > 0)
-        .slice(0, 2)
-        .map((s) => ({ ...s, parentSlug: cat.slug, parentName: cat.name }))
-    )
-    .slice(0, 6);
+  const circularCollections = [
+    ...categories
+      .filter((cat) => cat.is_active !== false)
+      .map((cat) => ({
+        id: `cat-${cat.id}`,
+        name: cat.name,
+        slug: cat.slug,
+        image_url: cat.image_url,
+        product_count: Number(cat.product_count || 0),
+        parentSlug: cat.slug,
+        parentName: 'Main Category',
+        to: `/category/${encodeURIComponent(cat.slug)}`,
+      })),
+    ...categories.flatMap((cat) =>
+      (cat.subcategories || [])
+        .filter((s) => s.is_active !== false)
+        .map((s) => ({
+          id: `sub-${cat.id}-${s.id}`,
+          name: s.name,
+          slug: s.slug,
+          image_url: s.image_url,
+          product_count: Number(s.product_count || 0),
+          parentSlug: cat.slug,
+          parentName: cat.name,
+          to: `/category/${encodeURIComponent(cat.slug)}?subcategory=${encodeURIComponent(s.slug)}`,
+        }))
+    ),
+  ];
 
   const showcaseProducts =
     showcaseTab === 'featured'
@@ -192,11 +212,11 @@ export function HomePage() {
               </Link>
             </div>
 
-            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-6">
+            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-6">
               {circularCollections.map((col) => (
                 <Link
                   key={col.id}
-                  to={`/category/${col.parentSlug}?subcategory=${encodeURIComponent(col.slug)}`}
+                    to={col.to}
                   className="group flex flex-col items-center text-center"
                 >
                   <div className="w-32 h-32 sm:w-36 sm:h-36 rounded-full overflow-hidden border-2 border-[#E5E0D6] group-hover:border-[#C9A227] transition-colors bg-[#F1ECE3] mb-3.5">

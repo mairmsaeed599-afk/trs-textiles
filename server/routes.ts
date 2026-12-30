@@ -1037,9 +1037,13 @@ router.get(
 
     if (subcategory) {
       const subRegex = new RegExp(`^${escapeRegex(subcategory)}$`, 'i');
-      const subDocs = await SubcategoryModel.find({
+      const subQuery: Record<string, unknown> = {
         $or: [{ slug: subcategory }, { name: subRegex }],
-      })
+      };
+      if (typeof filter.category_id === 'number') {
+        subQuery.category_id = filter.category_id;
+      }
+      const subDocs = await SubcategoryModel.find(subQuery)
         .select({ id: 1 })
         .lean();
       if (subDocs.length === 0) {
