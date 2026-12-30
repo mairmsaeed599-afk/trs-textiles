@@ -195,25 +195,65 @@ async function getSettingsMap(): Promise<Record<string, string>> {
 }
 
 async function getCategoriesWithSubs(includeInactive = false) {
+  const pickProductImage = (p: any): string => {
+    if (Array.isArray(p?.images)) {
+      for (const img of p.images) {
+        if (typeof img === 'string' && img.trim()) return img.trim();
+        if (img && typeof img.url === 'string' && img.url.trim()) return img.url.trim();
+      }
+    }
+    if (typeof p?.image_url === 'string' && p.image_url.trim()) return p.image_url.trim();
+    if (typeof p?.image === 'string' && p.image.trim()) return p.image.trim();
+    return '';
+  };
+
+  const resolveImage = (explicit: unknown, fallback: string): string => {
+    if (typeof explicit === 'string' && explicit.trim()) return explicit.trim();
+    return fallback || '';
+  };
+
   if (!isDbConnected()) {
     const seed = getSeedCatalog();
     const countBySub = new Map<number, number>();
+    const imgBySub = new Map<number, string>();
+    const imgByCat = new Map<number, string>();
+
     for (const p of seed.products) {
       if (p.status === 'active') {
-        if (p.subcategory_id !== null) countBySub.set(p.subcategory_id, (countBySub.get(p.subcategory_id) || 0) + 1);
+        if (p.subcategory_id !== null) {
+          countBySub.set(p.subcategory_id, (countBySub.get(p.subcategory_id) || 0) + 1);
+        }
+        const pImg = pickProductImage(p);
+        if (pImg) {
+          if (p.subcategory_id !== null && !imgBySub.has(p.subcategory_id)) {
+            imgBySub.set(p.subcategory_id, pImg);
+          }
+          if (p.category_id !== null && !imgByCat.has(p.category_id)) {
+            imgByCat.set(p.category_id, pImg);
+          }
+        }
       }
     }
-    return seed.categories.map((c) => {
+
+    return seed.categories.map((c: any) => {
       const childSubs = seed.subcategories
-        .filter((s) => s.category_id === c.id)
-        .map((s) => ({
-          ...s,
-          is_active: Boolean(s.is_active),
-          product_count: countBySub.get(s.id) || 0,
-        }));
-      const totalProducts = childSubs.reduce((acc, s) => acc + s.product_count, 0);
+        .filter((s: any) => s.category_id === c.id)
+        .map((s: any) => {
+          const fallbackImg = imgBySub.get(s.id) || imgByCat.get(c.id) || '';
+          const imageUrl = resolveImage(s.image_url ?? s.image, fallbackImg);
+          return {
+            ...s,
+            image_url: imageUrl,
+            is_active: Boolean(s.is_active),
+            product_count: countBySub.get(s.id) || 0,
+          };
+        });
+      const totalProducts = childSubs.reduce((acc: number, s: any) => acc + s.product_count, 0);
+      const subFallbackImg = childSubs.find((s: any) => s.image_url)?.image_url || '';
+      const catFallbackImg = imgByCat.get(c.id) || subFallbackImg || '';
       return {
         ...c,
+        image_url: resolveImage(c.image_url ?? c.image, catFallbackImg),
         is_active: Boolean(c.is_active),
         product_count: totalProducts,
         subcategories: childSubs,
@@ -224,35 +264,61 @@ async function getCategoriesWithSubs(includeInactive = false) {
   const catFilter = includeInactive ? {} : { is_active: true };
   const subFilter = includeInactive ? {} : { is_active: true };
 
-  const [cats, subs, counts] = await Promise.all([
+  const [cats, subs, counts, sampleProducts] = await Promise.all([
     CategoryModel.find(catFilter).sort({ sort_order: 1, id: 1 }).lean(),
     SubcategoryModel.find(subFilter).sort({ sort_order: 1, id: 1 }).lean(),
     ProductModel.aggregate<{ _id: number; count: number }>([
       { $match: { status: 'active' } },
       { $group: { _id: '$subcategory_id', count: { $sum: 1 } } },
     ]),
+    ProductModel.find({ status: 'active' })
+      .sort({ is_featured: -1, created_at: -1, id: -1 })
+      .select({ category_id: 1, subcategory_id: 1, images: 1, image_url: 1, image: 1 })
+      .lean(),
   ]);
 
   const countBySub = new Map<number, number>(counts.map((c) => [Number(c._id), Number(c.count)]));
+  const imgBySub = new Map<number, string>();
+  const imgByCat = new Map<number, string>();
 
-  return cats.map((c) => {
+  for (const p of sampleProducts as any[]) {
+    const pImg = pickProductImage(p);
+    if (!pImg) continue;
+    if (p.subcategory_id !== null && p.subcategory_id !== undefined) {
+      const subId = Number(p.subcategory_id);
+      if (!imgBySub.has(subId)) imgBySub.set(subId, pImg);
+    }
+    if (p.category_id !== null && p.category_id !== undefined) {
+      const catId = Number(p.category_id);
+      if (!imgByCat.has(catId)) imgByCat.set(catId, pImg);
+    }
+  }
+
+  return cats.map((c: any) => {
     const childSubs = subs
-      .filter((s) => s.category_id === c.id)
-      .map((s) => ({
-        ...s,
-        is_active: Boolean(s.is_active),
-        product_count: countBySub.get(s.id) || 0,
-      }));
-    const totalProducts = childSubs.reduce((acc, s) => acc + s.product_count, 0);
+      .filter((s: any) => s.category_id === c.id)
+      .map((s: any) => {
+        const fallbackImg = imgBySub.get(Number(s.id)) || imgByCat.get(Number(c.id)) || '';
+        const imageUrl = resolveImage(s.image_url ?? s.image, fallbackImg);
+        return {
+          ...s,
+          image_url: imageUrl,
+          is_active: Boolean(s.is_active),
+          product_count: countBySub.get(Number(s.id)) || 0,
+        };
+      });
+    const totalProducts = childSubs.reduce((acc: number, s: any) => acc + s.product_count, 0);
+    const subFallbackImg = childSubs.find((s: any) => s.image_url)?.image_url || '';
+    const catFallbackImg = imgByCat.get(Number(c.id)) || subFallbackImg || '';
     return {
       ...c,
+      image_url: resolveImage(c.image_url ?? c.image, catFallbackImg),
       is_active: Boolean(c.is_active),
       product_count: totalProducts,
       subcategories: childSubs,
     };
   });
 }
-
 async function hydrateProducts(
   products: Array<Omit<ProductDoc, 'free_shipping'> & { free_shipping?: boolean }>,
   includeRatings = false

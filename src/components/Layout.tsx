@@ -276,14 +276,6 @@ export function Layout({ children }: { children: React.ReactNode }) {
             >
               New Arrivals
             </Link>
-            <Link
-              to="/sale"
-              className={`whitespace-nowrap transition-colors hover:text-[#C9A227] ${
-                location.pathname === '/sale' ? 'text-[#C9A227]' : 'text-white'
-              }`}
-            >
-              Sale
-            </Link>
           </nav>
         </div>
         
