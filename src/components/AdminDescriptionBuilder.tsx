@@ -1,174 +1,127 @@
-﻿import React, { useEffect, useMemo, useState } from "react";
-
-export interface DescriptionSectionItem {
-  id: string;
-  label: string;
-  content: string;
-  fabric?: string;
-  isCustom?: boolean;
-}
+﻿import React, { useEffect, useRef, useState } from "react";
 
 interface Props {
   value: string;
   onChange: (serialized: string) => void;
 }
 
-const DEFAULT_SECTIONS: Omit<DescriptionSectionItem, "id">[] = [
-  { label: "Product Detail:", content: "" },
-  { label: "SHIRT", content: "", fabric: "" },
-  { label: "TROUSERS", content: "", fabric: "" },
-  { label: "DUPATTA", content: "", fabric: "" },
-  { label: "Note:", content: "" },
-];
-
-function serializeSections(items: DescriptionSectionItem[]): string {
-  const parts: string[] = [];
-  for (const item of items) {
-    const label = item.label.trim();
-    const content = item.content.trim();
-    const fabric = (item.fabric ?? "").trim();
-    if (!label && !content && !fabric) continue;
-
-    if (label) parts.push(label);
-    if (content) parts.push(content);
-    if (fabric) parts.push(`Fabric: ${fabric}`);
-  }
-  return parts.join("\n");
-}
-
-function parseInitial(raw: string): DescriptionSectionItem[] {
-  if (!raw || !raw.trim()) {
-    return DEFAULT_SECTIONS.map((s, idx) => ({ ...s, id: `def-${idx}` }));
-  }
-  return [
-    { id: "raw-0", label: "Product Detail:", content: raw.trim(), isCustom: false },
-  ];
-}
+const DEFAULT_TEMPLATE = [
+  "Product Detail:",
+  "",
+  "SHIRT",
+  "",
+  "Fabric: ",
+  "",
+  "TROUSERS",
+  "",
+  "Fabric: ",
+  "",
+  "DUPATTA",
+  "",
+  "Fabric: ",
+  "",
+  "Note:",
+  "",
+].join("\n");
 
 export default function AdminDescriptionBuilder({ value, onChange }: Props) {
-  const [sections, setSections] = useState<DescriptionSectionItem[]>(() =>
-    parseInitial(value)
-  );
+  const editorRef = useRef<HTMLTextAreaElement | null>(null);
   const [newLabel, setNewLabel] = useState("");
-  const [hydrated, setHydrated] = useState(false);
+  const [draft, setDraft] = useState<string>(() =>
+    value && value.trim() ? value : DEFAULT_TEMPLATE
+  );
 
   useEffect(() => {
-    if (!hydrated && value) {
-      setSections(parseInitial(value));
-      setHydrated(true);
+    if (value && value !== draft && document.activeElement !== editorRef.current) {
+      setDraft(value);
     }
-  }, [value, hydrated]);
+  }, [value]);
 
-  const serialized = useMemo(() => serializeSections(sections), [sections]);
-
-  useEffect(() => {
-    if (serialized !== value) {
-      onChange(serialized);
-    }
-  }, [serialized, value, onChange]);
-
-  const updateItem = (id: string, patch: Partial<DescriptionSectionItem>) => {
-    setSections((prev) =>
-      prev.map((item) => (item.id === id ? { ...item, ...patch } : item))
-    );
+  const handleDraftChange = (next: string) => {
+    setDraft(next);
+    onChange(next);
   };
 
   const addCustomLabel = () => {
     const clean = newLabel.trim();
     if (!clean) return;
-    setSections((prev) => [
-      ...prev,
-      {
-        id: `custom-${Date.now()}`,
-        label: clean,
-        content: "",
-        fabric: "",
-        isCustom: true,
-      },
-    ]);
+    const base = draft.trimEnd();
+    const next = `${base}${base ? "\n\n" : ""}${clean}\n`;
+    setDraft(next);
+    onChange(next);
     setNewLabel("");
+    requestAnimationFrame(() => editorRef.current?.focus());
   };
 
-  const removeItem = (id: string) => {
-    setSections((prev) => prev.filter((item) => item.id !== id));
+  const insertPreset = (label: string) => {
+    const base = draft.trimEnd();
+    const snippet = /^fabric:?$/i.test(label) ? "Fabric: " : `${label}\n`;
+    const next = `${base}${base ? "\n\n" : ""}${snippet}`;
+    setDraft(next);
+    onChange(next);
+    requestAnimationFrame(() => editorRef.current?.focus());
   };
-
-  const supportsFabric = (label: string) =>
-    /^(SHIRT|TROUSERS|DUPATTA)$/i.test(label.trim());
 
   return (
-    <div className="space-y-3 rounded-lg border border-slate-200 bg-white p-4">
-      <div className="flex items-center justify-between">
+    <div className="space-y-3 rounded-xl border border-[#D8D2C5] bg-white p-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <p className="text-sm font-semibold text-slate-900">Product Description</p>
+          <p className="text-sm font-semibold text-[#0B1F3A]">Product Description</p>
           <p className="text-xs text-slate-500">
-            All labels are optional — fill only what you need before saving.
+            Format details with headings (Product Detail:, SHIRT, TROUSERS, DUPATTA, Note:). All labels are optional.
           </p>
+        </div>
+        <div className="flex flex-wrap gap-1.5">
+          {["Product Detail:", "SHIRT", "TROUSERS", "DUPATTA", "Fabric:", "Note:"].map(
+            (lbl) => (
+              <button
+                key={lbl}
+                type="button"
+                onClick={() => insertPreset(lbl)}
+                className="rounded-md border border-[#D8D2C5] bg-[#FAF8F5] px-2 py-1 text-[11px] font-medium text-[#0B1F3A] hover:bg-[#EFECE6]"
+              >
+                + {lbl.replace(":", "")}
+              </button>
+            )
+          )}
         </div>
       </div>
 
-      <div className="space-y-3">
-        {sections.map((sec) => (
-          <div
-            key={sec.id}
-            className="space-y-2 rounded-md border border-slate-100 bg-slate-50/60 p-3"
-          >
-            <div className="flex items-center justify-between gap-2">
-              <input
-                type="text"
-                value={sec.label}
-                onChange={(e) => updateItem(sec.id, { label: e.target.value })}
-                placeholder="Label (e.g. SHIRT, CARE:)"
-                className="w-full max-w-xs rounded border border-slate-200 bg-white px-2.5 py-1 text-xs font-semibold text-slate-900"
-              />
-              {sec.isCustom && (
-                <button
-                  type="button"
-                  onClick={() => removeItem(sec.id)}
-                  className="text-xs text-red-600 hover:underline"
-                >
-                  Remove
-                </button>
-              )}
-            </div>
+      <textarea
+        ref={editorRef}
+        rows={16}
+        value={draft}
+        onChange={(e) => handleDraftChange(e.target.value)}
+        placeholder={DEFAULT_TEMPLATE}
+        className="min-h-[340px] w-full rounded-lg border border-[#D8D2C5] bg-white px-4 py-3 text-sm leading-relaxed text-[#0B1F3A] outline-none focus:border-[#0B1F3A]"
+      />
 
-            <textarea
-              rows={2}
-              value={sec.content}
-              onChange={(e) => updateItem(sec.id, { content: e.target.value })}
-              placeholder={`Details for ${sec.label || "section"} (optional)`}
-              className="w-full rounded border border-slate-200 bg-white px-3 py-1.5 text-sm text-slate-800"
-            />
-
-            {supportsFabric(sec.label) && (
-              <input
-                type="text"
-                value={sec.fabric ?? ""}
-                onChange={(e) => updateItem(sec.id, { fabric: e.target.value })}
-                placeholder="Fabric (optional, e.g. Premium Viscose)"
-                className="w-full rounded border border-slate-200 bg-white px-3 py-1.5 text-xs text-slate-700"
-              />
-            )}
-          </div>
-        ))}
-      </div>
-
-      <div className="flex flex-wrap items-center gap-2 pt-1">
+      <div className="flex flex-wrap items-center gap-2">
         <input
           type="text"
           value={newLabel}
           onChange={(e) => setNewLabel(e.target.value)}
-          placeholder="Custom label (e.g. CARE INSTRUCTIONS)"
-          className="flex-1 min-w-[200px] rounded border border-slate-300 px-3 py-1.5 text-sm"
+          onKeyDown={(e) => {
+            if (e.key === "Enter") {
+              e.preventDefault();
+              addCustomLabel();
+            }
+          }}
+          placeholder="Custom label (e.g. CARE INSTRUCTIONS, SIZE GUIDE)"
+          className="min-w-[220px] flex-1 rounded-lg border border-[#D8D2C5] px-3 py-2 text-sm text-[#0B1F3A] outline-none focus:border-[#0B1F3A]"
         />
         <button
           type="button"
           onClick={addCustomLabel}
-          className="rounded bg-slate-900 px-3.5 py-1.5 text-xs font-medium text-white hover:bg-slate-800"
+          className="rounded-lg bg-[#0B1F3A] px-4 py-2 text-xs font-semibold text-white hover:bg-[#16325B]"
         >
           + Add Another Label
         </button>
       </div>
+
+      <p className="text-[11px] text-slate-500">
+        Tip: Leave any section blank if not needed — saving never blocks on empty labels.
+      </p>
     </div>
   );
 }
