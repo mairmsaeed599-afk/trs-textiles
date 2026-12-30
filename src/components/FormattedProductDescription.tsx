@@ -4,15 +4,12 @@ interface Props {
   description?: string | null;
 }
 
-const LABELS = [
-  "Product Detail:",
-  "SHIRT",
-  "TROUSERS",
-  "DUPATTA",
-  "Note:",
-];
+const STANDALONE_HEADING =
+  /^(?:\*{0,2})(product detail|shirt|trousers|dupatta|note)(?::|\*{0,2})?$/i;
+const CUSTOM_HEADING =
+  /^(?:\*{0,2})([A-Z][A-Z0-9\s/&()-]{1,32}:)(?:\*{0,2})$/;
 
-function cleanLine(text: string): string {
+function cleanText(text: string): string {
   return text
     .replace(/\*DUPATTA\*/gi, "DUPATTA")
     .replace(/\bSilK\b/g, "Silk")
@@ -20,66 +17,74 @@ function cleanLine(text: string): string {
     .trim();
 }
 
+function normalizeHeading(raw: string): string {
+  const t = raw.replace(/^\*+|\*+$/g, "").trim();
+  if (/^product detail:?$/i.test(t)) return "Product Detail:";
+  if (/^note:?$/i.test(t)) return "Note:";
+  if (/^(shirt|trousers|dupatta):?$/i.test(t)) {
+    return t.replace(/:$/, "").toUpperCase();
+  }
+  return t;
+}
+
 export default function FormattedProductDescription({ description }: Props) {
   if (!description) return null;
 
-  const normalized = description
+  const lines = description
     .replace(/\r\n/g, "\n")
-    .replace(/\s+/g, " ")
-    .replace(
-      /\s*(Product Detail:|\*?DUPATTA\*?|SHIRT|TROUSERS|Note:)\s*/gi,
-      (_m, label: string) => {
-        const cleanLabel = label.replace(/\*/g, "");
-        if (/^product detail:?$/i.test(cleanLabel)) return "\nProduct Detail:\n";
-        if (/^note:?$/i.test(cleanLabel)) return "\nNote:\n";
-        return `\n${cleanLabel.toUpperCase()}\n`;
-      }
-    )
-    .trim();
-
-  const blocks = normalized
-    .split(/\n{2,}|(?=\n?(?:Product Detail:|SHIRT|TROUSERS|DUPATTA|Note:)(?:\n|$))/i)
-    .map((b) => b.trim())
+    .split("\n")
+    .map((l) => l.trim())
     .filter(Boolean);
+
+  const sections: { heading?: string; lines: string[] }[] = [];
+  let current: { heading?: string; lines: string[] } = { lines: [] };
+
+  for (const rawLine of lines) {
+    const cleaned = cleanText(rawLine);
+    if (!cleaned) continue;
+
+    if (STANDALONE_HEADING.test(cleaned) || CUSTOM_HEADING.test(cleaned)) {
+      if (current.heading || current.lines.length > 0) {
+        sections.push(current);
+      }
+      current = { heading: normalizeHeading(cleaned), lines: [] };
+      continue;
+    }
+
+    current.lines.push(cleaned);
+  }
+
+  if (current.heading || current.lines.length > 0) {
+    sections.push(current);
+  }
 
   return (
     <div className="space-y-4 text-sm leading-relaxed text-[#4A5568]">
-      {blocks.map((block, idx) => {
-        const lines = block.split("\n").map(cleanLine).filter(Boolean);
-        const heading = lines[0] ?? "";
-        const isHeading = LABELS.some(
-          (l) => l.toLowerCase() === heading.toLowerCase()
-        );
-        const bodyLines = isHeading ? lines.slice(1) : lines;
-
-        return (
-          <div key={idx} className="space-y-1">
-            {isHeading && (
-              <p className="text-xs font-semibold tracking-wide text-[#0B1F3A]">
-                {heading}
-              </p>
-            )}
-            {bodyLines.map((line, i) => {
-              const fabricMatch = line.match(/^(Fabric:\s*)(.+)$/i);
-              if (fabricMatch) {
-                return (
-                  <p key={i} className="text-sm text-[#4A5568]">
-                    <span className="font-semibold text-[#0B1F3A]">
-                      {fabricMatch[1].replace(/fabric:/i, "Fabric:")}
-                    </span>
-                    {fabricMatch[2]}
-                  </p>
-                );
-              }
+      {sections.map((sec, idx) => (
+        <div key={idx} className="space-y-1">
+          {sec.heading && (
+            <p className="text-sm font-bold tracking-wide text-[#0B1F3A]">
+              {sec.heading}
+            </p>
+          )}
+          {sec.lines.map((line, i) => {
+            const fabricMatch = line.match(/^(Fabric:\s*)(.+)$/i);
+            if (fabricMatch) {
               return (
                 <p key={i} className="text-sm text-[#4A5568]">
-                  {line}
+                  <span className="font-bold text-[#0B1F3A]">Fabric: </span>
+                  {fabricMatch[2]}
                 </p>
               );
-            })}
-          </div>
-        );
-      })}
+            }
+            return (
+              <p key={i} className="text-sm text-[#4A5568]">
+                {line}
+              </p>
+            );
+          })}
+        </div>
+      ))}
     </div>
   );
 }
