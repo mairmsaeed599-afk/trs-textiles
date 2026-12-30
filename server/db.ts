@@ -30,6 +30,21 @@ export function isDbConnected(): boolean {
   return mongoose.connection.readyState === 1;
 }
 
+let connectInFlight: Promise<void> | null = null;
+
+export async function ensureDbConnected(): Promise<boolean> {
+  if (isDbConnected()) {
+    return true;
+  }
+  if (!connectInFlight) {
+    connectInFlight = initDatabase().finally(() => {
+      connectInFlight = null;
+    });
+  }
+  await connectInFlight;
+  return mongoose.connection.readyState === 1;
+}
+
 export function getDbError(): string | null {
   return dbConnectionError;
 }
@@ -1065,4 +1080,6 @@ async function seedInitialData(): Promise<void> {
 
   console.info('[TRS MongoDB] Seeded initial catalog (3 categories, 38 subcategories, 23 products).');
 }
+
+
 

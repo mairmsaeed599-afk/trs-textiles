@@ -1,4 +1,4 @@
-import mongoose from 'mongoose';
+﻿import mongoose from 'mongoose';
 import os from 'node:os';
 import reviewsRouter from './routes/reviews.js';
 import crypto from 'node:crypto';
@@ -6,7 +6,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import express, { type NextFunction, type Request, type Response } from 'express';
 import multer from 'multer';
-import { initDatabase,  escapeRegex, getDbError, getSeedCatalog, isDbConnected  } from './db.js';
+import { initDatabase, ensureDbConnected, escapeRegex, getDbError, getSeedCatalog, isDbConnected } from './db.js';
 import {
   BannerModel,
   BrandModel,
@@ -157,7 +157,7 @@ router.use(async (req: Request, res: Response, next: NextFunction) => {
     return;
   }
   if (!isDbConnected()) {
-    await initDatabase();
+    await ensureDbConnected().catch(() => false);
   }
   if (!isDbConnected()) {
     res.status(503).json({
@@ -3789,6 +3789,8 @@ router.post(
     res.json({ valid: true, promo, discountAmount });
   })
 )
+
+
 
 
 
