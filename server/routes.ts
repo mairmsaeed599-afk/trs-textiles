@@ -2904,6 +2904,34 @@ router.patch(
     res.json({ ok: true });
   })
 );
+router.delete(
+  '/admin/orders/:id',
+  requireAdmin,
+  wrap(async (req, res) => {
+    const id = Number(req.params.id);
+    if (!Number.isFinite(id)) {
+      res.status(400).json({ error: 'Invalid order id.' });
+      return;
+    }
+    const existing = await OrderModel.findOne({ id }).lean();
+    if (!existing) {
+      res.status(404).json({ error: 'Order not found.' });
+      return;
+    }
+    if (existing.order_status !== 'cancelled') {
+      for (const item of existing.items || []) {
+        if (item.product_id) {
+          await ProductModel.updateOne(
+            { id: item.product_id },
+            { $inc: { stock_quantity: item.quantity }, $set: { updated_at: nowIso() } }
+          );
+        }
+      }
+    }
+    await OrderModel.deleteOne({ id });
+    res.json({ ok: true });
+  })
+);
 
 // Admin Customers
 router.get(
