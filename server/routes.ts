@@ -157,8 +157,18 @@ router.use(async (req: Request, res: Response, next: NextFunction) => {
     return;
   }
   if (!isDbConnected()) {
-    await ensureDbConnected().catch(() => false);
-  }
+      const categories = await getCategoriesWithSubs(false).catch(() => []);
+      res.json({
+        categories,
+        banners: [],
+        brands: [],
+        featuredProducts: [],
+        newArrivals: [],
+        saleProducts: [],
+        settings: {},
+      });
+      return;
+    }
   if (!isDbConnected()) {
     res.status(503).json({
       error:
@@ -1162,27 +1172,7 @@ router.get(
     const numericId = /^\d+$/.test(slug) ? Number(slug) : null;
 
     if (!isDbConnected()) {
-      const seed = getSeedCatalog();
-      const row = seed.products.find(
-        (p) => p.slug === slug || (numericId !== null && p.id === numericId)
-      );
-      if (!row) {
-        res.status(404).json({ error: 'Product not found.' });
-        return;
-      }
-      const reviews = seed.reviews.filter((r) => r.product_id === row.id && r.status === 'approved');
-      const relatedRaw = seed.products
-        .filter((p) => p.category_id === row.category_id && p.id !== row.id)
-        .slice(0, 4);
-      const [hydratedList, relatedProducts] = await Promise.all([
-        hydrateProducts([row], false),
-        hydrateProducts(relatedRaw, false),
-      ]);
-      res.json({
-        product: hydratedList[0],
-        reviews,
-        relatedProducts,
-      });
+      res.status(404).json({ error: 'Product not found' });
       return;
     }
 
