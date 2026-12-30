@@ -194,6 +194,56 @@ async function getSettingsMap(): Promise<Record<string, string>> {
   return map;
 }
 
+const routeCache = new Map<string, { expiresAt: number; staleUntil: number; data: unknown }>();
+const routeInFlight = new Map<string, Promise<unknown>>();
+
+async function withRouteCache<T>(
+  key: string,
+  ttlMs: number,
+  staleMs: number,
+  loader: () => Promise<T>,
+  fallback: T,
+): Promise<T> {
+  const now = Date.now();
+  const hit = routeCache.get(key);
+  if (hit && hit.expiresAt > now) {
+    return hit.data as T;
+  }
+
+  let pending = routeInFlight.get(key) as Promise<T> | undefined;
+  if (!pending) {
+    pending = loader()
+      .then((data) => {
+        const tNow = Date.now();
+        routeCache.set(key, {
+          data,
+          expiresAt: tNow + ttlMs,
+          staleUntil: tNow + ttlMs + staleMs,
+        });
+        return data;
+      })
+      .finally(() => {
+        routeInFlight.delete(key);
+      });
+    routeInFlight.set(key, pending);
+  }
+
+  try {
+    return await Promise.race([
+      pending,
+      new Promise<T>((_, reject) =>
+        setTimeout(() => reject(new Error('route-cache-race-timeout')), 6500),
+      ),
+    ]);
+  } catch {
+    const latest = routeCache.get(key);
+    if (latest && latest.staleUntil > Date.now()) {
+      return latest.data as T;
+    }
+    return fallback;
+  }
+}
+
 async function getCategoriesWithSubs(includeInactive = false) {
   const pickProductImage = (p: any): string => {
     if (Array.isArray(p?.images)) {
@@ -973,7 +1023,14 @@ router.get(
 router.get(
   '/categories',
   wrap(async (_req, res) => {
-    res.json({ categories: await getCategoriesWithSubs(false) });
+    const categories = await withRouteCache(
+      'categories:active',
+      60_000,
+      15 * 60_000,
+      () => getCategoriesWithSubs(false),
+      [],
+    );
+    res.json({ categories });
   })
 );
 
