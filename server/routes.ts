@@ -1,4 +1,4 @@
-﻿import mongoose from 'mongoose';
+import mongoose from 'mongoose';
 import os from 'node:os';
 import reviewsRouter from './routes/reviews.js';
 import crypto from 'node:crypto';
@@ -896,6 +896,7 @@ router.get(
         hydrateProducts(saleRaw),
       ]);
 
+      res.set('Cache-Control', 'public, max-age=30, stale-while-revalidate=120');
       res.json({
         categories,
         banners,
@@ -954,9 +955,10 @@ router.get(
       social_tiktok: TIKTOK_URL,
     };
 
-    res.json({
-      categories,
-      banners,
+    res.set('Cache-Control', 'public, max-age=30, stale-while-revalidate=120');
+      res.json({
+        categories,
+        banners,
       brands,
       featuredProducts,
       newArrivals,
