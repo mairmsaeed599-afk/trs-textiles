@@ -273,8 +273,7 @@ async function getCategoriesWithSubs(includeInactive = false) {
     ]),
     ProductModel.find({ status: 'active' })
       .sort({ is_featured: -1, created_at: -1, id: -1 })
-      .select({ category_id: 1, subcategory_id: 1, images: { $slice: 1 }, image_url: 1, image: 1 })
-      .limit(120)
+      .select({ category_id: 1, subcategory_id: 1, images: 1, image_url: 1, image: 1 })
       .lean(),
   ]);
 
@@ -930,10 +929,9 @@ router.get(
         ProductModel.find({ status: 'active', is_new_arrival: true }).sort({ created_at: -1, id: -1 }).limit(8).lean()
       ),
       safeStep('saleRaw', [], () =>
-        ProductModel.find({ status: 'active', discount_price: { $gt: 0 } })
-          .select({ id: 1, name: 1, slug: 1, price: 1, discount_price: 1, category_id: 1, subcategory_id: 1, images: { $slice: 1 }, image_url: 1, image: 1, created_at: 1 })
+        ProductModel.find({ status: 'active' })
           .sort({ created_at: -1, id: -1 })
-          .limit(24)
+          .limit(50)
           .lean()
       ),
       safeStep('settings', {}, () => getSettingsMap()),
