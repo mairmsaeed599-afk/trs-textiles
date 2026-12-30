@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import FormattedProductDescription from "../components/FormattedProductDescription";
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import ProductReviews from '../components/ProductReviews';
 import {
@@ -275,9 +276,7 @@ export function ProductDetailPage() {
             </div>
           </div>
 
-          <p className="text-sm sm:text-[15px] text-[#0B1F3A]/80 leading-relaxed">
-            {product.description}
-          </p>
+          <FormattedProductDescription description={product.description} />
 
           {/* Shade / Color Selector */}
           {product.colors.length > 0 && (
