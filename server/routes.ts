@@ -190,7 +190,7 @@ async function getCategoriesWithSubs(includeInactive = false) {
     const countBySub = new Map<number, number>();
     for (const p of seed.products) {
       if (p.status === 'active') {
-        countBySub.set(p.subcategory_id, (countBySub.get(p.subcategory_id) || 0) + 1);
+        if (p.subcategory_id !== null) countBySub.set(p.subcategory_id, (countBySub.get(p.subcategory_id) || 0) + 1);
       }
     }
     return seed.categories.map((c) => {
@@ -276,7 +276,7 @@ async function hydrateProducts(
 
     return products.map((p) => {
       const cat = catMap.get(p.category_id);
-      const sub = subMap.get(p.subcategory_id);
+      const sub = p.subcategory_id !== null ? subMap.get(p.subcategory_id) : undefined;
       const brand = p.brand_id ? brandMap.get(p.brand_id) : undefined;
       const ratingInfo = ratingMap.get(p.id);
       return {
@@ -326,7 +326,7 @@ async function hydrateProducts(
 
   return products.map((p) => {
     const cat = catMap.get(p.category_id);
-    const sub = subMap.get(p.subcategory_id);
+    const sub = p.subcategory_id !== null ? subMap.get(p.subcategory_id) : undefined;
     const brand = p.brand_id ? brandMap.get(p.brand_id) : undefined;
     const ratingInfo = ratingMap.get(p.id);
     return {
@@ -942,7 +942,7 @@ router.get(
             .filter((s) => s.slug === subcategory || s.name.toLowerCase() === subLower)
             .map((s) => s.id)
         );
-        list = list.filter((p) => subIds.has(p.subcategory_id));
+        list = list.filter((p) => p.subcategory_id !== null && subIds.has(p.subcategory_id));
       }
       if (fabric) {
         const fabLower = fabric.toLowerCase();
@@ -970,7 +970,7 @@ router.get(
             p.description.toLowerCase().includes(sLower) ||
             p.fabric_type.toLowerCase().includes(sLower) ||
             p.sku.toLowerCase().includes(sLower) ||
-            matchedSubIds.has(p.subcategory_id)
+            (p.subcategory_id !== null && matchedSubIds.has(p.subcategory_id))
         );
       }
       if (featured) list = list.filter((p) => p.is_featured);

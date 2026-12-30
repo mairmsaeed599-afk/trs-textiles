@@ -136,7 +136,7 @@ async function getStoreContextSnapshot(currentPath?: string) {
 
   for (const row of productRows) {
     const cat = catById.get(row.category_id);
-    const sub = subById.get(row.subcategory_id);
+    const sub = row.subcategory_id !== null ? subById.get(row.subcategory_id) : undefined;
     const categoryName = cat?.name || '';
     const subcategoryName = sub?.name || '';
     const images = Array.isArray(row.images) ? row.images : [];
@@ -185,7 +185,7 @@ async function getStoreContextSnapshot(currentPath?: string) {
     const match = productRows.find((r) => String(r.slug) === slug);
     if (match) {
       const cat = catById.get(match.category_id);
-      const sub = subById.get(match.subcategory_id);
+      const sub = match.subcategory_id !== null ? subById.get(match.subcategory_id) : undefined;
       viewingProductInfo = `\nCUSTOMER IS CURRENTLY VIEWING PRODUCT:\nName: ${match.name} (slug: ${match.slug}, SKU: ${match.sku})\nCategory: ${cat?.name || ''} > ${sub?.name || ''}\nFabric: ${match.fabric_type}\nDetails: ${match.fabric_details}\nDescription: ${match.description}\nPrice: Rs. ${Number(match.discount_price || match.price).toLocaleString()}\n`;
     }
   }
