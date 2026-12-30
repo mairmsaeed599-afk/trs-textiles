@@ -274,6 +274,8 @@ async function getCategoriesWithSubs(includeInactive = false) {
     ProductModel.find({ status: 'active' })
       .sort({ is_featured: -1, created_at: -1, id: -1 })
       .select({ category_id: 1, subcategory_id: 1, images: 1, image_url: 1, image: 1 })
+      .limit(200)
+      .maxTimeMS(8000)
       .lean(),
   ]);
 
