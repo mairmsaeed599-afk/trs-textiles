@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import AdminDescriptionBuilder from "../AdminDescriptionBuilder";
 import {
   AlertCircle,
   ArrowLeft,
@@ -576,15 +577,9 @@ export default function ProductsManagement() {
                 </div>
               </div>
               <div>
-                <label className="mb-1 block text-xs font-semibold text-[#0B1F3A]">
-                  Description <span className="text-rose-600">*</span>
-                </label>
-                <textarea
-                  rows={3}
+                <AdminDescriptionBuilder
                   value={description}
-                  onChange={(e) => setDescription(e.target.value)}
-                  placeholder="Premium quality lawn fabric, perfect for unstitched suits."
-                  className="w-full rounded-lg border border-[#D8D2C5] px-3 py-2 text-sm outline-none focus:border-[#0B1F3A]"
+                  onChange={(nextDesc) => setDescription(nextDesc)}
                 />
               </div>
             </div>
