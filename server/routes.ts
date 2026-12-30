@@ -963,31 +963,58 @@ router.get(
 
     const safeStep = async <T>(step: string, fallback: T, fn: () => Promise<T>): Promise<T> => {
       try {
-        return await fn();
+        return await Promise.race([
+          fn(),
+          new Promise<T>((_, reject) =>
+            setTimeout(() => reject(new Error('storefront-step-timeout:' + step)), 5500),
+          ),
+        ]);
       } catch (err) {
         console.error('[STOREFRONT_FAIL]', step, err instanceof Error ? err.message : err);
         return fallback;
       }
     };
 
-    const [categories, banners, brands, featuredRaw, newRaw, saleRaw, settings] = await Promise.all([
-      safeStep('categories', [], () => getCategoriesWithSubs(false)),
-      safeStep('banners', [], () => BannerModel.find({ is_active: true }).sort({ sort_order: 1, id: 1 }).lean()),
-      safeStep('brands', [], () => BrandModel.find({ is_active: true }).sort({ name: 1 }).lean()),
-      safeStep('featuredRaw', [], () =>
-        ProductModel.find({ status: 'active', is_featured: true }).sort({ created_at: -1, id: -1 }).limit(8).lean()
-      ),
-      safeStep('newRaw', [], () =>
-        ProductModel.find({ status: 'active', is_new_arrival: true }).sort({ created_at: -1, id: -1 }).limit(8).lean()
-      ),
-      safeStep('saleRaw', [], () =>
-        ProductModel.find({ status: 'active' })
-          .sort({ created_at: -1, id: -1 })
-          .limit(50)
-          .lean()
-      ),
-      safeStep('settings', {}, () => getSettingsMap()),
-    ]);
+    const emptyStorefrontTuple = [[], [], [], [], [], [], {}] as const;
+
+    const [categories, banners, brands, featuredRaw, newRaw, saleRaw, settings] = await withRouteCache(
+      'storefront:raw:v1',
+      45_000,
+      15 * 60_000,
+      () =>
+        Promise.all([
+          safeStep('categories', [], () => getCategoriesWithSubs(false)),
+          safeStep('banners', [], () =>
+            BannerModel.find({ is_active: true }).sort({ sort_order: 1, id: 1 }).maxTimeMS(5000).lean(),
+          ),
+          safeStep('brands', [], () =>
+            BrandModel.find({ is_active: true }).sort({ name: 1 }).maxTimeMS(5000).lean(),
+          ),
+          safeStep('featuredRaw', [], () =>
+            ProductModel.find({ status: 'active', is_featured: true })
+              .sort({ created_at: -1, id: -1 })
+              .limit(8)
+              .maxTimeMS(5000)
+              .lean(),
+          ),
+          safeStep('newRaw', [], () =>
+            ProductModel.find({ status: 'active', is_new_arrival: true })
+              .sort({ created_at: -1, id: -1 })
+              .limit(8)
+              .maxTimeMS(5000)
+              .lean(),
+          ),
+          safeStep('saleRaw', [], () =>
+            ProductModel.find({ status: 'active' })
+              .sort({ created_at: -1, id: -1 })
+              .limit(50)
+              .maxTimeMS(5000)
+              .lean(),
+          ),
+          safeStep('settings', {}, () => getSettingsMap()),
+        ]),
+      emptyStorefrontTuple as unknown as [any[], any[], any[], any[], any[], any[], Record<string, string>],
+    );
 
     const sortedSale = [...saleRaw]
       .filter((p) => typeof p.discount_price === 'number' && p.discount_price > 0 && p.discount_price < p.price)
