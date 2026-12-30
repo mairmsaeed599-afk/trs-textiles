@@ -83,9 +83,11 @@ export async function initDatabase(): Promise<void> {
     });
 
     await mongoose.connect(uri, {
-      serverSelectionTimeoutMS: 15000,
-      socketTimeoutMS: 45000,
-      maxPoolSize: 10,
+      serverSelectionTimeoutMS: 5000,
+      socketTimeoutMS: 15000,
+      maxPoolSize: 3,
+      minPoolSize: 0,
+      maxIdleTimeMS: 10000,
       family: 4,
     });
     dbConnectionError = null;
