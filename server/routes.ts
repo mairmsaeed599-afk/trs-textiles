@@ -1192,7 +1192,7 @@ router.get(
     if (category) {
       const catDoc = await CategoryModel.findOne({ slug: category }).select({ id: 1 }).lean();
       if (!catDoc) {
-        const fabrics = (await ProductModel.distinct('fabric_type', { status: 'active' })).filter((f): f is string => typeof f === 'string' && f.trim().length > 0);
+        const fabrics = (await ProductModel.distinct('fabric_type', { status: 'active' }).maxTimeMS(5000)).filter((f): f is string => typeof f === 'string' && f.trim().length > 0);
         res.json({ products: [], fabrics: fabrics.sort(), total: 0, page: 1, limit: 1, totalPages: 1 });
         return;
       }
@@ -1211,7 +1211,7 @@ router.get(
         .select({ id: 1 })
         .lean();
       if (subDocs.length === 0) {
-        const fabrics = (await ProductModel.distinct('fabric_type', { status: 'active' })).filter((f): f is string => typeof f === 'string' && f.trim().length > 0);
+        const fabrics = (await ProductModel.distinct('fabric_type', { status: 'active' }).maxTimeMS(5000)).filter((f): f is string => typeof f === 'string' && f.trim().length > 0);
         res.json({ products: [], fabrics: fabrics.sort(), total: 0, page: 1, limit: 1, totalPages: 1 });
         return;
       }
@@ -1230,7 +1230,7 @@ router.get(
         .select({ id: 1 })
         .lean();
       if (brandDocs.length === 0) {
-        const fabrics = (await ProductModel.distinct('fabric_type', { status: 'active' })).filter((f): f is string => typeof f === 'string' && f.trim().length > 0);
+        const fabrics = (await ProductModel.distinct('fabric_type', { status: 'active' }).maxTimeMS(5000)).filter((f): f is string => typeof f === 'string' && f.trim().length > 0);
         res.json({ products: [], fabrics: fabrics.sort(), total: 0, page: 1, limit: 1, totalPages: 1 });
         return;
       }
@@ -1273,7 +1273,13 @@ router.get(
       filter.$expr = { $and: exprClauses };
     }
 
-    const allMatched = await ProductModel.find(filter).lean();
+    const allMatched = await withRouteCache(
+      'products:matched:' + JSON.stringify({ filter, sort }),
+      30_000,
+      10 * 60_000,
+      () => ProductModel.find(filter).maxTimeMS(5000).lean(),
+      [],
+    );
 
     allMatched.sort((a, b) => {
       switch (sort) {
@@ -1305,7 +1311,13 @@ router.get(
 
     const [hydrated, fabricsRaw] = await Promise.all([
       hydrateProducts(sliced, true),
-      ProductModel.distinct('fabric_type', { status: 'active' }),
+      withRouteCache(
+        'products:fabrics:active',
+        120_000,
+        15 * 60_000,
+        () => ProductModel.distinct('fabric_type', { status: 'active' }).maxTimeMS(5000),
+        [],
+      ),
     ]);
 
     res.json({
