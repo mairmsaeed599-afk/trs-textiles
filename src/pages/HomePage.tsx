@@ -224,7 +224,7 @@ export function HomePage() {
                       src={col.image_url}
                       alt={col.name}
                       fallbackLabel={col.name}
-                      className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+                      className="w-full h-full object-cover object-top transition-transform duration-500 group-hover:scale-105"
                     />
                   </div>
                   <span className="text-sm font-medium text-[#0B1F3A] group-hover:text-[#A68218] transition-colors">
@@ -233,7 +233,7 @@ export function HomePage() {
                       {col.product_count}
                     </sup>
                   </span>
-                  <span className="text-[11px] text-[#0B1F3A]/50 mt-0.5">{col.parentName}</span>
+                  
                 </Link>
               ))}
             </div>
