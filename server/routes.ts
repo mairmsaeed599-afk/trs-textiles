@@ -315,12 +315,12 @@ async function getCategoriesWithSubs(includeInactive = false) {
   const subFilter = includeInactive ? {} : { is_active: true };
 
   const [cats, subs, counts, sampleProducts] = await Promise.all([
-    CategoryModel.find(catFilter).sort({ sort_order: 1, id: 1 }).lean(),
-    SubcategoryModel.find(subFilter).sort({ sort_order: 1, id: 1 }).lean(),
+    CategoryModel.find(catFilter).sort({ sort_order: 1, id: 1 }).maxTimeMS(5000).lean(),
+    SubcategoryModel.find(subFilter).sort({ sort_order: 1, id: 1 }).maxTimeMS(5000).lean(),
     ProductModel.aggregate<{ _id: number; count: number }>([
       { $match: { status: 'active' } },
       { $group: { _id: '$subcategory_id', count: { $sum: 1 } } },
-    ]),
+    ]).option({ maxTimeMS: 5000 }),
     ProductModel.find({ status: 'active' })
       .sort({ is_featured: -1, created_at: -1, id: -1 })
       .select({ category_id: 1, subcategory_id: 1, images: 1, image_url: 1, image: 1 })
@@ -966,7 +966,7 @@ router.get(
         return await Promise.race([
           fn(),
           new Promise<T>((_, reject) =>
-            setTimeout(() => reject(new Error('storefront-step-timeout:' + step)), 5500),
+            setTimeout(() => reject(new Error('storefront-step-timeout:' + step)), 10000),
           ),
         ]);
       } catch (err) {
