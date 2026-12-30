@@ -1,4 +1,4 @@
-﻿import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect } from 'react';
 import FormattedProductDescription from "../components/FormattedProductDescription";
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import {
@@ -414,22 +414,6 @@ export function ProductDetailPage() {
             <WhatsAppIcon className="w-4 h-4" />
             Order Directly on WhatsApp
           </a>
-
-          {/* Fabric & Cutting Specification Table */}
-          {product.fabric_details && (
-            <div className="pt-5 border-t border-[#F1ECE3] space-y-2.5">
-              <h2 className="font-sans text-base font-semibold text-[#0B1F3A]">
-                Fabric Specifications &amp; Cutting Details
-              </h2>
-              <div className="bg-[#F8F6F2] p-4 space-y-2 text-xs sm:text-sm text-[#0B1F3A]/80">
-                {product.fabric_details.split('|').map((line, idx) => (
-                  <p key={idx} className="leading-relaxed">
-                    {line.trim()}
-                  </p>
-                ))}
-              </div>
-            </div>
-          )}
 
           {/* Delivery & Authenticity Notes */}
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-4 border-t border-[#F1ECE3] text-xs text-[#0B1F3A]/75">
