@@ -1133,9 +1133,14 @@ router.get(
 
       res.set('Cache-Control', 'public, max-age=30, stale-while-revalidate=120');
 
-        res.json({
-
-          categories,
+      const finalCategories =
+        Array.isArray(categories) && categories.length > 0
+          ? categories
+          : getSeedCatalog().categories
+              .filter((c) => c.is_active !== false)
+              .map((c) => ({ ...c, product_count: 0, subcategories: [] }));
+      res.json({
+        categories: finalCategories,
 
           banners,
 
