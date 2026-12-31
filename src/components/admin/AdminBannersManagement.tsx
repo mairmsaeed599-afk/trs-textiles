@@ -163,7 +163,6 @@ export default function AdminBannersManagement() {
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <input
-            required
             placeholder="Title (e.g. Winter Sale)"
             value={draft.title}
             onChange={(e) => setDraft({ ...draft, title: e.target.value })}
