@@ -10,22 +10,29 @@ import { StoreProvider } from './context/StoreContext';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { Layout } from './components/Layout';
 import { HomePage } from './pages/HomePage';
-import { CatalogPage } from './pages/CatalogPage';
-import { ProductDetailPage } from './pages/ProductDetailPage';
-import { CartPage } from './pages/CartPage';
-import { CheckoutPage } from './pages/CheckoutPage';
-import { TrackOrderPage } from './pages/TrackOrderPage';
-import { LoginPage, RegisterPage, ForgotPasswordPage } from './pages/AuthPages';
-import { AccountPage, MyOrdersPage, OrderDetailPage, WishlistPage } from './pages/AccountPages';
-import { AboutPage, ContactPage, PolicyPage } from './pages/InfoPages';
-import RefundPolicyPage from './pages/RefundPolicyPage';
-import PrivacyPolicyPage from './pages/PrivacyPolicyPage';
-import TermsPage from './pages/TermsPage';
-import { NotFoundPage } from './pages/NotFoundPage';
+const CatalogPage = lazy(() => import('./pages/CatalogPage').then((m) => ({ default: m.CatalogPage })));
+const ProductDetailPage = lazy(() => import('./pages/ProductDetailPage').then((m) => ({ default: m.ProductDetailPage })));
+const CartPage = lazy(() => import('./pages/CartPage').then((m) => ({ default: m.CartPage })));
+const CheckoutPage = lazy(() => import('./pages/CheckoutPage').then((m) => ({ default: m.CheckoutPage })));
+const TrackOrderPage = lazy(() => import('./pages/TrackOrderPage').then((m) => ({ default: m.TrackOrderPage })));
+const LoginPage = lazy(() => import('./pages/AuthPages').then((m) => ({ default: m.LoginPage })));
+const RegisterPage = lazy(() => import('./pages/AuthPages').then((m) => ({ default: m.RegisterPage })));
+const ForgotPasswordPage = lazy(() => import('./pages/AuthPages').then((m) => ({ default: m.ForgotPasswordPage })));
+const AccountPage = lazy(() => import('./pages/AccountPages').then((m) => ({ default: m.AccountPage })));
+const MyOrdersPage = lazy(() => import('./pages/AccountPages').then((m) => ({ default: m.MyOrdersPage })));
+const OrderDetailPage = lazy(() => import('./pages/AccountPages').then((m) => ({ default: m.OrderDetailPage })));
+const WishlistPage = lazy(() => import('./pages/AccountPages').then((m) => ({ default: m.WishlistPage })));
+const AboutPage = lazy(() => import('./pages/InfoPages').then((m) => ({ default: m.AboutPage })));
+const ContactPage = lazy(() => import('./pages/InfoPages').then((m) => ({ default: m.ContactPage })));
+const PolicyPage = lazy(() => import('./pages/InfoPages').then((m) => ({ default: m.PolicyPage })));
+const RefundPolicyPage = lazy(() => import('./pages/RefundPolicyPage'));
+const PrivacyPolicyPage = lazy(() => import('./pages/PrivacyPolicyPage'));
+const TermsPage = lazy(() => import('./pages/TermsPage'));
+const NotFoundPage = lazy(() => import('./pages/NotFoundPage').then((m) => ({ default: m.NotFoundPage })));
 const AdminDashboard = lazy(() => import('./pages/admin/AdminDashboard').then((m) => ({ default: m.AdminDashboard })));
 
 const ROUTE_TITLES: Record<string, string> = {
-  '/': 'TRS TEXTILE — Premium Unstitched Fabrics & Apparel',
+  '/': 'TRS TEXTILE â€” Premium Unstitched Fabrics & Apparel',
   '/products': 'All Fabrics & Collections | TRS TEXTILE',
   '/new-arrivals': 'New Arrivals | TRS TEXTILE',
   '/featured': 'Featured Collections | TRS TEXTILE',
@@ -70,6 +77,7 @@ function StorefrontRoutes() {
   const { pathname } = useLocation();
   const hideLayout = pathname === '/login' || pathname.startsWith('/admin');
   return hideLayout ? (
+    <Suspense fallback={null}>
     <Routes>
         <Route path="/" element={<HomePage />} />
         <Route path="/category/:slug" element={<CatalogPage mode="category" />} />
@@ -101,8 +109,9 @@ function StorefrontRoutes() {
         <Route path="/shipping-policy" element={<RefundPolicyPage />} />
         <Route path="*" element={<NotFoundPage />} />
       </Routes>
+    </Suspense>
   ) : (
-    <Layout><Routes>
+    <Layout><Suspense fallback={null}><Routes>
         <Route path="/" element={<HomePage />} />
         <Route path="/category/:slug" element={<CatalogPage mode="category" />} />
         <Route path="/men" element={<Navigate to="/category/men" replace />} />
@@ -132,7 +141,7 @@ function StorefrontRoutes() {
         <Route path="/return-policy" element={<RefundPolicyPage />} />
         <Route path="/shipping-policy" element={<RefundPolicyPage />} />
         <Route path="*" element={<NotFoundPage />} />
-      </Routes></Layout>
+      </Routes></Suspense></Layout>
   );
 }
 
