@@ -157,16 +157,6 @@ router.use(async (req: Request, res: Response, next: NextFunction) => {
     next();
     return;
   }
-  if (!isDbConnected()) {
-      const categories = await getCategoriesWithSubs(false).catch(() => []);
-      res.json({
-        categories,
-        banners: [],
-        brands: [],
-        featuredProducts: [],
-        newArrivals: [],
-        saleProducts: [],
-        settings: {},
       });
       return;
     }
@@ -299,7 +289,8 @@ async function getCategoriesWithSubs(includeInactive = false) {
             product_count: countBySub.get(s.id) || 0,
           };
         });
-      const totalProducts = childSubs.reduce((acc: number, s: any) => acc + s.product_count, 0);
+      const subSum = childSubs.reduce((acc: number, s: any) => acc + s.product_count, 0);
+    const totalProducts = Math.max(subSum, countByCat.get(Number(c.id)) || 0);
       const subFallbackImg = childSubs.find((s: any) => s.image_url)?.image_url || '';
       const catFallbackImg = imgByCat.get(c.id) || subFallbackImg || '';
       return {
@@ -319,12 +310,16 @@ async function getCategoriesWithSubs(includeInactive = false) {
     ? {}
     : { $or: [{ is_active: true }, { is_active: { $exists: false } }, { is_active: null }] };
 
-  const [rawCats, subs, counts, sampleProducts] = await Promise.all([
+  const [rawCats, subs, counts, catCounts, sampleProducts] = await Promise.all([
     CategoryModel.find(catFilter).sort({ sort_order: 1, id: 1 }).maxTimeMS(5000).lean(),
     SubcategoryModel.find(subFilter).sort({ sort_order: 1, id: 1 }).maxTimeMS(5000).lean(),
     ProductModel.aggregate<{ _id: number; count: number }>([
       { $match: { status: 'active' } },
       { $group: { _id: '$subcategory_id', count: { $sum: 1 } } },
+    ]).option({ maxTimeMS: 5000 }),
+    ProductModel.aggregate<{ _id: number; count: number }>([
+      { $match: { status: 'active' } },
+      { $group: { _id: '$category_id', count: { $sum: 1 } } },
     ]).option({ maxTimeMS: 5000 }),
     ProductModel.find({ status: 'active' })
       .sort({ is_featured: -1, created_at: -1, id: -1 })
@@ -363,6 +358,7 @@ async function getCategoriesWithSubs(includeInactive = false) {
   }
 
   const countBySub = new Map<number, number>(counts.map((c) => [Number(c._id), Number(c.count)]));
+  const countByCat = new Map<number, number>(catCounts.map((c) => [Number(c._id), Number(c.count)]));
   const imgBySub = new Map<number, string>();
   const imgByCat = new Map<number, string>();
 
