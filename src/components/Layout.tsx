@@ -103,7 +103,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
         className="sticky top-0  bg-white/95 backdrop-blur-sm border-b border-[#E5E0D6] print:hidden relative z-[200] overflow-visible"
         onMouseLeave={() => setActiveDropdown(null)}
       >
-       {/* Row 1: White Bar â€” Search (Left), Calligraphy Logo (Center), Account/Wishlist/Bag (Right) */}
+       {/* Row 1: White Bar &mdash; Search (Left), Calligraphy Logo (Center), Account/Wishlist/Bag (Right) */}
         <div className="relative max-w-7xl mx-auto px-3 sm:px-6 h-20 sm:h-24 lg:h-[112px] flex flex-row items-center justify-between gap-3 overflow-visible">
           {/* Left: Mobile Menu + Search */}
           <div className="flex items-center gap-1 justify-self-start">
@@ -302,7 +302,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
                       onClick={() => setActiveDropdown(null)}
                       className="inline-flex items-center text-sm font-medium text-[#0B1F3A] border-b border-[#C9A227] pb-0.5 hover:text-[#A68218]"
                     >
-                      Explore all {cat.name} â†’
+                      Explore all {cat.name} &rarr;
                     </Link>
                   </div>
 

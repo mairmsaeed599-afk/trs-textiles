@@ -143,20 +143,22 @@ export function HomePage() {
       const apiSubs = ((cat.subcategories || []) as Array<{ id: number | string; name: string; slug: string; image_url?: string; is_active?: boolean; product_count?: number }>)
         .filter((s) => s.is_active !== false);
 
-      if (apiSubs.length > 0) {
-        return apiSubs.map((s) => ({
-          id: `sub-${cat.id}-${s.id}`,
-          name: s.name,
-          slug: s.slug,
-          image_url: s.image_url,
-          product_count: Number(s.product_count || 0),
-          parentSlug: cat.slug,
-          parentName: cat.name,
-          to: `/category/${encodeURIComponent(cat.slug)}?subcategory=${encodeURIComponent(s.slug)}`,
-        }));
-      }
+      const mappedApiSubs = apiSubs.map((s) => ({
+        id: `sub-${cat.id}-${s.id}`,
+        name: s.name,
+        slug: s.slug,
+        image_url: s.image_url,
+        product_count: Number(s.product_count || 0),
+        parentSlug: cat.slug,
+        parentName: cat.name,
+        to: `/category/${encodeURIComponent(cat.slug)}?subcategory=${encodeURIComponent(s.slug)}`,
+      }));
 
-      return Array.from(derivedSubMap.values()).filter((item) => item.parentSlug === cat.slug);
+      const seenSlugs = new Set(mappedApiSubs.map((s) => String(s.slug).toLowerCase()));
+      const extraDerivedSubs = Array.from(derivedSubMap.values())
+        .filter((item) => item.parentSlug === cat.slug && !seenSlugs.has(String(item.slug).toLowerCase()));
+
+      return [...mappedApiSubs, ...extraDerivedSubs];
     }),
   ];
 
@@ -216,7 +218,7 @@ export function HomePage() {
                 to="/products"
                 className="text-sm font-medium text-[#0B1F3A] hover:text-[#A68218] border-b border-[#C9A227] pb-0.5 whitespace-nowrap"
               >
-                All Collections â†’
+                All Collections &rarr;
               </Link>
             </div>
 

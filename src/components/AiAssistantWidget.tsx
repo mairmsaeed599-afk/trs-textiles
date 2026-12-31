@@ -1,4 +1,4 @@
-﻿import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import {
   Sparkles,
@@ -71,7 +71,7 @@ const WELCOME_MESSAGE: ChatMessage = {
   id: 'welcome',
   role: 'assistant',
   text:
-    "Assalam-o-Alaikum! Welcome to TRS TEXTILES.\nMain aap ka TRS AI Assistant hoon â€” Men's, Women's aur Kids unstitched fabrics, cutting & size guide, live prices, COD delivery ya order tracking mein aap ki mukammal madad kar sakta hoon.\n\nNeeche diye gaye topic choose karein ya English / Roman Urdu mein apna sawal likhein:",
+    "Assalam-o-Alaikum! Welcome to TRS TEXTILES.\nMain aap ka TRS AI Assistant hoon &mdash; Men's, Women's aur Kids unstitched fabrics, cutting & size guide, live prices, COD delivery ya order tracking mein aap ki mukammal madad kar sakta hoon.\n\nNeeche diye gaye topic choose karein ya English / Roman Urdu mein apna sawal likhein:",
   quickReplies: [],
 };
 
@@ -82,12 +82,12 @@ function renderFormattedText(text: string) {
       {lines.map((rawLine, idx) => {
         const line = rawLine.trim();
         if (!line) return <div key={idx} className="h-1" />;
-        const isBullet = line.startsWith('â€¢') || line.startsWith('- ') || line.startsWith('* ');
-        const cleaned = isBullet ? line.replace(/^[â€¢\-*]\s*/, '') : line;
+        const isBullet = line.startsWith('&bull;') || line.startsWith('- ') || line.startsWith('* ');
+        const cleaned = isBullet ? line.replace(/^[&bull;\-*]\s*/, '') : line;
         if (isBullet) {
           return (
             <div key={idx} className="flex items-start gap-2">
-              <span className="text-[#C9A227] font-bold leading-5 shrink-0">â€¢</span>
+              <span className="text-[#C9A227] font-bold leading-5 shrink-0">&bull;</span>
               <span className="leading-relaxed">{cleaned}</span>
             </div>
           );
@@ -234,7 +234,7 @@ export function AiAssistantWidget({ whatsappNumber }: { whatsappNumber?: string 
                   TRS AI Assistant
                 </h2>
                 <p className="text-[11px] text-[#C9A227] truncate">
-                  Fabric &amp; Shopping Guide Â· English / Roman Urdu
+                  Fabric &amp; Shopping Guide &middot; English / Roman Urdu
                 </p>
               </div>
             </div>
@@ -323,7 +323,7 @@ export function AiAssistantWidget({ whatsappNumber }: { whatsappNumber?: string 
                             />
                             <div className="flex-1 min-w-0">
                               <p className="text-[10px] uppercase tracking-wider text-[#A68218] font-medium truncate">
-                                {prod.category_name} Â· {prod.fabric_type}
+                                {prod.category_name} &middot; {prod.fabric_type}
                               </p>
                               <p className="font-sans text-xs font-semibold text-[#0B1F3A] truncate group-hover:text-[#A68218] transition-colors">
                                 {prod.name}

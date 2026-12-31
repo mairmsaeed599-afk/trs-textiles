@@ -239,7 +239,7 @@ export function ProductDetailPage() {
           <div className="space-y-2 border-b border-[#F1ECE3] pb-5">
             <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#0B1F3A]/60">
               <span>
-                {product.brand_name || 'TRS Textile'} Â· {product.fabric_type}
+                {product.brand_name || 'TRS Textile'} &middot; {product.fabric_type}
               </span>
               <span className="font-mono">SKU: {product.sku}</span>
             </div>
@@ -490,7 +490,7 @@ export function ProductDetailPage() {
                 required
                 value={reviewName}
                 onChange={(e) => setReviewName(e.target.value)}
-                placeholder="e.g. Usman Tariq â€” Lahore"
+                placeholder="e.g. Usman Tariq &mdash; Lahore"
                 className="w-full px-3.5 py-2.5 border border-[#E5E0D6] text-sm"
               />
             </div>
@@ -657,16 +657,16 @@ export function ProductDetailPage() {
             <div className="space-y-2 text-xs sm:text-sm">
               <h3 className="font-sans text-base font-semibold text-[#0B1F3A]">Unstitched Fabric Cuttings</h3>
               <div className="bg-[#F8F6F2] p-4 space-y-1.5 text-[#0B1F3A]/80">
-                <p><strong>Menâ€™s Unstitched Suit:</strong> 4.5 Meters (56&quot; full width) â€” suitable for Shalwar Kameez up to XXL.</p>
-                <p><strong>Womenâ€™s Unstitched 3-Piece:</strong> 3.0m Shirt + 2.5m Dupatta/Shawl + 2.5m Trouser.</p>
-                <p><strong>Womenâ€™s Unstitched 2-Piece:</strong> 2.5mâ€“3.0m Shirt + 2.5m Trouser or Dupatta.</p>
+                <p><strong>Men&rsquo;s Unstitched Suit:</strong> 4.5 Meters (56&quot; full width) &mdash; suitable for Shalwar Kameez up to XXL.</p>
+                <p><strong>Women&rsquo;s Unstitched 3-Piece:</strong> 3.0m Shirt + 2.5m Dupatta/Shawl + 2.5m Trouser.</p>
+                <p><strong>Women&rsquo;s Unstitched 2-Piece:</strong> 2.5mâ€“3.0m Shirt + 2.5m Trouser or Dupatta.</p>
                 <p><strong>Kids Unstitched Length:</strong> 3.0 Meters soft cotton / lawn / khaddar.</p>
               </div>
             </div>
 
             <div className="space-y-2 text-xs">
               <h3 className="font-sans text-base font-semibold text-[#0B1F3A]">
-                Womenâ€™s Ready-to-Wear (Inches)
+                Women&rsquo;s Ready-to-Wear (Inches)
               </h3>
               <table className="w-full text-left border border-[#E5E0D6]">
                 <thead className="bg-[#F8F6F2] text-[#0B1F3A]/70 uppercase">
