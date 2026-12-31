@@ -198,7 +198,7 @@ export function AdminDashboard() {
   const customersVal = stats?.totalCustomers ?? stats?.customersCount ?? customers.length;
 
   return (
-    <div className='min-h-screen bg-[#F8F7F3] text-[#0B1F3A] flex'>
+    <div className='min-h-screen bg-[#F8F7F3] text-[#0B1F3A] flex overflow-x-hidden'>
       {mobileNavOpen && <div data-testid="admin-mobile-backdrop" onClick={() => setMobileNavOpen(false)} className="fixed inset-0 z-30 bg-slate-950/50 md:hidden" />}
       <aside className={`shrink-0 h-screen sticky top-0 flex flex-col justify-between border-r border-[#E5E0D6] bg-white text-[#0B1F3A] overflow-hidden transition-all duration-300 ease-in-out fixed inset-y-0 left-0 z-40 md:sticky md:translate-x-0 ${mobileNavOpen ? 'translate-x-0 w-64' : '-translate-x-full w-64'} ${desktopNavOpen ? 'md:w-64' : 'md:w-[72px]'}`}>
         <div className='flex flex-col flex-1 min-h-0'>

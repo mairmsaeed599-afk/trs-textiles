@@ -29,6 +29,7 @@ export function CustomerReviews({ userEmail }: { userEmail?: string | null }) {
   const [comment, setComment] = useState("");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [success, setSuccess] = useState<string | null>(null);
 
   async function fetchReviews(key: string) {
     setLoading(true);
@@ -52,6 +53,7 @@ export function CustomerReviews({ userEmail }: { userEmail?: string | null }) {
   async function submitReview(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
+    setSuccess(null);
     setSaving(true);
     try {
       const res = await fetch("/api/reviews", {
@@ -72,6 +74,7 @@ export function CustomerReviews({ userEmail }: { userEmail?: string | null }) {
       setName("");
       setRating(5);
       setComment("");
+      setSuccess(data?.message || "Review submitted for admin approval.");
       setOpen(false);
       await fetchReviews(filter);
     } catch {
@@ -145,6 +148,7 @@ export function CustomerReviews({ userEmail }: { userEmail?: string | null }) {
             Rated <strong>{avgRating}/5</strong> based on <strong>{totalCount}</strong> reviews
           </p>
         )}
+          {success && <p className="mt-4 text-center text-xs font-medium text-emerald-700">{success}</p>}
       </div>
 
       {open && (
