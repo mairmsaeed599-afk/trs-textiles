@@ -12,10 +12,10 @@ interface HeroSectionProps {
 const FALLBACK_BANNERS: Banner[] = [
   {
     id: 0,
-    title: 'TRS Textile Winter Collection',
-    subtitle: 'Unstitched fabrics, khaddar, and seasonal weaves crafted for everyday wear.',
-    badge_text: 'New Season',
-    cta_text: 'Shop Collection',
+    title: '',
+    subtitle: '',
+    badge_text: '',
+    cta_text: 'Shop Now',
     cta_link: '/products',
     image_url: fallbackWinterImg,
     sort_order: 1,
@@ -46,8 +46,8 @@ export default function HeroSection({ banners }: HeroSectionProps) {
   const targetHref = activeBanner.cta_link || '/products';
   const hasTitle = Boolean(activeBanner.title && activeBanner.title.trim());
   const hasSubtitle = Boolean(activeBanner.subtitle && activeBanner.subtitle.trim());
+  const hasBadge = Boolean(activeBanner.badge_text && activeBanner.badge_text.trim());
   const hasCta = Boolean(activeBanner.cta_text && activeBanner.cta_text.trim());
-  const hasOverlayContent = hasTitle || hasSubtitle || hasCta;
 
   const handleBannerClick = () => {
     if (/^https?:\/\//i.test(targetHref)) {
@@ -77,39 +77,36 @@ export default function HeroSection({ banners }: HeroSectionProps) {
         className="w-full h-full object-cover object-center"
       />
 
-      {hasOverlayContent && (
-        <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#0B1F3A]/65 via-[#0B1F3A]/20 to-transparent" />
-      )}
+      <div className="pointer-events-none absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-black/55 to-transparent" />
 
-      {activeBanner.badge_text && activeBanner.badge_text.trim() && (
-        <span className="pointer-events-none absolute right-6 sm:right-12 top-1/2 -translate-y-1/2 z-20 font-serif text-white text-2xl sm:text-4xl lg:text-5xl font-bold uppercase tracking-[0.14em] drop-shadow-[0_4px_18px_rgba(0,0,0,0.65)]">
+      {hasBadge && (
+        <span className="pointer-events-none absolute right-6 sm:right-12 top-7 sm:top-10 z-20 font-serif text-white text-xl sm:text-3xl lg:text-4xl font-bold uppercase tracking-[0.14em] drop-shadow-[0_3px_14px_rgba(0,0,0,0.75)]">
           {activeBanner.badge_text}
         </span>
       )}
 
-      {hasOverlayContent && (
+      {(hasTitle || hasSubtitle) && (
         <div className="pointer-events-none absolute inset-0 max-w-7xl mx-auto px-4 sm:px-6 flex items-center">
-          <div className="max-w-xl text-white space-y-5">
+          <div className="max-w-xl text-white space-y-3">
             {hasTitle && (
-              <h1 className="font-sans text-4xl sm:text-5xl lg:text-[54px] font-semibold leading-[1.1] tracking-tight">
+              <h1 className="font-sans text-3xl sm:text-5xl font-semibold leading-[1.1] tracking-tight drop-shadow-[0_3px_14px_rgba(0,0,0,0.75)]">
                 {activeBanner.title}
               </h1>
             )}
             {hasSubtitle && (
-              <p className="text-sm sm:text-base text-white/85 leading-relaxed max-w-lg">
+              <p className="text-sm sm:text-base text-white/90 leading-relaxed max-w-lg drop-shadow-[0_2px_10px_rgba(0,0,0,0.75)]">
                 {activeBanner.subtitle}
               </p>
             )}
-            {hasCta && (
-              <div className="pt-2 flex flex-wrap items-center gap-4">
-                <span className="inline-flex items-center gap-2.5 px-7 py-3.5 bg-[#C9A227] text-[#0B1F3A] text-sm font-semibold tracking-wide group-hover:bg-[#D8B43C] transition-colors">
-                  {activeBanner.cta_text}
-                  <ArrowRight className="w-4 h-4" />
-                </span>
-              </div>
-            )}
           </div>
         </div>
+      )}
+
+      {hasCta && (
+        <span className="pointer-events-none absolute right-6 sm:right-12 bottom-6 sm:bottom-8 z-20 inline-flex items-center gap-2 text-white text-sm sm:text-base font-semibold tracking-wide drop-shadow-[0_3px_12px_rgba(0,0,0,0.8)] group-hover:translate-x-1 transition-transform">
+          {activeBanner.cta_text}
+          <ArrowRight className="w-4 h-4" />
+        </span>
       )}
 
       {slides.length > 1 && (
@@ -147,7 +144,7 @@ export default function HeroSection({ banners }: HeroSectionProps) {
                 }}
                 aria-label={`Go to slide ${i + 1}`}
                 className={`h-2.5 transition-all cursor-pointer ${
-                  i === slideIdx ? 'w-8 bg-[#C9A227]' : 'w-2.5 bg-white/50 hover:bg-white/80'
+                  i === slideIdx ? 'w-8 bg-white' : 'w-2.5 bg-white/50 hover:bg-white/80'
                 }`}
               />
             ))}
