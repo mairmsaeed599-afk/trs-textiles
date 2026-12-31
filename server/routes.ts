@@ -312,10 +312,14 @@ async function getCategoriesWithSubs(includeInactive = false) {
     });
   }
 
-  const catFilter = includeInactive ? {} : { is_active: true };
-  const subFilter = includeInactive ? {} : { is_active: true };
+  const catFilter = includeInactive
+    ? {}
+    : { $or: [{ is_active: true }, { is_active: { $exists: false } }, { is_active: null }] };
+  const subFilter = includeInactive
+    ? {}
+    : { $or: [{ is_active: true }, { is_active: { $exists: false } }, { is_active: null }] };
 
-  const [cats, subs, counts, sampleProducts] = await Promise.all([
+  const [rawCats, subs, counts, sampleProducts] = await Promise.all([
     CategoryModel.find(catFilter).sort({ sort_order: 1, id: 1 }).maxTimeMS(5000).lean(),
     SubcategoryModel.find(subFilter).sort({ sort_order: 1, id: 1 }).maxTimeMS(5000).lean(),
     ProductModel.aggregate<{ _id: number; count: number }>([
@@ -324,11 +328,39 @@ async function getCategoriesWithSubs(includeInactive = false) {
     ]).option({ maxTimeMS: 5000 }),
     ProductModel.find({ status: 'active' })
       .sort({ is_featured: -1, created_at: -1, id: -1 })
-      .select({ category_id: 1, subcategory_id: 1, images: 1, image_url: 1, image: 1 })
+      .select({ category_id: 1, subcategory_id: 1, category_name: 1, category_slug: 1, images: 1, image_url: 1, image: 1 })
       .limit(200)
       .maxTimeMS(8000)
       .lean(),
   ]);
+
+  let cats: any[] = rawCats;
+  if (!includeInactive && cats.length === 0) {
+    const anyCats = await CategoryModel.find({}).sort({ sort_order: 1, id: 1 }).maxTimeMS(5000).lean();
+    if (anyCats.length > 0) {
+      cats = anyCats;
+    } else {
+      const derived = new Map<number, any>();
+      for (const p of sampleProducts as any[]) {
+        const cid = Number(p.category_id);
+        if (!Number.isFinite(cid) || cid <= 0) continue;
+        if (!derived.has(cid)) {
+          const slug = String(p.category_slug || '').trim() || `category-${cid}`;
+          const name = String(p.category_name || '').trim() || slug;
+          derived.set(cid, {
+            id: cid,
+            name,
+            slug,
+            description: '',
+            image_url: '',
+            sort_order: cid,
+            is_active: true,
+          });
+        }
+      }
+      cats = Array.from(derived.values()).sort((a, b) => a.sort_order - b.sort_order);
+    }
+  }
 
   const countBySub = new Map<number, number>(counts.map((c) => [Number(c._id), Number(c.count)]));
   const imgBySub = new Map<number, string>();
