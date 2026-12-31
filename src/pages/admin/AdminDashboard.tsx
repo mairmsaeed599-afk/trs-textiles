@@ -4,7 +4,8 @@ import AdminInquiriesManagement from '../../components/admin/AdminInquiriesManag
 import AdminSettingsManagement from '../../components/admin/AdminSettingsManagement';
 import AdminPromotionsManagement from '../../components/admin/AdminPromotionsManagement';
 import AdminBannersManagement from '../../components/admin/AdminBannersManagement';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate
+} from 'react-router-dom';
 import {
   LayoutDashboard,
   ShoppingBag,
@@ -16,7 +17,9 @@ import {
   LogOut,
   ExternalLink,
   RefreshCw,
- Bell, Tag, PanelLeftClose, PanelLeftOpen, Mail } from 'lucide-react';
+ Bell, Tag, PanelLeftClose, PanelLeftOpen, Mail,
+  Menu
+} from 'lucide-react';
 import { apiRequest, formatPKR, getAuthToken } from '../../api';
 import { useStore } from '../../context/StoreContext';
 import OrdersManagement from '../../components/admin/OrdersManagement';
@@ -252,8 +255,18 @@ export function AdminDashboard() {
         </div>
       </aside>
 
-      <main className='flex-1 p-8 max-w-6xl'>
-        <div className='flex items-center justify-between pb-4 border-b border-[#E5E0D6] mb-6'>
+      <main className='flex-1 min-w-0 w-full p-4 sm:p-6 md:p-8 max-w-6xl'>
+        <div className='flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-[#E5E0D6] mb-6'>
+          <div className='flex items-start gap-3 min-w-0'>
+            <button
+              type='button'
+              data-testid='admin-mobile-open'
+              onClick={() => setMobileNavOpen(true)}
+              aria-label='Open menu'
+              className='md:hidden inline-flex items-center justify-center rounded-lg border border-[#E5E0D6] bg-white p-2 text-[#0B1F3A] shrink-0 mt-0.5'
+            >
+              <Menu className='w-4 h-4' />
+            </button>
           <div>
             <div className="flex items-center justify-between gap-4">
               <h2 className='font-sans text-3xl text-[#0B1F3A]'>{NAV_ITEMS.find((n) => n.id === activeTab)?.label ?? 'Dashboard'}</h2>
@@ -315,6 +328,7 @@ export function AdminDashboard() {
               </div>
             </div>
             <p className='text-xs text-[#0B1F3A]/65 mt-1'>Live database management - changes reflect on TRS TEXTILE storefront immediately.</p>
+          </div>
           </div>
           <button type='button' onClick={() => void loadAllAdminData()} disabled={loading} className='inline-flex items-center gap-2 px-4 py-2 bg-[#0B1F3A] text-white text-xs font-semibold hover:bg-[#1D4ED8] disabled:opacity-60 cursor-pointer'>
             <RefreshCw className={'w-3.5 h-3.5 ' + (loading ? 'animate-spin' : '')} />
