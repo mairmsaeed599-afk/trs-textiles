@@ -1,3 +1,4 @@
+import { lazy, Suspense } from 'react';
 /**
  * @license
  * SPDX-License-Identifier: Apache-2.0
@@ -21,7 +22,7 @@ import RefundPolicyPage from './pages/RefundPolicyPage';
 import PrivacyPolicyPage from './pages/PrivacyPolicyPage';
 import TermsPage from './pages/TermsPage';
 import { NotFoundPage } from './pages/NotFoundPage';
-import { AdminDashboard } from './pages/admin/AdminDashboard';
+const AdminDashboard = lazy(() => import('./pages/admin/AdminDashboard').then((m) => ({ default: m.AdminDashboard })));
 
 const ROUTE_TITLES: Record<string, string> = {
   '/': 'TRS TEXTILE — Premium Unstitched Fabrics & Apparel',
@@ -177,7 +178,7 @@ export default function App() {
           <RouteEffects />
           <Routes>
 
-            <Route path="/admin/*" element={<RequireAdminRoute><AdminDashboard /></RequireAdminRoute>} />
+            <Route path="/admin/*" element={<RequireAdminRoute><Suspense fallback={null}><AdminDashboard /></Suspense></RequireAdminRoute>} />
             <Route path="/*" element={<StorefrontRoutes />} />
           </Routes>
         </StoreProvider>
