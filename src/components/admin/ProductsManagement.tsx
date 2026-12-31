@@ -317,7 +317,7 @@ export default function ProductsManagement() {
     setSubcategoryId(product.subcategory_id || 0);
     setFabricType(product.fabric_type || 'Lawn');
     setSuitType(product.fabric_details || '3-Piece Unstitched');
-    setSizes(Array.isArray(product.sizes) && product.sizes.length > 0 ? product.sizes : ['S']);
+    setSizes(Array.isArray(product.sizes) ? product.sizes : []);
     setColors(Array.isArray(product.colors) ? product.colors : []);
     setVariantStock(Number(product.stock_quantity ?? 0));
     setPrice(String(product.price ?? 0));
