@@ -1067,7 +1067,7 @@ router.get(
     const emptyStorefrontTuple = [[], [], [], [], [], [], {}] as const;
 
     const [categories, banners, brands, featuredRaw, newRaw, saleRaw, settings] = await withRouteCache(
-      'storefront:raw:v2',
+      'storefront:raw:v3',
       45_000,
       15 * 60_000,
       () =>
@@ -1133,12 +1133,24 @@ router.get(
 
       res.set('Cache-Control', 'public, max-age=30, stale-while-revalidate=120');
 
-      const finalCategories =
-        Array.isArray(categories) && categories.length > 0
-          ? categories
-          : getSeedCatalog().categories
-              .filter((c) => c.is_active !== false)
-              .map((c) => ({ ...c, product_count: 0, subcategories: [] }));
+      let finalCategories = Array.isArray(categories) && categories.length > 0 ? categories : [];
+      if (finalCategories.length === 0) {
+        const liveCats = await withRouteCache(
+          'categories:active:v2',
+          60_000,
+          15 * 60_000,
+          () => getCategoriesWithSubs(false),
+          [],
+        );
+        if (Array.isArray(liveCats) && liveCats.length > 0) {
+          finalCategories = liveCats;
+        }
+      }
+      if (finalCategories.length === 0) {
+        finalCategories = getSeedCatalog().categories
+          .filter((c) => c.is_active !== false)
+          .map((c) => ({ ...c, product_count: 0, subcategories: [] }));
+      }
       res.json({
         categories: finalCategories,
 
@@ -3575,7 +3587,7 @@ router.post(
       is_active: b.is_active !== false,
       created_at: nowIso(),
     });
-    routeCache.delete('storefront:raw:v1');
+    routeCache.delete('storefront:raw:v1'); routeCache.delete('storefront:raw:v2'); routeCache.delete('storefront:raw:v3');
     res.status(201).json({ id });
   })
 );
@@ -3607,7 +3619,7 @@ router.put(
         },
       }
     );
-    routeCache.delete('storefront:raw:v1');
+    routeCache.delete('storefront:raw:v1'); routeCache.delete('storefront:raw:v2'); routeCache.delete('storefront:raw:v3');
     res.json({ ok: true });
   })
 );
@@ -3617,7 +3629,7 @@ router.delete(
   requireAdmin,
   wrap(async (req, res) => {
     await BannerModel.deleteOne({ id: Number(req.params.id) });
-    routeCache.delete('storefront:raw:v1');
+    routeCache.delete('storefront:raw:v1'); routeCache.delete('storefront:raw:v2'); routeCache.delete('storefront:raw:v3');
     res.json({ ok: true });
   })
 );
