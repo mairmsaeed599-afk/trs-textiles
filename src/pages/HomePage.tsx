@@ -89,7 +89,43 @@ export function HomePage() {
           return map;
         }, new Map<string, { id: number | string; name: string; slug: string; image_url: string; is_active: boolean; product_count: number; subcategories: Array<{ id: number | string; name: string; slug: string; image_url?: string; is_active?: boolean; product_count?: number }> }>()).values(),
       );
-  // Collect up to 6 highlighted fabric subcategories evenly across Men, Women, and Kids (2 per department)
+  // Keep main categories and include subcategories (API first, fallback to storefront products)
+  const allStorefrontProducts = [
+    ...(storefront?.featuredProducts || []),
+    ...(storefront?.newArrivals || []),
+    ...(storefront?.saleProducts || []),
+  ] as Array<{
+    category_slug?: string | null;
+    subcategory_slug?: string | null;
+    subcategory_name?: string | null;
+    images?: string[];
+  }>;
+
+  const derivedSubMap = new Map<string, { id: string; name: string; slug: string; image_url: string; product_count: number; parentSlug: string; parentName: string; to: string }>();
+  for (const prod of allStorefrontProducts) {
+    const subSlug = String(prod.subcategory_slug || '').trim();
+    const subName = String(prod.subcategory_name || '').trim();
+    const parentSlug = String(prod.category_slug || '').trim();
+    if (!subSlug || !subName || !parentSlug) continue;
+    const key = `${parentSlug}::${subSlug}`;
+    const parentCat = effectiveCategories.find((c) => c.slug === parentSlug);
+    const existing = derivedSubMap.get(key);
+    if (existing) {
+      existing.product_count += 1;
+    } else {
+      derivedSubMap.set(key, {
+        id: `sub-derived-${parentSlug}-${subSlug}`,
+        name: subName,
+        slug: subSlug,
+        image_url: prod.images?.[0] || parentCat?.image_url || '',
+        product_count: 1,
+        parentSlug,
+        parentName: parentCat?.name || parentSlug,
+        to: `/category/${encodeURIComponent(parentSlug)}?subcategory=${encodeURIComponent(subSlug)}`,
+      });
+    }
+  }
+
   const circularCollections = [
     ...effectiveCategories
       .filter((cat) => cat.is_active !== false)
@@ -103,10 +139,12 @@ export function HomePage() {
         parentName: 'Main Category',
         to: `/category/${encodeURIComponent(cat.slug)}`,
       })),
-    ...effectiveCategories.flatMap((cat) =>
-      ((cat.subcategories || []) as Array<{ id: number | string; name: string; slug: string; image_url?: string; is_active?: boolean; product_count?: number }>)
-        .filter((s) => s.is_active !== false)
-        .map((s) => ({
+    ...effectiveCategories.flatMap((cat) => {
+      const apiSubs = ((cat.subcategories || []) as Array<{ id: number | string; name: string; slug: string; image_url?: string; is_active?: boolean; product_count?: number }>)
+        .filter((s) => s.is_active !== false);
+
+      if (apiSubs.length > 0) {
+        return apiSubs.map((s) => ({
           id: `sub-${cat.id}-${s.id}`,
           name: s.name,
           slug: s.slug,
@@ -115,8 +153,11 @@ export function HomePage() {
           parentSlug: cat.slug,
           parentName: cat.name,
           to: `/category/${encodeURIComponent(cat.slug)}?subcategory=${encodeURIComponent(s.slug)}`,
-        })),
-    ),
+        }));
+      }
+
+      return Array.from(derivedSubMap.values()).filter((item) => item.parentSlug === cat.slug);
+    }),
   ];
 
   const showcaseProducts =
@@ -175,7 +216,7 @@ export function HomePage() {
                 to="/products"
                 className="text-sm font-medium text-[#0B1F3A] hover:text-[#A68218] border-b border-[#C9A227] pb-0.5 whitespace-nowrap"
               >
-                All Collections →
+                All Collections â†’
               </Link>
             </div>
 
