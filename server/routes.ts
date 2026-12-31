@@ -302,34 +302,63 @@ async function getCategoriesWithSubs(includeInactive = false) {
   const catFilter = {};
   const subFilter = {};
 
+  const safeQuery = async <T>(label: string, fallback: T, fn: () => Promise<T>): Promise<T> => {
+    try {
+      return await fn();
+    } catch (err) {
+      console.error('[CAT_QUERY_FAIL]', label, err instanceof Error ? err.message : err);
+      return fallback;
+    }
+  };
+
   const [rawCats, subs, counts, catCounts, sampleProducts] = await Promise.all([
-    CategoryModel.find(catFilter).sort({ sort_order: 1, id: 1 }).maxTimeMS(5000).lean(),
-    SubcategoryModel.find(subFilter).sort({ sort_order: 1, id: 1 }).maxTimeMS(5000).lean(),
-    ProductModel.aggregate<{ _id: number; count: number }>([
-      { $match: { status: 'active' } },
-      { $group: { _id: '$subcategory_id', count: { $sum: 1 } } },
-    ]).option({ maxTimeMS: 5000 }),
-    ProductModel.aggregate<{ _id: number; count: number }>([
-      { $match: { status: 'active' } },
-      { $group: { _id: '$category_id', count: { $sum: 1 } } },
-    ]).option({ maxTimeMS: 5000 }),
-    ProductModel.find({ status: 'active' })
-      .sort({ is_featured: -1, created_at: -1, id: -1 })
-      .select({ category_id: 1, subcategory_id: 1, category_name: 1, category_slug: 1, images: 1, image_url: 1, image: 1 })
-      .limit(200)
-      .maxTimeMS(8000)
-      .lean(),
+    safeQuery('categories', [], () => CategoryModel.find(catFilter).sort({ sort_order: 1, id: 1 }).maxTimeMS(8000).lean() as any),
+    safeQuery('subcategories', [], () => SubcategoryModel.find(subFilter).sort({ sort_order: 1, id: 1 }).maxTimeMS(8000).lean() as any),
+    safeQuery(
+      'subCounts',
+      [],
+      () =>
+        ProductModel.aggregate<{ _id: number; count: number }>([
+          { $match: { status: 'active' } },
+          { $group: { _id: "$subcategory_id", count: { $sum: 1 } } },
+        ]).option({ maxTimeMS: 8000 }) as any,
+    ),
+    safeQuery(
+      'catCounts',
+      [],
+      () =>
+        ProductModel.aggregate<{ _id: number; count: number }>([
+          { $match: { status: 'active' } },
+          { $group: { _id: "$category_id", count: { $sum: 1 } } },
+        ]).option({ maxTimeMS: 8000 }) as any,
+    ),
+    safeQuery(
+      'sampleProducts',
+      [],
+      () =>
+        ProductModel.find({ status: "active" })
+          .sort({ is_featured: -1, created_at: -1, id: -1 })
+          .select({ category_id: 1, subcategory_id: 1, category_name: 1, category_slug: 1, images: 1, image_url: 1, image: 1 })
+          .limit(200)
+          .maxTimeMS(8000)
+          .lean() as any,
+    ),
   ]);
-  let filteredCats = rawCats;
-  let filteredSubs = subs;
+
+  let filteredCats = Array.isArray(rawCats) ? rawCats : [];
+  let filteredSubs = Array.isArray(subs) ? subs : [];
   if (!includeInactive) {
-    filteredCats = rawCats.filter((c: any) => c?.is_active !== false);
-    filteredSubs = subs.filter((s: any) => s?.is_active !== false);
+    filteredCats = filteredCats.filter((c: any) => c?.is_active !== false);
+    filteredSubs = filteredSubs.filter((s: any) => s?.is_active !== false);
   }
 
   let cats: any[] = filteredCats;
   if (!includeInactive && cats.length === 0) {
-    const anyCats = await CategoryModel.find({}).sort({ sort_order: 1, id: 1 }).maxTimeMS(5000).lean();
+    const anyCats = await safeQuery(
+      'anyCategories',
+      [],
+      () => CategoryModel.find({}).sort({ sort_order: 1, id: 1 }).maxTimeMS(8000).lean() as any,
+    );
     if (anyCats.length > 0) {
       cats = anyCats;
     } else {
@@ -338,14 +367,14 @@ async function getCategoriesWithSubs(includeInactive = false) {
         const cid = Number(p.category_id);
         if (!Number.isFinite(cid) || cid <= 0) continue;
         if (!derived.has(cid)) {
-          const slug = String(p.category_slug || '').trim() || `category-${cid}`;
-          const name = String(p.category_name || '').trim() || slug;
+          const slug = String(p.category_slug || "").trim() || `category-${cid}`;
+          const name = String(p.category_name || "").trim() || slug;
           derived.set(cid, {
             id: cid,
             name,
             slug,
-            description: '',
-            image_url: '',
+            description: "",
+            image_url: "",
             sort_order: cid,
             is_active: true,
           });
@@ -355,12 +384,12 @@ async function getCategoriesWithSubs(includeInactive = false) {
     }
   }
 
-  const countBySub = new Map<number, number>(counts.map((c) => [Number(c._id), Number(c.count)]));
-  const countByCat = new Map<number, number>(catCounts.map((c) => [Number(c._id), Number(c.count)]));
+  const countBySub = new Map<number, number>((counts || []).map((c: any) => [Number(c._id), Number(c.count)]));
+  const countByCat = new Map<number, number>((catCounts || []).map((c: any) => [Number(c._id), Number(c.count)]));
   const imgBySub = new Map<number, string>();
   const imgByCat = new Map<number, string>();
 
-  for (const p of sampleProducts as any[]) {
+  for (const p of (sampleProducts || []) as any[]) {
     const pImg = pickProductImage(p);
     if (!pImg) continue;
     if (p.subcategory_id !== null && p.subcategory_id !== undefined) {
@@ -375,9 +404,9 @@ async function getCategoriesWithSubs(includeInactive = false) {
 
   return cats.map((c: any) => {
     const childSubs = filteredSubs
-      .filter((s: any) => s.category_id === c.id)
+      .filter((s: any) => Number(s.category_id) === Number(c.id))
       .map((s: any) => {
-        const fallbackImg = imgBySub.get(Number(s.id)) || imgByCat.get(Number(c.id)) || '';
+        const fallbackImg = imgBySub.get(Number(s.id)) || imgByCat.get(Number(c.id)) || "";
         const imageUrl = resolveImage(s.image_url ?? s.image, fallbackImg);
         return {
           ...s,
@@ -386,9 +415,10 @@ async function getCategoriesWithSubs(includeInactive = false) {
           product_count: countBySub.get(Number(s.id)) || 0,
         };
       });
-    const totalProducts = childSubs.reduce((acc: number, s: any) => acc + s.product_count, 0);
-    const subFallbackImg = childSubs.find((s: any) => s.image_url)?.image_url || '';
-    const catFallbackImg = imgByCat.get(Number(c.id)) || subFallbackImg || '';
+    const subSum = childSubs.reduce((acc: number, s: any) => acc + s.product_count, 0);
+    const totalProducts = Math.max(subSum, countByCat.get(Number(c.id)) || 0);
+    const subFallbackImg = childSubs.find((s: any) => s.image_url)?.image_url || "";
+    const catFallbackImg = imgByCat.get(Number(c.id)) || subFallbackImg || "";
     return {
       ...c,
       image_url: resolveImage(c.image_url ?? c.image, catFallbackImg),
