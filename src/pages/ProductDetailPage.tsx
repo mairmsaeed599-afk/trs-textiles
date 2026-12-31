@@ -421,7 +421,7 @@ export function ProductDetailPage() {
               <Truck className="w-4 h-4 text-[#C9A227] shrink-0" />
               <span>{(() => {
   const now = new Date();
-  const fmt = (d) => d.toLocaleDateString('en-US', { month: 'short', day: '2-digit' });
+  const fmt = (d: Date) => d.toLocaleDateString('en-US', { month: 'short', day: '2-digit' });
   const start = new Date(now);
   const end = new Date(now);
   start.setDate(now.getDate() + 1);
