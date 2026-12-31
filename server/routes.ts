@@ -402,18 +402,23 @@ async function hydrateProducts(
   products: Array<Omit<ProductDoc, 'free_shipping'> & { free_shipping?: boolean }>,
   includeRatings = false
 ): Promise<Record<string, unknown>[]> {
-  if (products.length === 0) return [];
+  const safeProducts = Array.isArray(products) ? products.filter(Boolean) : [];
+  if (safeProducts.length === 0) return [];
 
   if (!isDbConnected()) {
-    const seed = getSeedCatalog();
-    const catMap = new Map(seed.categories.map((c) => [c.id, c]));
-    const subMap = new Map(seed.subcategories.map((s) => [s.id, s]));
-    const brandMap = new Map(seed.brands.map((b) => [b.id, b]));
+    const seed = getSeedCatalog() || {};
+    const categories = Array.isArray(seed.categories) ? seed.categories : [];
+    const subcategories = Array.isArray(seed.subcategories) ? seed.subcategories : [];
+    const brands = Array.isArray(seed.brands) ? seed.brands : [];
+    const reviews = Array.isArray(seed.reviews) ? seed.reviews : [];
+    const catMap = new Map(categories.map((c) => [c.id, c]));
+    const subMap = new Map(subcategories.map((s) => [s.id, s]));
+    const brandMap = new Map(brands.map((b) => [b.id, b]));
     const ratingMap = new Map<number, { avg: number | null; count: number }>();
 
     if (includeRatings) {
       const grouped = new Map<number, number[]>();
-      for (const r of seed.reviews) {
+      for (const r of reviews) {
         if (r.status === 'approved') {
           const arr = grouped.get(r.product_id) || [];
           arr.push(r.rating);
@@ -429,7 +434,7 @@ async function hydrateProducts(
       }
     }
 
-    return products.map((p) => {
+    return safeProducts.map((p) => {
       const cat = catMap.get(p.category_id);
       const sub = p.subcategory_id !== null ? subMap.get(p.subcategory_id) : undefined;
       const brand = p.brand_id ? brandMap.get(p.brand_id) : undefined;
