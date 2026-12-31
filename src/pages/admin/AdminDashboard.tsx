@@ -364,6 +364,9 @@ export function AdminDashboard() {
         {activeTab === 'promotions' && (
           <AdminPromotionsManagement />
         )}
+        {activeTab === 'banners' && (
+          <AdminBannersManagement />
+        )}
         {activeTab === 'settings' && (
           <AdminSettingsManagement />
         )}
