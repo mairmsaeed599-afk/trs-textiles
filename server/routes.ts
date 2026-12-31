@@ -299,8 +299,8 @@ async function getCategoriesWithSubs(includeInactive = false) {
     });
   }
 
-  const catFilter = includeInactive ? {} : { is_active: { $ne: false } };
-  const subFilter = includeInactive ? {} : { is_active: { $ne: false } };
+  const catFilter = {};
+  const subFilter = {};
 
   const [rawCats, subs, counts, catCounts, sampleProducts] = await Promise.all([
     CategoryModel.find(catFilter).sort({ sort_order: 1, id: 1 }).maxTimeMS(5000).lean(),
@@ -320,8 +320,14 @@ async function getCategoriesWithSubs(includeInactive = false) {
       .maxTimeMS(8000)
       .lean(),
   ]);
+  let filteredCats = rawCats;
+  let filteredSubs = subs;
+  if (!includeInactive) {
+    filteredCats = rawCats.filter((c: any) => c?.is_active !== false);
+    filteredSubs = subs.filter((s: any) => s?.is_active !== false);
+  }
 
-  let cats: any[] = rawCats;
+  let cats: any[] = filteredCats;
   if (!includeInactive && cats.length === 0) {
     const anyCats = await CategoryModel.find({}).sort({ sort_order: 1, id: 1 }).maxTimeMS(5000).lean();
     if (anyCats.length > 0) {
@@ -368,7 +374,7 @@ async function getCategoriesWithSubs(includeInactive = false) {
   }
 
   return cats.map((c: any) => {
-    const childSubs = subs
+    const childSubs = filteredSubs
       .filter((s: any) => s.category_id === c.id)
       .map((s: any) => {
         const fallbackImg = imgBySub.get(Number(s.id)) || imgByCat.get(Number(c.id)) || '';
@@ -448,14 +454,14 @@ async function hydrateProducts(
     });
   }
 
-  const [cats, subs, brands] = await Promise.all([
+  const [cats, filteredSubs, brands] = await Promise.all([
     CategoryModel.find().select({ id: 1, name: 1, slug: 1 }).lean(),
     SubcategoryModel.find().select({ id: 1, name: 1, slug: 1 }).lean(),
     BrandModel.find().select({ id: 1, name: 1, slug: 1 }).lean(),
   ]);
 
   const catMap = new Map(cats.map((c) => [c.id, c]));
-  const subMap = new Map(subs.map((s) => [s.id, s]));
+  const subMap = new Map(filteredSubs.map((s) => [s.id, s]));
   const brandMap = new Map(brands.map((b) => [b.id, b]));
 
   const ratingMap = new Map<number, { avg: number | null; count: number }>();
@@ -1056,15 +1062,27 @@ router.get(
     };
 
     res.set('Cache-Control', 'public, max-age=30, stale-while-revalidate=120');
-      res.json({
-        categories,
-        banners,
-      brands,
-      featuredProducts,
-      newArrivals,
-      saleProducts,
-      settings: normalizedSettings,
-    });
+      if (!res.headersSent) {
+
+        res.json({
+
+          categories,
+
+          banners,
+
+          brands,
+
+          featuredProducts,
+
+          newArrivals,
+
+          saleProducts,
+
+          settings: normalizedSettings,
+
+        });
+
+      }
   })
 );
 
@@ -1342,8 +1360,15 @@ router.get(
       ),
     ]);
 
+    if (res.headersSent) return;
+
+
     res.json({
+
+
       products: hydrated,
+
+
       fabrics: (fabricsRaw as string[]).sort(),
       total,
       page: parsedPage,
