@@ -44,7 +44,7 @@ export function HomePage() {
             });
           } else {
             const cur = map.get(key);
-            cur.product_count = Number(cur.product_count || 0) + 1;
+            if (cur) { cur.product_count = Number(cur.product_count || 0) + 1; }
           }
           return map;
         }, new Map<string, { id: number | string; name: string; slug: string; image_url: string; is_active: boolean; product_count: number; subcategories: Array<{ id: number | string; name: string; slug: string; image_url?: string; is_active?: boolean; product_count?: number }> }>()).values(),
