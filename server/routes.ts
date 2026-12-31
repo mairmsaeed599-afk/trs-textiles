@@ -1153,13 +1153,17 @@ router.get(
 router.get(
   '/categories',
   wrap(async (_req, res) => {
-    const categories = await withRouteCache(
+    let categories = await withRouteCache(
       'categories:active:v2',
       60_000,
       15 * 60_000,
       () => getCategoriesWithSubs(false),
       [],
     );
+    if (!Array.isArray(categories) || categories.length === 0) {
+      const seedCats = getSeedCatalog().categories.filter((c) => c.is_active !== false);
+      categories = seedCats.map((c) => ({ ...c, product_count: 0, subcategories: [] }));
+    }
     res.set('Cache-Control', 'public, max-age=30, s-maxage=60, stale-while-revalidate=300');
     res.json({ categories });
   })
