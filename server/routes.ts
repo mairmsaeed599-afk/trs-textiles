@@ -1061,8 +1061,10 @@ router.get(
       social_tiktok: TIKTOK_URL,
     };
 
-    res.set('Cache-Control', 'public, max-age=30, stale-while-revalidate=120');
-      if (!res.headersSent) {
+    if (!res.headersSent) {
+
+
+      res.set('Cache-Control', 'public, max-age=30, stale-while-revalidate=120');
 
         res.json({
 

@@ -9,7 +9,6 @@ const router = Router();
 const publicReviewFilter = {
   $or: [
     { status: "approved" },
-    { status: { $exists: false } },
     { status: null },
   ],
 };
