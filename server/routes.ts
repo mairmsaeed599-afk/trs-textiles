@@ -242,7 +242,7 @@ async function withRouteCache<T>(
     return await Promise.race([
       pending,
       new Promise<T>((_, reject) =>
-        setTimeout(() => reject(new Error('route-cache-race-timeout')), 6500),
+        setTimeout(() => reject(new Error('route-cache-race-timeout')), 11000),
       ),
     ]);
   } catch {
@@ -335,8 +335,8 @@ async function getCategoriesWithSubs(includeInactive = false) {
   };
 
   const [rawCats, subs, counts, catCounts, sampleProducts] = await Promise.all([
-    safeQuery('categories', [], () => CategoryModel.find(catFilter).sort({ sort_order: 1, id: 1 }).maxTimeMS(8000).lean() as any),
-    safeQuery('subcategories', [], () => SubcategoryModel.find(subFilter).sort({ sort_order: 1, id: 1 }).maxTimeMS(8000).lean() as any),
+    safeQuery('categories', [], () => CategoryModel.find(catFilter).sort({ sort_order: 1, id: 1 }).maxTimeMS(4500).lean() as any),
+    safeQuery('subcategories', [], () => SubcategoryModel.find(subFilter).sort({ sort_order: 1, id: 1 }).maxTimeMS(4500).lean() as any),
     safeQuery(
       'subCounts',
       [],
@@ -363,7 +363,7 @@ async function getCategoriesWithSubs(includeInactive = false) {
           .sort({ is_featured: -1, created_at: -1, id: -1 })
           .select({ category_id: 1, subcategory_id: 1, category_name: 1, category_slug: 1, images: 1, image_url: 1, image: 1 })
           .limit(200)
-          .maxTimeMS(8000)
+          .maxTimeMS(4500)
           .lean() as any,
     ),
   ]);
@@ -380,7 +380,7 @@ async function getCategoriesWithSubs(includeInactive = false) {
     const anyCats = await safeQuery(
       'anyCategories',
       [],
-      () => CategoryModel.find({}).sort({ sort_order: 1, id: 1 }).maxTimeMS(8000).lean() as any,
+      () => CategoryModel.find({}).sort({ sort_order: 1, id: 1 }).maxTimeMS(4500).lean() as any,
     );
     if (anyCats.length > 0) {
       cats = anyCats;
@@ -1067,7 +1067,7 @@ router.get(
     const emptyStorefrontTuple = [[], [], [], [], [], [], {}] as const;
 
     const [categories, banners, brands, featuredRaw, newRaw, saleRaw, settings] = await withRouteCache(
-      'storefront:raw:v3',
+      'storefront:raw:v4',
       45_000,
       15 * 60_000,
       () =>
@@ -1136,7 +1136,7 @@ router.get(
       let finalCategories = Array.isArray(categories) && categories.length > 0 ? categories : [];
       if (finalCategories.length === 0) {
         const liveCats = await withRouteCache(
-          'categories:active:v2',
+          'categories:active:v3',
           60_000,
           15 * 60_000,
           () => getCategoriesWithSubs(false),
@@ -1176,7 +1176,7 @@ router.get(
   '/categories',
   wrap(async (_req, res) => {
     let categories = await withRouteCache(
-      'categories:active:v2',
+      'categories:active:v3',
       60_000,
       15 * 60_000,
       () => getCategoriesWithSubs(false),
@@ -3587,7 +3587,7 @@ router.post(
       is_active: b.is_active !== false,
       created_at: nowIso(),
     });
-    routeCache.delete('storefront:raw:v1'); routeCache.delete('storefront:raw:v2'); routeCache.delete('storefront:raw:v3');
+    routeCache.delete('storefront:raw:v1'); routeCache.delete('storefront:raw:v2'); routeCache.delete('storefront:raw:v4');
     res.status(201).json({ id });
   })
 );
@@ -3619,7 +3619,7 @@ router.put(
         },
       }
     );
-    routeCache.delete('storefront:raw:v1'); routeCache.delete('storefront:raw:v2'); routeCache.delete('storefront:raw:v3');
+    routeCache.delete('storefront:raw:v1'); routeCache.delete('storefront:raw:v2'); routeCache.delete('storefront:raw:v4');
     res.json({ ok: true });
   })
 );
@@ -3629,7 +3629,7 @@ router.delete(
   requireAdmin,
   wrap(async (req, res) => {
     await BannerModel.deleteOne({ id: Number(req.params.id) });
-    routeCache.delete('storefront:raw:v1'); routeCache.delete('storefront:raw:v2'); routeCache.delete('storefront:raw:v3');
+    routeCache.delete('storefront:raw:v1'); routeCache.delete('storefront:raw:v2'); routeCache.delete('storefront:raw:v4');
     res.json({ ok: true });
   })
 );
