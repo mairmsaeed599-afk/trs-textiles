@@ -33,6 +33,8 @@ export interface StoreSettingsPayload {
   store: {
     name: string;
     tagline: string;
+    announcementBar: string;
+    announcementEnabled: boolean;
     supportEmail: string;
     whatsappNumber: string;
     warehouseAddress: string;
@@ -91,6 +93,8 @@ const DEFAULT_SETTINGS: StoreSettingsPayload = {
   store: {
     name: 'TRS TEXTILE',
     tagline: 'Premium Unstitched Fabrics Collection',
+    announcementBar: 'Free Delivery Across Pakistan on Orders Above Rs. 5,000',
+    announcementEnabled: true,
     supportEmail: 'info@trstextiles.com',
     whatsappNumber: '+92 300 1234567',
     warehouseAddress: '123 Fashion Street, Lahore, Pakistan',
@@ -186,6 +190,8 @@ function flattenSettingsForApi(form: StoreSettingsPayload): Record<string, strin
   return {
     store_name: form.store.name,
     tagline: form.store.tagline,
+    announcement_bar: form.store.announcementBar,
+    announcement_enabled: String(form.store.announcementEnabled),
     support_email: form.store.supportEmail,
     whatsapp_number: form.store.whatsappNumber,
     warehouse_address: form.store.warehouseAddress,
@@ -244,6 +250,8 @@ function unflattenSettingsFromApi(raw: any): StoreSettingsPayload {
     store: {
       name: m.store_name ?? DEFAULT_SETTINGS.store.name,
       tagline: m.tagline ?? DEFAULT_SETTINGS.store.tagline,
+      announcementBar: m.announcement_bar ?? DEFAULT_SETTINGS.store.announcementBar,
+      announcementEnabled: m.announcement_enabled === undefined ? true : String(m.announcement_enabled) === 'true',
       supportEmail: m.support_email ?? DEFAULT_SETTINGS.store.supportEmail,
       whatsappNumber: m.whatsapp_number ?? DEFAULT_SETTINGS.store.whatsappNumber,
       warehouseAddress: m.warehouse_address ?? DEFAULT_SETTINGS.store.warehouseAddress,
@@ -626,6 +634,32 @@ export default function AdminSettingsManagement({
                 </div>
               </div>
 
+              <div className="md:col-span-2 rounded-lg border border-[#E5E0D6] bg-[#FAF8F5] p-4 space-y-3">
+                <div className="flex items-center justify-between gap-4">
+                  <div>
+                    <label className={labelCls}>Top Announcement Bar Text</label>
+                    <p className="text-[11px] text-[#0B1F3A]/60">Shown at the very top of the storefront above the header.</p>
+                  </div>
+                  <label className="inline-flex items-center gap-2 text-xs font-medium text-[#0B1F3A] cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={form.store.announcementEnabled}
+                      onChange={(e) =>
+                        setForm({ ...form, store: { ...form.store, announcementEnabled: e.target.checked } })
+                      }
+                    />
+                    Enabled
+                  </label>
+                </div>
+                <input
+                  className={inputCls}
+                  placeholder="Free Delivery Across Pakistan on Orders Above Rs. 5,000"
+                  value={form.store.announcementBar}
+                  onChange={(e) =>
+                    setForm({ ...form, store: { ...form.store, announcementBar: e.target.value } })
+                  }
+                />
+              </div>
               <div>
                 <label className={labelCls}>Invoice Footer Note</label>
                 <input

@@ -3840,6 +3840,7 @@ router.put(
         );
       }
     }
+    routeCache.delete('storefront:raw:v1'); routeCache.delete('storefront:raw:v2'); routeCache.delete('storefront:raw:v4');
     res.json({ settings: await getSettingsMap() });
   })
 );

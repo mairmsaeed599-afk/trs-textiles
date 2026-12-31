@@ -65,19 +65,15 @@ export function Layout({ children }: { children: React.ReactNode }) {
   return (
     <div className="min-h-screen w-full max-w-full overflow-x-clip flex flex-col bg-[#F8F6F2] text-[#0B1F3A]">
       {/* Slim Dismissible Announcement Bar */}
-      {announcementVisible && (
+      {announcementVisible && settings.announcement_enabled !== 'false' && (
         <div className="bg-[#0B1F3A] text-white text-xs border-b border-[#C9A227]/30">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 h-9 flex items-center justify-between gap-4">
-            <p className="truncate font-normal tracking-wide">
-              <div className="flex-1 overflow-hidden mr-4">
-                <div className="trs-marquee flex w-max items-center gap-16 whitespace-nowrap">
-                  <span>{settings.announcement_bar || 'Free Delivery Across Pakistan on Orders Above Rs. 5,000'}</span>
-                  <span>{settings.announcement_bar || 'Free Delivery Across Pakistan on Orders Above Rs. 5,000'}</span>
-                  <span>{settings.announcement_bar || 'Free Delivery Across Pakistan on Orders Above Rs. 5,000'}</span>
-                  <span>{settings.announcement_bar || 'Free Delivery Across Pakistan on Orders Above Rs. 5,000'}</span>
-                </div>
+            <div className="flex-1 min-w-0 overflow-hidden mr-4">
+              <div className="trs-marquee flex w-max items-center gap-16 whitespace-nowrap font-normal tracking-wide">
+                <span>{(settings.announcement_bar || '').trim() || 'Free Delivery Across Pakistan on Orders Above Rs. 5,000'}</span>
+                <span aria-hidden="true">{(settings.announcement_bar || '').trim() || 'Free Delivery Across Pakistan on Orders Above Rs. 5,000'}</span>
               </div>
-            </p>
+            </div>
             <div className="hidden sm:flex items-center gap-5 shrink-0 text-white/85">
               <Link to="/track-order" className="hover:text-[#C9A227] transition-colors whitespace-nowrap">
                 Track Order
