@@ -1072,7 +1072,12 @@ router.get(
       15 * 60_000,
       () =>
         Promise.all([
-          safeStep('categories', [], () => getCategoriesWithSubs(false)),
+          safeStep('categories', [], async () => {
+            const cats = await getCategoriesWithSubs(false);
+            if (Array.isArray(cats) && cats.length > 0) return cats;
+            const seedCats = getSeedCatalog().categories.filter((c) => c.is_active !== false);
+            return seedCats.map((c) => ({ ...c, product_count: 0, subcategories: [] }));
+          }),
           safeStep('banners', [], () =>
             BannerModel.find({ is_active: true }).sort({ sort_order: 1, id: 1 }).maxTimeMS(5000).lean(),
           ),
