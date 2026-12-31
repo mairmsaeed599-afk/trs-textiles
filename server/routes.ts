@@ -325,10 +325,19 @@ async function getCategoriesWithSubs(includeInactive = false) {
   const catFilter = {};
   const subFilter = {};
 
+  const isRetryableSocketError = (err: unknown): boolean => {
+    const msg = (err instanceof Error ? err.message : String(err)).toLowerCase();
+    return msg.includes('reset') || msg.includes('closed') || msg.includes('econnreset') || msg.includes('topology');
+  };
+
   const safeQuery = async <T>(label: string, fallback: T, fn: () => Promise<T>): Promise<T> => {
     try {
       return await fn();
     } catch (err) {
+      if (!isRetryableSocketError(err)) {
+        console.error('[CAT_QUERY_FAIL]', label, err instanceof Error ? err.message : err);
+        return fallback;
+      }
       try {
         return await fn();
       } catch (retryErr) {
