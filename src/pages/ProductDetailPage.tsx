@@ -419,7 +419,15 @@ export function ProductDetailPage() {
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-4 border-t border-[#F1ECE3] text-xs text-[#0B1F3A]/75">
             <div className="flex items-center gap-2">
               <Truck className="w-4 h-4 text-[#C9A227] shrink-0" />
-              <span>2â€“4 days delivery in Pakistan</span>
+              <span>{(() => {
+  const now = new Date();
+  const fmt = (d) => d.toLocaleDateString('en-US', { month: 'short', day: '2-digit' });
+  const start = new Date(now);
+  const end = new Date(now);
+  start.setDate(now.getDate() + 1);
+  end.setDate(now.getDate() + 5);
+  return `Estimated Delivery: ${fmt(start)} - ${fmt(end)}`;
+})()}</span>
             </div>
             <div className="flex items-center gap-2">
               <ShieldCheck className="w-4 h-4 text-[#C9A227] shrink-0" />
