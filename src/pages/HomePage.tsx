@@ -50,34 +50,18 @@ export function HomePage() {
         }, new Map<string, { id: number | string; name: string; slug: string; image_url: string; is_active: boolean; product_count: number; subcategories: Array<{ id: number | string; name: string; slug: string; image_url?: string; is_active?: boolean; product_count?: number }> }>()).values(),
       );
   // Collect up to 6 highlighted fabric subcategories evenly across Men, Women, and Kids (2 per department)
-  const circularCollections = [
-    ...effectiveCategories
-      .filter((cat) => cat.is_active !== false)
-      .map((cat) => ({
-        id: `cat-${cat.id}`,
-        name: cat.name,
-        slug: cat.slug,
-        image_url: cat.image_url,
-        product_count: Number(cat.product_count || 0),
-        parentSlug: cat.slug,
-        parentName: 'Main Category',
-        to: `/category/${encodeURIComponent(cat.slug)}`,
-      })),
-    ...effectiveCategories.flatMap((cat) =>
-      ((cat.subcategories || []) as Array<{ id: number | string; name: string; slug: string; image_url?: string; is_active?: boolean; product_count?: number }>)
-        .filter((s) => s.is_active !== false)
-        .map((s) => ({
-          id: `sub-${cat.id}-${s.id}`,
-          name: s.name,
-          slug: s.slug,
-          image_url: s.image_url,
-          product_count: Number(s.product_count || 0),
-          parentSlug: cat.slug,
-          parentName: cat.name,
-          to: `/category/${encodeURIComponent(cat.slug)}?subcategory=${encodeURIComponent(s.slug)}`,
-        }))
-    ),
-  ];
+  const circularCollections = effectiveCategories
+    .filter((cat) => cat.is_active !== false)
+    .map((cat) => ({
+      id: `cat-${cat.id}`,
+      name: cat.name,
+      slug: cat.slug,
+      image_url: cat.image_url,
+      product_count: Number(cat.product_count || 0),
+      parentSlug: cat.slug,
+      parentName: 'Main Category',
+      to: `/category/${encodeURIComponent(cat.slug)}`,
+    }));
 
   const showcaseProducts =
     showcaseTab === 'featured'
