@@ -79,9 +79,19 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const refreshStorefront = useCallback(async () => {
     try {
       const data = await apiRequest<StorefrontData>('/api/storefront');
-      setStorefront(data);
+      if (data && Array.isArray(data.categories)) {
+        setStorefront(data);
+      }
     } catch {
-      // handled gracefully by pages
+      await new Promise((r) => setTimeout(r, 1200));
+      try {
+        const retryData = await apiRequest<StorefrontData>('/api/storefront');
+        if (retryData && Array.isArray(retryData.categories)) {
+          setStorefront(retryData);
+        }
+      } catch {
+        // keep existing storefront state if still unreachable
+      }
     } finally {
       setStorefrontLoading(false);
     }

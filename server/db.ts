@@ -83,8 +83,8 @@ export async function initDatabase(): Promise<void> {
     });
 
     await mongoose.connect(uri, {
-      serverSelectionTimeoutMS: 5000,
-      socketTimeoutMS: 15000,
+      serverSelectionTimeoutMS: 12000,
+      socketTimeoutMS: 20000,
       maxPoolSize: 3,
       minPoolSize: 0,
       maxIdleTimeMS: 10000,
@@ -208,7 +208,10 @@ export function getSeedCatalog(): SeedCatalogSnapshot {
   return cachedSeedCatalog;
 }
 
+let settingsSeeded = false;
+
 async function seedInitialData(): Promise<void> {
+  if (settingsSeeded) return;
   const existingCatCount = await CategoryModel.countDocuments();
   if (existingCatCount > 0) {
     const defaults: Record<string, string> = {
@@ -226,6 +229,7 @@ async function seedInitialData(): Promise<void> {
     }
     const existingProductCount = await ProductModel.countDocuments();
     if (false && existingProductCount === 0 && process.env.ALLOW_PRODUCT_RESEED === 'true') { /* disabled */ }
+    settingsSeeded = true;
     return;
   }
 

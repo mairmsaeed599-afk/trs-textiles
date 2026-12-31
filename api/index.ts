@@ -34,11 +34,17 @@ function getApp(): Express {
 
 export default async function handler(req: Request, res: Response) {
   try {
-    if (!isDbConnected() && req.path !== '/api/health') {
-      await Promise.race([
-        ensureDbConnected(),
-        new Promise<boolean>((resolve) => setTimeout(() => resolve(false), 4000)),
-      ]);
+    if (req.path !== '/api/health' && !isDbConnected()) {
+      const connected = await ensureDbConnected();
+      if (!connected) {
+        if (!res.headersSent) {
+          return res.status(503).json({
+            error: 'Database/backend temporarily waking up. Please retry.',
+            retryable: true,
+          });
+        }
+        return;
+      }
     }
     const app = getApp();
     return app(req, res);

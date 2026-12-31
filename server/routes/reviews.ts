@@ -1,7 +1,7 @@
 ﻿import { Router } from "express";
 import { Review } from "../models/Review.js";
 import { OrderModel } from "../models.js";
-import { initDatabase, getDbError } from "../db.js";
+import { ensureDbConnected, getDbError } from "../db.js";
 
 const router = Router();
 
@@ -16,7 +16,13 @@ const publicReviewFilter = {
 
 router.get("/", async (req, res) => {
   try {
-    await initDatabase();
+    const connected = await ensureDbConnected();
+    if (!connected) {
+      return res.status(503).json({
+        error: "Reviews service temporarily unavailable. Please retry.",
+        retryable: true,
+      });
+    }
 
     const ratingParam = String(req.query.rating || "top");
     const productIdParam = req.query.productId ? String(req.query.productId).trim() : "";
@@ -66,14 +72,20 @@ router.get("/", async (req, res) => {
     console.error("[GET /api/reviews]", err);
     return res.status(500).json({
       error: "Failed to load reviews",
-      detail: err?.message || getDbError() || "Unknown DB error",
+      detail: getDbError() ? "Database connection error" : "Internal server error",
     });
   }
 });
 
 router.post("/", async (req, res) => {
   try {
-    await initDatabase();
+    const connected = await ensureDbConnected();
+    if (!connected) {
+      return res.status(503).json({
+        error: "Reviews service temporarily unavailable. Please retry.",
+        retryable: true,
+      });
+    }
 
     const name = String(req.body?.name || "").trim();
     const comment = String(req.body?.comment || "").trim();
