@@ -45,6 +45,7 @@ export default function HeroSection({ banners }: HeroSectionProps) {
 
   const targetHref = activeBanner.cta_link || '/products';
   const hasTitle = Boolean(activeBanner.title && activeBanner.title.trim());
+  const showTitle = hasTitle && (activeBanner as { show_title?: boolean }).show_title !== false;
   const hasSubtitle = Boolean(activeBanner.subtitle && activeBanner.subtitle.trim());
   const hasBadge = Boolean(activeBanner.badge_text && activeBanner.badge_text.trim());
   const hasCta = Boolean(activeBanner.cta_text && activeBanner.cta_text.trim());
@@ -88,7 +89,7 @@ export default function HeroSection({ banners }: HeroSectionProps) {
       {(hasTitle || hasSubtitle) && (
         <div className="pointer-events-none absolute inset-0 max-w-7xl mx-auto px-4 sm:px-6 flex items-center">
           <div className="max-w-xl text-white space-y-3">
-            {hasTitle && (
+            {showTitle && (
               <h1 className="font-sans text-3xl sm:text-5xl font-semibold leading-[1.1] tracking-tight drop-shadow-[0_3px_14px_rgba(0,0,0,0.75)]">
                 {activeBanner.title}
               </h1>

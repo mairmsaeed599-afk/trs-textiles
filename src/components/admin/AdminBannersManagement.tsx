@@ -10,6 +10,7 @@ const emptyDraft = {
   cta_link: '/products',
   image_url: '',
   sort_order: 1,
+  show_title: true,
   is_active: true,
 };
 
@@ -56,6 +57,7 @@ export default function AdminBannersManagement() {
       cta_link: b.cta_link || '/products',
       image_url: b.image_url || '',
       sort_order: Number(b.sort_order || 1),
+      show_title: (b as Banner & { show_title?: boolean }).show_title === undefined ? true : Boolean((b as Banner & { show_title?: boolean }).show_title),
       is_active: Boolean(b.is_active),
     });
   };
@@ -168,7 +170,15 @@ export default function AdminBannersManagement() {
             onChange={(e) => setDraft({ ...draft, title: e.target.value })}
             className="border border-[#E5E0D6] px-3 py-2 text-sm"
           />
-          <input
+                    <label className="flex items-center gap-2 text-xs text-[#0B1F3A] border border-[#E5E0D6] px-3 py-2 cursor-pointer select-none">
+            <input
+              type="checkbox"
+              checked={draft.show_title !== false}
+              onChange={(e) => setDraft({ ...draft, show_title: e.target.checked })}
+            />
+            {draft.show_title !== false ? 'Title Visible' : 'Title Hidden'}
+          </label>
+<input
             placeholder="Badge text (e.g. UP TO 60% OFF)"
             value={draft.badge_text}
             onChange={(e) => setDraft({ ...draft, badge_text: e.target.value })}
