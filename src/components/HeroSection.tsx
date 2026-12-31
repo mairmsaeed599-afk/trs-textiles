@@ -70,7 +70,7 @@ export default function HeroSection({ banners }: HeroSectionProps) {
           handleBannerClick();
         }
       }}
-      className="group relative w-full h-[460px] sm:h-[520px] lg:h-[580px] overflow-hidden bg-[#0B1F3A] cursor-pointer"
+      className="group relative w-full min-h-[340px] h-[62svh] max-h-[580px] sm:h-[520px] lg:h-[580px] overflow-hidden bg-[#0B1F3A] cursor-pointer"
     >
       <SafeImage
         src={activeBanner.image_url}
@@ -81,16 +81,16 @@ export default function HeroSection({ banners }: HeroSectionProps) {
       <div className="pointer-events-none absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-black/55 to-transparent" />
 
       {hasBadge && (
-        <span className="pointer-events-none absolute right-6 sm:right-12 top-7 sm:top-10 z-20 font-serif text-white text-xl sm:text-3xl lg:text-4xl font-bold uppercase tracking-[0.14em] drop-shadow-[0_3px_14px_rgba(0,0,0,0.75)]">
+        <span className="pointer-events-none absolute right-4 sm:right-12 top-4 sm:top-10 z-20 font-serif text-white text-base sm:text-3xl lg:text-4xl font-bold uppercase tracking-[0.14em] drop-shadow-[0_3px_14px_rgba(0,0,0,0.75)]">
           {activeBanner.badge_text}
         </span>
       )}
 
       {(hasTitle || hasSubtitle) && (
-        <div className="pointer-events-none absolute inset-0 max-w-7xl mx-auto px-4 sm:px-6 flex items-center">
+        <div className="pointer-events-none absolute inset-0 max-w-7xl mx-auto px-12 sm:px-6 pb-12 sm:pb-0 flex items-center">
           <div className="max-w-xl text-white space-y-3">
             {showTitle && (
-              <h1 className="font-sans text-3xl sm:text-5xl font-semibold leading-[1.1] tracking-tight drop-shadow-[0_3px_14px_rgba(0,0,0,0.75)]">
+              <h1 className="font-sans text-2xl sm:text-5xl font-semibold leading-[1.1] tracking-tight drop-shadow-[0_3px_14px_rgba(0,0,0,0.75)]">
                 {activeBanner.title}
               </h1>
             )}
@@ -104,7 +104,7 @@ export default function HeroSection({ banners }: HeroSectionProps) {
       )}
 
       {hasCta && (
-        <span className="pointer-events-none absolute right-6 sm:right-12 bottom-6 sm:bottom-8 z-20 inline-flex items-center gap-2 text-white text-sm sm:text-base font-semibold tracking-wide drop-shadow-[0_3px_12px_rgba(0,0,0,0.8)] group-hover:translate-x-1 transition-transform">
+        <span className="pointer-events-none absolute right-4 sm:right-12 bottom-4 sm:bottom-8 z-20 inline-flex items-center gap-2 text-white text-sm sm:text-base font-semibold tracking-wide drop-shadow-[0_3px_12px_rgba(0,0,0,0.8)] group-hover:translate-x-1 transition-transform">
           {activeBanner.cta_text}
           <ArrowRight className="w-4 h-4" />
         </span>
@@ -119,7 +119,7 @@ export default function HeroSection({ banners }: HeroSectionProps) {
               setSlideIdx((prev) => (prev - 1 + slides.length) % slides.length);
             }}
             aria-label="Previous campaign slide"
-            className="absolute left-4 top-1/2 -translate-y-1/2 z-30 w-10 h-10 bg-[#0B1F3A]/70 hover:bg-[#0B1F3A] text-white flex items-center justify-center border border-white/20 transition-colors cursor-pointer"
+            className="absolute left-2 sm:left-4 top-1/2 -translate-y-1/2 z-30 w-8 h-8 sm:w-10 sm:h-10 bg-[#0B1F3A]/70 hover:bg-[#0B1F3A] text-white flex items-center justify-center border border-white/20 transition-colors cursor-pointer"
           >
             <ChevronLeft className="w-5 h-5" />
           </button>
@@ -130,7 +130,7 @@ export default function HeroSection({ banners }: HeroSectionProps) {
               setSlideIdx((prev) => (prev + 1) % slides.length);
             }}
             aria-label="Next campaign slide"
-            className="absolute right-4 top-1/2 -translate-y-1/2 z-30 w-10 h-10 bg-[#0B1F3A]/70 hover:bg-[#0B1F3A] text-white flex items-center justify-center border border-white/20 transition-colors cursor-pointer"
+            className="absolute right-2 sm:right-4 top-1/2 -translate-y-1/2 z-30 w-8 h-8 sm:w-10 sm:h-10 bg-[#0B1F3A]/70 hover:bg-[#0B1F3A] text-white flex items-center justify-center border border-white/20 transition-colors cursor-pointer"
           >
             <ChevronRight className="w-5 h-5" />
           </button>

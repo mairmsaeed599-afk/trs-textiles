@@ -190,7 +190,7 @@ export default function AdminBannersManagement() {
             onChange={(e) => setDraft({ ...draft, subtitle: e.target.value })}
             className="border border-[#E5E0D6] px-3 py-2 text-sm md:col-span-2"
           />
-          <div className="flex gap-2 md:col-span-2">
+          <div className="flex flex-col sm:flex-row gap-2 md:col-span-2">
             <input
               required
               placeholder="Image URL (/uploads/... or https://...)"
@@ -198,7 +198,7 @@ export default function AdminBannersManagement() {
               onChange={(e) => setDraft({ ...draft, image_url: e.target.value })}
               className="flex-1 border border-[#E5E0D6] px-3 py-2 text-sm"
             />
-            <label className="inline-flex items-center gap-2 px-3 py-2 bg-[#0B1F3A] text-white text-xs font-semibold cursor-pointer">
+            <label className="inline-flex items-center justify-center gap-2 px-3 py-2 bg-[#0B1F3A] text-white text-xs font-semibold cursor-pointer shrink-0">
               <Upload className="w-4 h-4" />
               {uploading ? 'Uploading...' : 'Upload'}
               <input
@@ -263,11 +263,11 @@ export default function AdminBannersManagement() {
         </div>
         {banners.map((b) => (
           <div key={b.id} className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div className="flex items-center gap-4">
+            <div className="flex items-start sm:items-center gap-3 sm:gap-4 min-w-0">
               <img
                 src={b.image_url}
                 alt={b.title}
-                className="w-28 h-14 object-cover border border-[#E5E0D6] bg-[#0B1F3A]"
+                className="w-24 sm:w-28 h-14 shrink-0 object-cover border border-[#E5E0D6] bg-[#0B1F3A]"
               />
               <div>
                 <p className="text-sm font-semibold text-[#0B1F3A]">
@@ -282,7 +282,7 @@ export default function AdminBannersManagement() {
                 </p>
               </div>
             </div>
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <button
                 type="button"
                 onClick={() => void toggleActive(b)}
