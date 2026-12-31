@@ -299,12 +299,8 @@ async function getCategoriesWithSubs(includeInactive = false) {
     });
   }
 
-  const catFilter = includeInactive
-    ? {}
-    : { $or: [{ is_active: true }, { is_active: { $exists: false } }, { is_active: null }] };
-  const subFilter = includeInactive
-    ? {}
-    : { $or: [{ is_active: true }, { is_active: { $exists: false } }, { is_active: null }] };
+  const catFilter = includeInactive ? {} : { is_active: { $ne: false } };
+  const subFilter = includeInactive ? {} : { is_active: { $ne: false } };
 
   const [rawCats, subs, counts, catCounts, sampleProducts] = await Promise.all([
     CategoryModel.find(catFilter).sort({ sort_order: 1, id: 1 }).maxTimeMS(5000).lean(),
