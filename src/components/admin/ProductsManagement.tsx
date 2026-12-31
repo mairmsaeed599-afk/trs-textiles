@@ -339,15 +339,44 @@ export default function ProductsManagement() {
     setSizes((prev) => (prev.includes(size) ? prev.filter((item) => item !== size) : [...prev, size]));
   };
 
+  const uploadSingleImage = async (file: File): Promise<string> => {
+    const formData = new FormData();
+    formData.append('image', file);
+    const token = localStorage.getItem('token') || localStorage.getItem('auth_token') || '';
+    const res = await fetch('/api/admin/upload', {
+      method: 'POST',
+      headers: token ? { Authorization: `Bearer ${token}` } : undefined,
+      body: formData,
+    });
+    const text = await res.text();
+    let data: { url?: string; error?: string } = {};
+    try {
+      data = JSON.parse(text);
+    } catch {
+      throw new Error(`Upload failed (${res.status})`);
+    }
+    if (!res.ok || !data.url || !data.url.startsWith('https://')) {
+      throw new Error(data.error || 'Image upload failed');
+    }
+    return data.url;
+  };
+
   const handleUploadImages = async (files: FileList | null) => {
     if (!files || files.length === 0) return;
-    const loaded: string[] = [];
+    const uploaded: string[] = [];
     for (const file of Array.from(files)) {
-      if (images.length + loaded.length >= 8) break;
-      const dataUrl = await readFileAsDataUrl(file);
-      loaded.push(dataUrl);
+      if (images.length + uploaded.length >= 8) break;
+      if (!file.type.startsWith('image/')) continue;
+      if (file.size > 5 * 1024 * 1024) {
+        alert(`${file.name} 5MB se bari hai; choti image select karein.`);
+        continue;
+      }
+      const url = await uploadSingleImage(file);
+      uploaded.push(url);
     }
-    setImages((prev) => [...prev, ...loaded]);
+    if (uploaded.length > 0) {
+      setImages((prev) => [...prev, ...uploaded].slice(0, 8));
+    }
   };
 
   const setCoverImage = (idx: number) => {
@@ -381,6 +410,12 @@ export default function ProductsManagement() {
 
     setSaving(true);
     try {
+      const hasBase64 = images.some((img) => typeof img === 'string' && img.startsWith('data:'));
+      if (hasBase64) {
+        alert('Purani base64 image lagi hai ? pehle image remove karke dobara upload karein.');
+        setSaving(false);
+        return;
+      }
       const payload = {
         name: name.trim(),
         slug: slugify(slug || name),

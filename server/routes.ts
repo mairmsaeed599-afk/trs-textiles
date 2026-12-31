@@ -6,6 +6,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import express, { type NextFunction, type Request, type Response } from 'express';
 import multer from 'multer';
+import { v2 as cloudinary } from 'cloudinary';
 import { initDatabase, ensureDbConnected, escapeRegex, getDbError, getSeedCatalog, isDbConnected } from './db.js';
 import {
   BannerModel,
@@ -2350,17 +2351,56 @@ router.get(
     });
   })
 );
+
+cloudinary.config({
+  cloud_name: process.env.CLOUDINARY_CLOUD_NAME,
+  api_key: process.env.CLOUDINARY_API_KEY,
+  api_secret: process.env.CLOUDINARY_API_SECRET,
+});
+
+const memoryUpload = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: 5 * 1024 * 1024 },
+});
+
+function validateProductImages(images: unknown): string | null {
+  if (!Array.isArray(images)) return 'images must be an array';
+  if (images.length > 8) return 'Too many images (max 8)';
+  for (const img of images) {
+    if (typeof img !== 'string' || img.startsWith('data:') || img.length > 2048) {
+      return 'Images must be HTTPS URLs (max 8, no base64)';
+    }
+    try {
+      const parsed = new URL(img);
+      if (parsed.protocol !== 'https:') return 'Only HTTPS image URLs are allowed';
+    } catch {
+      return 'Invalid image URL';
+    }
+  }
+  return null;
+}
+
 router.post('/admin/upload', requireAdmin, (req: Request, res: Response) => {
-  upload.single('image')(req, res, (err) => {
+  memoryUpload.single('image')(req, res, (err) => {
     if (err) {
-      res.status(400).json({ error: err.message || 'Image upload failed.' });
-      return;
+      return res.status(400).json({ error: err.message || 'Image upload failed.' });
     }
     if (!req.file) {
-      res.status(400).json({ error: 'No image file provided.' });
-      return;
+      return res.status(400).json({ error: 'No image file provided.' });
     }
-    res.status(201).json({ url: `/uploads/${req.file.filename}` });
+    if (!req.file.mimetype.startsWith('image/')) {
+      return res.status(400).json({ error: 'Only image files are allowed.' });
+    }
+    const stream = cloudinary.uploader.upload_stream(
+      { folder: 'trs-textiles/products', resource_type: 'image' },
+      (uploadErr, result) => {
+        if (uploadErr || !result?.secure_url) {
+          return res.status(502).json({ error: 'Cloudinary upload failed.' });
+        }
+        return res.status(201).json({ url: result.secure_url });
+      }
+    );
+    stream.end(req.file.buffer);
   });
 });
 
