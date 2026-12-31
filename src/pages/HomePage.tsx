@@ -18,19 +18,45 @@ import { SafeImage } from '../components/SafeImage';
 
 export function HomePage() {
   const { storefront, storefrontLoading } = useStore();  const [showcaseTab, setShowcaseTab] = useState<'featured' | 'new' | 'sale'>('featured');  const categories = storefront?.categories || [];
-  const derivedProductsForCats = Array.from(
+  type StorefrontProduct = {
+    _id?: string | number;
+    id?: string | number;
+    slug?: string;
+    category_id?: number | string | null;
+    category_slug?: string | null;
+    category_name?: string | null;
+    images?: string[] | string | null;
+  };
+  type DerivedCategory = {
+    id: number | string;
+    name: string;
+    slug: string;
+    image_url: string;
+    is_active: boolean;
+    product_count: number;
+    subcategories: Array<{
+      id: number | string;
+      name: string;
+      slug: string;
+      image_url?: string;
+      is_active?: boolean;
+      product_count?: number;
+    }>;
+  };
+  const derivedProductsForCats: StorefrontProduct[] = Array.from(
     [
       ...(storefront?.featuredProducts || []),
       ...(storefront?.newArrivals || []),
       ...(storefront?.saleProducts || []),
     ].reduce((map, p, idx) => {
-      const key = String(p?._id ?? p?.id ?? p?.slug ?? idx);
-      if (!map.has(key)) map.set(key, p);
+      const prod = p as StorefrontProduct;
+      const key = String(prod?._id ?? prod?.id ?? prod?.slug ?? idx);
+      if (!map.has(key)) map.set(key, prod);
       return map;
-    }, new Map<string, any>()).values(),
+    }, new Map<string, StorefrontProduct>()).values(),
   );
-  const effectiveCategories = categories.length > 0
-    ? categories
+  const effectiveCategories: DerivedCategory[] = categories.length > 0
+    ? (categories as DerivedCategory[])
     : Array.from(
         derivedProductsForCats.reduce((map, p) => {
           const slug = String(p.category_slug || "").trim();
