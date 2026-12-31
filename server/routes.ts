@@ -329,8 +329,12 @@ async function getCategoriesWithSubs(includeInactive = false) {
     try {
       return await fn();
     } catch (err) {
-      console.error('[CAT_QUERY_FAIL]', label, err instanceof Error ? err.message : err);
-      return fallback;
+      try {
+        return await fn();
+      } catch (retryErr) {
+        console.error('[CAT_QUERY_FAIL]', label, retryErr instanceof Error ? retryErr.message : retryErr);
+        return fallback;
+      }
     }
   };
 
