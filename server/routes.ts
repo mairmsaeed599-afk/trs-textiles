@@ -994,16 +994,20 @@ router.get(
     }
 
     const safeStep = async <T>(step: string, fallback: T, fn: () => Promise<T>): Promise<T> => {
+      const timeoutMs = Number(process.env.STOREFRONT_STEP_TIMEOUT_MS) || 25000;
+      let timer: ReturnType<typeof setTimeout> | undefined;
       try {
         return await Promise.race([
           fn(),
-          new Promise<T>((_, reject) =>
-            setTimeout(() => reject(new Error('storefront-step-timeout:' + step)), 10000),
-          ),
+          new Promise<T>((_, reject) => {
+            timer = setTimeout(() => reject(new Error('storefront-step-timeout:' + step)), timeoutMs);
+          }),
         ]);
       } catch (err) {
         console.error('[STOREFRONT_FAIL]', step, err instanceof Error ? err.message : err);
         return fallback;
+      } finally {
+        if (timer) clearTimeout(timer);
       }
     };
 
