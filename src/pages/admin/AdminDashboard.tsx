@@ -255,9 +255,9 @@ export function AdminDashboard() {
         </div>
       </aside>
 
-      <main className='flex-1 min-w-0 w-full p-4 sm:p-6 md:p-8 max-w-6xl'>
-        <div className='flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-[#E5E0D6] mb-6'>
-          <div className='flex items-start gap-3 min-w-0'>
+      <main className='flex-1 min-w-0 w-full max-w-full overflow-x-hidden p-4 sm:p-6 md:p-8 xl:max-w-6xl'>
+        <div className='flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-[#E5E0D6] mb-6 min-w-0 w-full'>
+          <div className='flex items-start gap-3 min-w-0 flex-1'>
             <button
               type='button'
               data-testid='admin-mobile-open'
@@ -267,15 +267,15 @@ export function AdminDashboard() {
             >
               <Menu className='w-4 h-4' />
             </button>
-          <div>
-            <div className="flex items-center justify-between gap-4">
-              <h2 className='font-sans text-3xl text-[#0B1F3A]'>{NAV_ITEMS.find((n) => n.id === activeTab)?.label ?? 'Dashboard'}</h2>
+          <div className='min-w-0 flex-1'>
+            <div className="flex items-center justify-between gap-2 sm:gap-4">
+              <h2 className='font-sans text-2xl sm:text-3xl text-[#0B1F3A] truncate'>{NAV_ITEMS.find((n) => n.id === activeTab)?.label ?? 'Dashboard'}</h2>
               <div className="relative">
                 <button
                   type="button"
                   data-testid="admin-notif-bell"
                   onClick={() => { setNotifOpen((v) => !v); if (!notifOpen) loadNotifications(); }}
-                  className="relative inline-flex items-center justify-center rounded-lg border border-slate-200 bg-white p-2 text-[#0B1F3A] hover:bg-slate-50"
+                  className="relative shrink-0 inline-flex items-center justify-center rounded-lg border border-slate-200 bg-white p-2 text-[#0B1F3A] hover:bg-slate-50"
                   aria-label="Notifications"
                 >
                   <Bell className="h-4 w-4" />
@@ -286,7 +286,7 @@ export function AdminDashboard() {
                   )}
                 </button>
                 {notifOpen && (
-                  <div className="absolute right-0 z-40 mt-2 w-80 rounded-xl border border-slate-200 bg-white p-3 shadow-lg">
+                  <div className="absolute right-0 z-40 mt-2 w-80 max-w-[calc(100vw-2rem)] rounded-xl border border-slate-200 bg-white p-3 shadow-lg">
                     <div className="mb-2 flex items-center justify-between border-b border-slate-100 pb-2">
                       <span className="text-xs font-bold text-[#0B1F3A]">Notifications</span>
                       <button
@@ -330,7 +330,7 @@ export function AdminDashboard() {
             <p className='text-xs text-[#0B1F3A]/65 mt-1'>Live database management - changes reflect on TRS TEXTILE storefront immediately.</p>
           </div>
           </div>
-          <button type='button' onClick={() => void loadAllAdminData()} disabled={loading} className='inline-flex items-center gap-2 px-4 py-2 bg-[#0B1F3A] text-white text-xs font-semibold hover:bg-[#1D4ED8] disabled:opacity-60 cursor-pointer'>
+          <button type='button' onClick={() => void loadAllAdminData()} disabled={loading} className='shrink-0 whitespace-nowrap inline-flex items-center gap-2 px-4 py-2 bg-[#0B1F3A] text-white text-xs font-semibold hover:bg-[#1D4ED8] disabled:opacity-60 cursor-pointer'>
             <RefreshCw className={'w-3.5 h-3.5 ' + (loading ? 'animate-spin' : '')} />
             <span>{loading ? 'Syncing...' : 'Retry Sync'}</span>
           </button>
