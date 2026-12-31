@@ -32,7 +32,7 @@ export function HomePage() {
           if (!slug && !name) return map;
           const key = slug || name.toLowerCase().replace(/\s+/g, "-");
           if (!map.has(key)) {
-            const img = Array.isArray(p.images) && p.images[0] ? p.images[0] : (p.image_url || p.image || "");
+            const img = Array.isArray(p.images) && p.images[0] ? p.images[0] : "";
             map.set(key, {
               id: p.category_id || key,
               name: name || slug,
@@ -47,7 +47,7 @@ export function HomePage() {
             cur.product_count = Number(cur.product_count || 0) + 1;
           }
           return map;
-        }, new Map<string, any>()).values(),
+        }, new Map<string, { id: number | string; name: string; slug: string; image_url: string; is_active: boolean; product_count: number; subcategories: Array<{ id: number | string; name: string; slug: string; image_url?: string; is_active?: boolean; product_count?: number }> }>()).values(),
       );
   // Collect up to 6 highlighted fabric subcategories evenly across Men, Women, and Kids (2 per department)
   const circularCollections = [
@@ -64,7 +64,7 @@ export function HomePage() {
         to: `/category/${encodeURIComponent(cat.slug)}`,
       })),
     ...effectiveCategories.flatMap((cat) =>
-      (cat.subcategories || [])
+      ((cat.subcategories || []) as Array<{ id: number | string; name: string; slug: string; image_url?: string; is_active?: boolean; product_count?: number }>)
         .filter((s) => s.is_active !== false)
         .map((s) => ({
           id: `sub-${cat.id}-${s.id}`,
