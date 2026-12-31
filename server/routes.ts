@@ -197,17 +197,40 @@ async function withRouteCache<T>(
     return hit.data as T;
   }
 
+  const isEmptyPayload = (val: unknown): boolean => {
+    if (Array.isArray(val)) {
+      if (val.length === 0) return true;
+      if (val.length === 7 && Array.isArray(val[0]) && Array.isArray(val[3])) {
+        return val[0].length === 0 && val[1].length === 0 && val[2].length === 0 && val[3].length === 0 && val[4].length === 0 && val[5].length === 0;
+      }
+    }
+    return false;
+  };
+
   let pending = routeInFlight.get(key) as Promise<T> | undefined;
   if (!pending) {
     pending = loader()
       .then((data) => {
-        const tNow = Date.now();
-        routeCache.set(key, {
-          data,
-          expiresAt: tNow + ttlMs,
-          staleUntil: tNow + ttlMs + staleMs,
-        });
+        if (!isEmptyPayload(data)) {
+          const tNow = Date.now();
+          routeCache.set(key, {
+            data,
+            expiresAt: tNow + ttlMs,
+            staleUntil: tNow + ttlMs + staleMs,
+          });
+          return data;
+        }
+        if (hit && hit.staleUntil > Date.now() && !isEmptyPayload(hit.data)) {
+          return hit.data as T;
+        }
         return data;
+      })
+      .catch((err) => {
+        if (hit && hit.staleUntil > Date.now() && !isEmptyPayload(hit.data)) {
+          return hit.data as T;
+        }
+        console.error('[ROUTE_CACHE_FAIL]', key, err instanceof Error ? err.message : err);
+        return fallback;
       })
       .finally(() => {
         routeInFlight.delete(key);
@@ -1044,7 +1067,7 @@ router.get(
     const emptyStorefrontTuple = [[], [], [], [], [], [], {}] as const;
 
     const [categories, banners, brands, featuredRaw, newRaw, saleRaw, settings] = await withRouteCache(
-      'storefront:raw:v1',
+      'storefront:raw:v2',
       45_000,
       15 * 60_000,
       () =>
@@ -1131,7 +1154,7 @@ router.get(
   '/categories',
   wrap(async (_req, res) => {
     const categories = await withRouteCache(
-      'categories:active',
+      'categories:active:v2',
       60_000,
       15 * 60_000,
       () => getCategoriesWithSubs(false),
