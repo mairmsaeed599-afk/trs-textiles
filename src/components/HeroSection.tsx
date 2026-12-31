@@ -49,12 +49,12 @@ export default function HeroSection({ banners }: HeroSectionProps) {
         alt={activeBanner.title}
         className="w-full h-full object-cover object-center"
       />
-      <div className="absolute inset-0 bg-gradient-to-r from-[#0B1F3A]/85 via-[#0B1F3A]/55 to-[#0B1F3A]/20" />
+      <div className="absolute inset-0 bg-gradient-to-r from-[#0B1F3A]/90 via-[#0B1F3A]/55 to-[#0B1F3A]/35" />
 
       <div className="absolute inset-0 max-w-7xl mx-auto px-4 sm:px-6 flex items-center">
         <div className="max-w-xl text-white space-y-5">
           {activeBanner.badge_text && (
-            <p className="text-xs sm:text-sm tracking-[0.2em] uppercase text-[#C9A227] font-medium">
+            <p className="absolute top-5 right-5 z-20 px-3.5 py-1.5 rounded-sm bg-[#0B1F3A]/85 border border-white/25 text-white text-xs sm:text-sm font-bold uppercase tracking-[0.18em] shadow-md">
               {activeBanner.badge_text}
             </p>
           )}
