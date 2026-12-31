@@ -3452,6 +3452,7 @@ router.post(
       is_active: b.is_active !== false,
       created_at: nowIso(),
     });
+    routeCache.delete('storefront:raw:v1');
     res.status(201).json({ id });
   })
 );
@@ -3483,6 +3484,7 @@ router.put(
         },
       }
     );
+    routeCache.delete('storefront:raw:v1');
     res.json({ ok: true });
   })
 );
@@ -3492,6 +3494,7 @@ router.delete(
   requireAdmin,
   wrap(async (req, res) => {
     await BannerModel.deleteOne({ id: Number(req.params.id) });
+    routeCache.delete('storefront:raw:v1');
     res.json({ ok: true });
   })
 );

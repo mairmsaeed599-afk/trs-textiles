@@ -3,6 +3,7 @@ import AdminReviewsManagement from '../../components/admin/AdminReviewsManagemen
 import AdminInquiriesManagement from '../../components/admin/AdminInquiriesManagement';
 import AdminSettingsManagement from '../../components/admin/AdminSettingsManagement';
 import AdminPromotionsManagement from '../../components/admin/AdminPromotionsManagement';
+import AdminBannersManagement from '../../components/admin/AdminBannersManagement';
 import { Link, useNavigate } from 'react-router-dom';
 import {
   LayoutDashboard,
@@ -23,7 +24,7 @@ import OrdersManagement from '../../components/admin/OrdersManagement';
 import CategoriesManagement from '../../components/admin/CategoriesManagement';
 import ProductsManagement from '../../components/admin/ProductsManagement';
 import CustomersManagement from '../../components/admin/CustomersManagement';
-type AdminTab = 'overview' | 'orders' | 'categories' | 'products' | 'customers' | 'reviews' | 'settings' | 'promotions' | 'inquiries';
+type AdminTab = 'overview' | 'orders' | 'categories' | 'products' | 'customers' | 'reviews' | 'settings' | 'promotions' | 'banners' | 'inquiries';
 
 interface AdminStats {
   totalRevenue?: number;
@@ -89,6 +90,7 @@ const NAV_ITEMS: { id: AdminTab; label: string; icon: React.ReactNode }[] = [
   { id: 'reviews', label: 'Reviews', icon: <MessageSquare className='w-4 h-4' /> },
   { id: 'inquiries', label: 'Inquiries', icon: <Mail className='w-4 h-4' /> },
   { id: 'promotions', label: 'Promotions', icon: <Tag className="h-4 w-4" /> },
+  { id: 'banners', label: 'Banners', icon: <LayoutDashboard className='w-4 h-4' /> },
   { id: 'settings', label: 'Settings', icon: <Settings className='w-4 h-4' /> },
 ];
 
