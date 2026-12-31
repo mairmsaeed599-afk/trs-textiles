@@ -18,11 +18,17 @@ import { SafeImage } from '../components/SafeImage';
 
 export function HomePage() {
   const { storefront, storefrontLoading } = useStore();  const [showcaseTab, setShowcaseTab] = useState<'featured' | 'new' | 'sale'>('featured');  const categories = storefront?.categories || [];
-  const derivedProductsForCats = [
-    ...(storefront?.featuredProducts || []),
-    ...(storefront?.newArrivals || []),
-    ...(storefront?.saleProducts || []),
-  ];
+  const derivedProductsForCats = Array.from(
+    [
+      ...(storefront?.featuredProducts || []),
+      ...(storefront?.newArrivals || []),
+      ...(storefront?.saleProducts || []),
+    ].reduce((map, p, idx) => {
+      const key = String(p?._id ?? p?.id ?? p?.slug ?? idx);
+      if (!map.has(key)) map.set(key, p);
+      return map;
+    }, new Map<string, any>()).values(),
+  );
   const effectiveCategories = categories.length > 0
     ? categories
     : Array.from(
@@ -31,8 +37,13 @@ export function HomePage() {
           const name = String(p.category_name || "").trim();
           if (!slug && !name) return map;
           const key = slug || name.toLowerCase().replace(/\s+/g, "-");
+          const rawImg = Array.isArray(p.images)
+            ? p.images[0]
+            : typeof p.images === "string"
+              ? p.images.trim().split(/\s+/)[0]
+              : "";
+          const img = rawImg || "";
           if (!map.has(key)) {
-            const img = Array.isArray(p.images) && p.images[0] ? p.images[0] : "";
             map.set(key, {
               id: p.category_id || key,
               name: name || slug,
@@ -44,7 +55,10 @@ export function HomePage() {
             });
           } else {
             const cur = map.get(key);
-            if (cur) { cur.product_count = Number(cur.product_count || 0) + 1; }
+            if (cur) {
+              cur.product_count = Number(cur.product_count || 0) + 1;
+              if (!cur.image_url && img) cur.image_url = img;
+            }
           }
           return map;
         }, new Map<string, { id: number | string; name: string; slug: string; image_url: string; is_active: boolean; product_count: number; subcategories: Array<{ id: number | string; name: string; slug: string; image_url?: string; is_active?: boolean; product_count?: number }> }>()).values(),
