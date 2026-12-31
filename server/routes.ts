@@ -155,11 +155,7 @@ router.use(async (req: Request, res: Response, next: NextFunction) => {
 
   if (isReadOnlyStorefront || (req.method === 'POST' && req.path === '/assistant/chat')) {
     next();
-    return;
   }
-      });
-      return;
-    }
   if (!isDbConnected()) {
     res.status(503).json({
       error:
