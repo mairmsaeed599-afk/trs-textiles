@@ -17,10 +17,41 @@ import { ProductCard } from '../components/ProductCard';
 import { SafeImage } from '../components/SafeImage';
 
 export function HomePage() {
-  const { storefront, storefrontLoading } = useStore();  const [showcaseTab, setShowcaseTab] = useState<'featured' | 'new' | 'sale'>('featured');  const categories = storefront?.categories || [];
+  const { storefront, storefrontLoading } = useStore();  const [showcaseTab, setShowcaseTab] = useState<'featured' | 'new' | 'sale'>('featured');  const categories = storefront?.categories || [];
+  const derivedProductsForCats = [
+    ...(storefront?.featuredProducts || []),
+    ...(storefront?.newArrivals || []),
+    ...(storefront?.saleProducts || []),
+  ];
+  const effectiveCategories = categories.length > 0
+    ? categories
+    : Array.from(
+        derivedProductsForCats.reduce((map, p) => {
+          const slug = String(p.category_slug || "").trim();
+          const name = String(p.category_name || "").trim();
+          if (!slug && !name) return map;
+          const key = slug || name.toLowerCase().replace(/\s+/g, "-");
+          if (!map.has(key)) {
+            const img = Array.isArray(p.images) && p.images[0] ? p.images[0] : (p.image_url || p.image || "");
+            map.set(key, {
+              id: p.category_id || key,
+              name: name || slug,
+              slug: key,
+              image_url: img,
+              is_active: true,
+              product_count: 1,
+              subcategories: [],
+            });
+          } else {
+            const cur = map.get(key);
+            cur.product_count = Number(cur.product_count || 0) + 1;
+          }
+          return map;
+        }, new Map<string, any>()).values(),
+      );
   // Collect up to 6 highlighted fabric subcategories evenly across Men, Women, and Kids (2 per department)
   const circularCollections = [
-    ...categories
+    ...effectiveCategories
       .filter((cat) => cat.is_active !== false)
       .map((cat) => ({
         id: `cat-${cat.id}`,
@@ -32,7 +63,7 @@ export function HomePage() {
         parentName: 'Main Category',
         to: `/category/${encodeURIComponent(cat.slug)}`,
       })),
-    ...categories.flatMap((cat) =>
+    ...effectiveCategories.flatMap((cat) =>
       (cat.subcategories || [])
         .filter((s) => s.is_active !== false)
         .map((s) => ({
