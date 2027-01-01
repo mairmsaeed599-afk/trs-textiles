@@ -3,6 +3,7 @@ import { ShoppingBag } from 'lucide-react';
 import type { Product } from '../types';
 import { formatPKR } from '../api';
 import { useStore } from '../context/StoreContext';
+import { ProductShareButton } from './ProductShareButton';
 import { SafeImage } from './SafeImage';
 
 interface ProductCardProps {
@@ -68,6 +69,12 @@ export function ProductCard({ product }: ProductCardProps) {
             </span>
           )}
         </div>
+        <ProductShareButton
+          productId={(product as any).id ?? (product as any)._id}
+          slug={(product as any).slug}
+          title={product.name}
+          initialShareCount={(product as any).share_count || 0}
+        />
       </div>
     </article>
   );
