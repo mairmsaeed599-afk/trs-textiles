@@ -90,7 +90,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       // ignore storage errors
     }
 
-    const delays = [0, 1200, 2500, 4500];
+    const delays = [0, 400];
     try {
       for (let i = 0; i < delays.length; i++) {
         if (delays[i] > 0) {

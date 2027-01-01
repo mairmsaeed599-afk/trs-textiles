@@ -349,8 +349,8 @@ async function getCategoriesWithSubs(includeInactive = false) {
   };
 
   const [rawCats, subs, counts, catCounts, sampleProducts] = await Promise.all([
-    safeQuery('categories', [], () => CategoryModel.find(catFilter).sort({ sort_order: 1, id: 1 }).maxTimeMS(4500).lean() as any),
-    safeQuery('subcategories', [], () => SubcategoryModel.find(subFilter).sort({ sort_order: 1, id: 1 }).maxTimeMS(4500).lean() as any),
+    safeQuery('categories', [], () => CategoryModel.find(catFilter).sort({ sort_order: 1, id: 1 }).maxTimeMS(2500).lean() as any),
+    safeQuery('subcategories', [], () => SubcategoryModel.find(subFilter).sort({ sort_order: 1, id: 1 }).maxTimeMS(2500).lean() as any),
     safeQuery(
       'subCounts',
       [],
@@ -376,8 +376,8 @@ async function getCategoriesWithSubs(includeInactive = false) {
         ProductModel.find({ status: "active" })
           .sort({ is_featured: -1, created_at: -1, id: -1 })
           .select({ category_id: 1, subcategory_id: 1, category_name: 1, category_slug: 1, images: 1, image_url: 1, image: 1 })
-          .limit(200)
-          .maxTimeMS(4500)
+          .select('id category_id subcategory_id images status').limit(80)
+          .maxTimeMS(2500)
           .lean() as any,
     ),
   ]);
@@ -394,7 +394,7 @@ async function getCategoriesWithSubs(includeInactive = false) {
     const anyCats = await safeQuery(
       'anyCategories',
       [],
-      () => CategoryModel.find({}).sort({ sort_order: 1, id: 1 }).maxTimeMS(4500).lean() as any,
+      () => CategoryModel.find({}).sort({ sort_order: 1, id: 1 }).maxTimeMS(2500).lean() as any,
     );
     if (anyCats.length > 0) {
       cats = anyCats;
