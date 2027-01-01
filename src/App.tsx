@@ -32,7 +32,7 @@ const NotFoundPage = lazy(() => import('./pages/NotFoundPage').then((m) => ({ de
 const AdminDashboard = lazy(() => import('./pages/admin/AdminDashboard').then((m) => ({ default: m.AdminDashboard })));
 
 const ROUTE_TITLES: Record<string, string> = {
-  '/': 'TRS TEXTILE â€” Premium Unstitched Fabrics & Apparel',
+  '/': 'TRS TEXTILE Ã¢â‚¬â€ Premium Unstitched Fabrics & Apparel',
   '/products': 'All Fabrics & Collections | TRS TEXTILE',
   '/new-arrivals': 'New Arrivals | TRS TEXTILE',
   '/featured': 'Featured Collections | TRS TEXTILE',
@@ -61,13 +61,13 @@ function RouteEffects() {
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
     if (ROUTE_TITLES[pathname]) {
-      document.title = ROUTE_TITLES[pathname];
+      document.title = 'TRS TEXTILE';
     } else if (pathname.startsWith('/category/')) {
       const slug = pathname.replace('/category/', '').replace(/-/g, ' ');
       const titled = slug.replace(/\b\w/g, (c) => c.toUpperCase());
-      document.title = `${titled} Collection | TRS TEXTILE`;
+      document.title = 'TRS TEXTILE';
     } else if (pathname.startsWith('/admin')) {
-      document.title = 'Admin Studio | TRS TEXTILE';
+      document.title = 'TRS TEXTILE';
     }
   }, [pathname, search]);
   return null;
