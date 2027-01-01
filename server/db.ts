@@ -83,11 +83,11 @@ export async function initDatabase(): Promise<void> {
     });
 
     await mongoose.connect(uri, {
-      serverSelectionTimeoutMS: 6000,
+      serverSelectionTimeoutMS: 10000,
       socketTimeoutMS: 10000,
       maxPoolSize: 10,
       minPoolSize: 0,
-      maxIdleTimeMS: 10000,
+      maxIdleTimeMS: 60000,
       family: 4,
     });
     dbConnectionError = null;
@@ -222,7 +222,7 @@ async function seedInitialData(): Promise<void> {
       facebook_url: '',
       google_analytics_id: '',
       meta_pixel_id: '',
-      jazzcash_account_details: 'JazzCash / EasyPaisa Merchant Â· 0300-8452910 (TRS Textiles)',
+      jazzcash_account_details: 'JazzCash / EasyPaisa Merchant Ã‚Â· 0300-8452910 (TRS Textiles)',
     };
     for (const [key, value] of Object.entries(defaults)) {
       await SiteSettingModel.updateOne({ key }, { $setOnInsert: { key, value } }, { upsert: true });
