@@ -1,4 +1,4 @@
-﻿import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
+import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import { apiRequest, setAuthToken } from '../api';
 import type { CartItem, Product, StorefrontData, User } from '../types';
 
@@ -77,20 +77,41 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const refreshStorefront = useCallback(async () => {
+    const cacheKey = 'trs_storefront_cache_v1';
     try {
-      const data = await apiRequest<StorefrontData>('/api/storefront');
-      if (data && Array.isArray(data.categories)) {
-        setStorefront(data);
+      const cachedRaw = sessionStorage.getItem(cacheKey);
+      if (cachedRaw) {
+        const cached = JSON.parse(cachedRaw) as StorefrontData;
+        if (cached && Array.isArray(cached.categories) && cached.categories.length > 0) {
+          setStorefront(cached);
+        }
       }
     } catch {
-      await new Promise((r) => setTimeout(r, 1200));
-      try {
-        const retryData = await apiRequest<StorefrontData>('/api/storefront');
-        if (retryData && Array.isArray(retryData.categories)) {
-          setStorefront(retryData);
+      // ignore storage errors
+    }
+
+    const delays = [0, 1200, 2500, 4500];
+    try {
+      for (let i = 0; i < delays.length; i++) {
+        if (delays[i] > 0) {
+          await new Promise((r) => setTimeout(r, delays[i]));
         }
-      } catch {
-        // keep existing storefront state if still unreachable
+        try {
+          const data = await apiRequest<StorefrontData>('/api/storefront');
+          if (data && Array.isArray(data.categories)) {
+            setStorefront(data);
+            if (data.categories.length > 0 || (Array.isArray(data.products) && data.products.length > 0)) {
+              try {
+                sessionStorage.setItem(cacheKey, JSON.stringify(data));
+              } catch {
+                // ignore storage quota errors
+              }
+            }
+            return;
+          }
+        } catch {
+          // retry with backoff on cold start / transient DB wake-up
+        }
       }
     } finally {
       setStorefrontLoading(false);
