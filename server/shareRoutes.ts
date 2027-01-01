@@ -14,16 +14,20 @@ export function createShareRouter(ProductModel: any) {
   const router = Router();
 
   const findProduct = async (idOrSlug: string) => {
-    const numericId = Number(idOrSlug);
-    if (Number.isInteger(numericId) && String(numericId) === idOrSlug) {
-      const byNumId = await ProductModel.findOne({ id: numericId }).lean();
+    const raw = String(idOrSlug || '').trim();
+    if (!raw) return null;
+
+    if (/^\d+$/.test(raw)) {
+      const byNumId = await ProductModel.findOne({ id: Number(raw) }).lean();
       if (byNumId) return byNumId;
     }
-    if (mongoose.Types.ObjectId.isValid(idOrSlug)) {
-      const byObjectId = await ProductModel.findById(idOrSlug).lean();
+
+    if (mongoose.Types.ObjectId.isValid(raw) && /^[a-fA-F0-9]{24}$/.test(raw)) {
+      const byObjectId = await ProductModel.findById(raw).lean();
       if (byObjectId) return byObjectId;
     }
-    return ProductModel.findOne({ $or: [{ slug: idOrSlug }, { id: idOrSlug }] }).lean();
+
+    return ProductModel.findOne({ slug: raw }).lean();
   };
 
   router.get('/products/:id/share-link', async (req: Request, res: Response) => {
@@ -43,8 +47,9 @@ export function createShareRouter(ProductModel: any) {
         text: `${title} - TRS Textiles`,
         shareCount: Number(product.share_count || 0),
       });
-    } catch {
-      return res.status(500).json({ error: 'Failed to build share link' });
+    } catch (err) {
+      console.error('share-link error:', err);
+      return res.status(404).json({ error: 'Product not found' });
     }
   });
 
@@ -58,10 +63,11 @@ export function createShareRouter(ProductModel: any) {
       const product = await findProduct(req.params.id);
       if (!product) return res.status(404).json({ error: 'Product not found' });
 
+      const filter = product._id ? { _id: product._id } : { id: product.id };
       const updated = await ProductModel.findOneAndUpdate(
-        { _id: product._id },
+        filter,
         { $inc: { share_count: 1 } },
-        { new: true, projection: { share_count: 1 } }
+        { new: true, strict: false }
       ).lean();
 
       return res.json({
@@ -69,7 +75,8 @@ export function createShareRouter(ProductModel: any) {
         channel,
         shareCount: Number(updated?.share_count ?? (Number(product.share_count || 0) + 1)),
       });
-    } catch {
+    } catch (err) {
+      console.error('share record error:', err);
       return res.status(500).json({ error: 'Failed to record share' });
     }
   });
