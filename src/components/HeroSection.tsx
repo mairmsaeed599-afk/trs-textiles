@@ -70,12 +70,12 @@ export default function HeroSection({ banners }: HeroSectionProps) {
           handleBannerClick();
         }
       }}
-      className="group relative w-full min-h-[340px] h-[62svh] max-h-[580px] sm:h-[520px] lg:h-[580px] overflow-hidden bg-[#0B1F3A] cursor-pointer"
+      className="group relative w-full aspect-[16/10] min-h-[250px] max-h-[420px] sm:aspect-auto sm:max-h-none sm:h-[520px] lg:h-[580px] overflow-hidden bg-[#0B1F3A] cursor-pointer"
     >
       <SafeImage
         src={activeBanner.image_url}
         alt={activeBanner.title || 'TRS Textile Hero Banner'}
-        className="w-full h-full object-cover object-center"
+        className="w-full h-full object-cover object-top sm:object-center"
       />
 
       <div className="pointer-events-none absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-black/55 to-transparent" />
