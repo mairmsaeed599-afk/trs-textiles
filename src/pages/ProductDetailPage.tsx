@@ -19,6 +19,7 @@ import {
 } from 'lucide-react';
 import { apiRequest, formatPKR, formatWhatsAppNumber } from '../api';
 import { useStore } from '../context/StoreContext';
+import { ProductShareButton } from '../components/ProductShareButton';
 import type { Product, Review } from '../types';
 import { ProductCard } from '../components/ProductCard';
 import { SafeImage } from '../components/SafeImage';
@@ -401,6 +402,12 @@ export function ProductDetailPage() {
             >
               <Heart className="w-5 h-5" fill={isWishlisted ? 'currentColor' : 'none'} />
             </button>
+            <ProductShareButton
+              productId={(product as any).id ?? (product as any)._id ?? slug}
+              slug={(product as any).slug}
+              title={product.name}
+              initialShareCount={(product as any).share_count || 0}
+            />
           </div>
 
           <a
@@ -659,7 +666,7 @@ export function ProductDetailPage() {
               <div className="bg-[#F8F6F2] p-4 space-y-1.5 text-[#0B1F3A]/80">
                 <p><strong>Men&rsquo;s Unstitched Suit:</strong> 4.5 Meters (56&quot; full width) &mdash; suitable for Shalwar Kameez up to XXL.</p>
                 <p><strong>Women&rsquo;s Unstitched 3-Piece:</strong> 3.0m Shirt + 2.5m Dupatta/Shawl + 2.5m Trouser.</p>
-                <p><strong>Women&rsquo;s Unstitched 2-Piece:</strong> 2.5mâ€“3.0m Shirt + 2.5m Trouser or Dupatta.</p>
+                <p><strong>Women&rsquo;s Unstitched 2-Piece:</strong> 2.5mÃ¢â‚¬â€œ3.0m Shirt + 2.5m Trouser or Dupatta.</p>
                 <p><strong>Kids Unstitched Length:</strong> 3.0 Meters soft cotton / lawn / khaddar.</p>
               </div>
             </div>
@@ -700,11 +707,11 @@ export function ProductDetailPage() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#F1ECE3] tabular-nums">
-                  <tr><td className="px-3 py-2 font-semibold">2â€“3Y</td><td className="px-3 py-2">12.5&quot;</td><td className="px-3 py-2">21&quot;</td></tr>
-                  <tr><td className="px-3 py-2 font-semibold">4â€“5Y</td><td className="px-3 py-2">14&quot;</td><td className="px-3 py-2">24&quot;</td></tr>
-                  <tr><td className="px-3 py-2 font-semibold">6â€“7Y</td><td className="px-3 py-2">15.5&quot;</td><td className="px-3 py-2">27&quot;</td></tr>
-                  <tr><td className="px-3 py-2 font-semibold">8â€“9Y</td><td className="px-3 py-2">17&quot;</td><td className="px-3 py-2">30&quot;</td></tr>
-                  <tr><td className="px-3 py-2 font-semibold">10â€“12Y</td><td className="px-3 py-2">18.5&quot;</td><td className="px-3 py-2">33&quot;</td></tr>
+                  <tr><td className="px-3 py-2 font-semibold">2Ã¢â‚¬â€œ3Y</td><td className="px-3 py-2">12.5&quot;</td><td className="px-3 py-2">21&quot;</td></tr>
+                  <tr><td className="px-3 py-2 font-semibold">4Ã¢â‚¬â€œ5Y</td><td className="px-3 py-2">14&quot;</td><td className="px-3 py-2">24&quot;</td></tr>
+                  <tr><td className="px-3 py-2 font-semibold">6Ã¢â‚¬â€œ7Y</td><td className="px-3 py-2">15.5&quot;</td><td className="px-3 py-2">27&quot;</td></tr>
+                  <tr><td className="px-3 py-2 font-semibold">8Ã¢â‚¬â€œ9Y</td><td className="px-3 py-2">17&quot;</td><td className="px-3 py-2">30&quot;</td></tr>
+                  <tr><td className="px-3 py-2 font-semibold">10Ã¢â‚¬â€œ12Y</td><td className="px-3 py-2">18.5&quot;</td><td className="px-3 py-2">33&quot;</td></tr>
                 </tbody>
               </table>
             </div>
