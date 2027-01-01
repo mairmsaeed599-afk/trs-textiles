@@ -1,4 +1,4 @@
-import { createShareRouter } from './shareRoutes';
+import { createShareRouter } from './shareRoutes.js';
 import mongoose from 'mongoose';
 import os from 'node:os';
 import reviewsRouter from './routes/reviews.js';
@@ -3979,10 +3979,14 @@ router.delete(
 });
 
 router.use('/reviews', reviewsRouter);
-if (!ProductModel.schema.path('share_count')) {
-  ProductModel.schema.add({ share_count: { type: Number, default: 0 } });
+try {
+  if (ProductModel?.schema && !ProductModel.schema.path('share_count')) {
+    ProductModel.schema.add({ share_count: { type: Number, default: 0 } });
+  }
+  router.use(createShareRouter(ProductModel));
+} catch (err) {
+  console.error('shareRoutes mount failed:', err);
 }
-router.use(createShareRouter(ProductModel));
 
 // Admin Notifications
 router.get(
