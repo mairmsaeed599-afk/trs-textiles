@@ -70,12 +70,19 @@ export default function HeroSection({ banners }: HeroSectionProps) {
           handleBannerClick();
         }
       }}
-      className="group relative w-full aspect-[16/10] min-h-[250px] max-h-[420px] sm:aspect-auto sm:max-h-none sm:h-[520px] lg:h-[580px] overflow-hidden bg-[#0B1F3A] cursor-pointer"
+      className="group relative w-full aspect-[3/4] min-h-[430px] max-h-[580px] sm:aspect-auto sm:min-h-0 sm:max-h-none sm:h-[520px] lg:h-[580px] overflow-hidden bg-[#0B1F3A] cursor-pointer"
     >
+      {activeBanner.mobile_image_url && (
+        <SafeImage
+          src={activeBanner.mobile_image_url}
+          alt={activeBanner.title || 'TRS Textile Hero Banner'}
+          className="block sm:hidden w-full h-full object-cover object-top"
+        />
+      )}
       <SafeImage
         src={activeBanner.image_url}
         alt={activeBanner.title || 'TRS Textile Hero Banner'}
-        className="w-full h-full object-cover object-top sm:object-center"
+        className={activeBanner.mobile_image_url ? 'hidden sm:block w-full h-full object-cover object-center' : 'w-full h-full object-cover object-top sm:object-center'}
       />
 
       <div className="pointer-events-none absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-black/55 to-transparent" />

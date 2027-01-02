@@ -17,6 +17,7 @@ export interface Subcategory {
   slug: string;
   description: string;
   image_url: string;
+  mobile_image_url?: string | null;
   sort_order: number;
   is_active: boolean;
   product_count?: number;
@@ -28,6 +29,7 @@ export interface Category {
   slug: string;
   description: string;
   image_url: string;
+  mobile_image_url?: string | null;
   sort_order: number;
   is_active: boolean;
   product_count?: number;
@@ -82,6 +84,7 @@ export interface Banner {
   cta_text: string;
   cta_link: string;
   image_url: string;
+  mobile_image_url?: string | null;
   sort_order: number;
   is_active: boolean | number;
 }

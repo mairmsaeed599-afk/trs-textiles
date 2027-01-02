@@ -3591,6 +3591,7 @@ router.post(
     const id = await getNextSequence('banners');
     await BannerModel.create({
       id,
+      mobile_image_url: isSafeUrl(String(b.mobile_image_url || '').trim()) ? String(b.mobile_image_url || '').trim() : '',
       title: String(b.title).trim(),
       subtitle: String(b.subtitle || '').trim(),
       badge_text: String(b.badge_text || '').trim(),
@@ -3622,6 +3623,7 @@ router.put(
       { id: Number(req.params.id) },
       {
         $set: {
+          mobile_image_url: isSafeUrl(String(b.mobile_image_url || '').trim()) ? String(b.mobile_image_url || '').trim() : '',
           title: String(b.title).trim(),
           subtitle: String(b.subtitle || '').trim(),
           badge_text: String(b.badge_text || '').trim(),

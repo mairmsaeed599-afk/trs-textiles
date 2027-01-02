@@ -448,6 +448,7 @@ export interface BannerDoc {
   cta_text: string;
   cta_link: string;
   image_url: string;
+  mobile_image_url?: string;
   sort_order: number;
   is_active: boolean;
   created_at: string;
@@ -462,6 +463,7 @@ const bannerSchema = new Schema<BannerDoc>(
     cta_text: { type: String, default: 'Shop Now' },
     cta_link: { type: String, default: '/products' },
     image_url: { type: String, required: true },
+    mobile_image_url: { type: String, default: '' },
     sort_order: { type: Number, default: 1 },
     is_active: { type: Boolean, default: true },
     created_at: { type: String, default: nowIso },

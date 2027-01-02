@@ -1,4 +1,4 @@
-﻿import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Plus, Pencil, Trash2, Upload, Eye, EyeOff, RefreshCw } from 'lucide-react';
 import type { Banner } from '../../types';
 
@@ -9,6 +9,7 @@ const emptyDraft = {
   cta_text: 'Shop Now',
   cta_link: '/products',
   image_url: '',
+  mobile_image_url: '',
   sort_order: 1,
   show_title: true,
   is_active: true,
@@ -56,6 +57,7 @@ export default function AdminBannersManagement() {
       cta_text: b.cta_text || 'Shop Now',
       cta_link: b.cta_link || '/products',
       image_url: b.image_url || '',
+      mobile_image_url: (b as Banner & { mobile_image_url?: string | null }).mobile_image_url || '',
       sort_order: Number(b.sort_order || 1),
       show_title: (b as Banner & { show_title?: boolean }).show_title === undefined ? true : Boolean((b as Banner & { show_title?: boolean }).show_title),
       is_active: Boolean(b.is_active),
@@ -208,6 +210,16 @@ export default function AdminBannersManagement() {
                 onChange={(e) => void handleUpload(e.target.files?.[0])}
               />
             </label>
+          </div>
+          <div>
+            <label className="block text-xs font-semibold text-[#0B1F3A] mb-1">Mobile Banner Image (Portrait, Optional)</label>
+            <input
+              type="text"
+              value={draft.mobile_image_url || ''}
+              onChange={(e) => setDraft({ ...draft, mobile_image_url: e.target.value })}
+              placeholder="https://... or /banners/dhanak-mobile.jpg"
+              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+            />
           </div>
           <input
             placeholder="CTA Text"
