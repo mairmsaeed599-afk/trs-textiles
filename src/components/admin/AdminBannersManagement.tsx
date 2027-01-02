@@ -20,6 +20,7 @@ export default function AdminBannersManagement() {
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
+  const [uploadingMobile, setUploadingMobile] = useState(false);
   const [editingId, setEditingId] = useState<number | null>(null);
   const [draft, setDraft] = useState(emptyDraft);
   const [msg, setMsg] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
