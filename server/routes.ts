@@ -202,7 +202,9 @@ async function withRouteCache<T>(
     if (Array.isArray(val)) {
       if (val.length === 0) return true;
       if (val.length === 7 && Array.isArray(val[0]) && Array.isArray(val[3])) {
-        return val[0].length === 0 && val[1].length === 0 && val[2].length === 0 && val[3].length === 0 && val[4].length === 0 && val[5].length === 0;
+        const noProducts = val[3].length === 0 && val[4].length === 0 && val[5].length === 0;
+        const noCatalog = val[0].length === 0 && val[1].length === 0;
+        return noCatalog || (noProducts && val[1].length === 0);
       }
     }
     return false;
@@ -243,7 +245,7 @@ async function withRouteCache<T>(
     return await Promise.race([
       pending,
       new Promise<T>((_, reject) =>
-        setTimeout(() => reject(new Error('route-cache-race-timeout')), 11000),
+        setTimeout(() => reject(new Error('route-cache-race-timeout')), 26000),
       ),
     ]);
   } catch {
@@ -1103,6 +1105,7 @@ router.get(
               .sort({ created_at: -1, id: -1 })
               .limit(8)
               .maxTimeMS(5000)
+              .select('id title slug price discount_price is_featured is_new_arrival status created_at image_url images category_id subcategory_id brand_id')
               .lean(),
           ),
           safeStep('newRaw', [], () =>
@@ -1110,6 +1113,7 @@ router.get(
               .sort({ created_at: -1, id: -1 })
               .limit(8)
               .maxTimeMS(5000)
+              .select('id title slug price discount_price is_featured is_new_arrival status created_at image_url images category_id subcategory_id brand_id')
               .lean(),
           ),
           safeStep('saleRaw', [], () =>
@@ -1117,6 +1121,7 @@ router.get(
               .sort({ created_at: -1, id: -1 })
               .limit(50)
               .maxTimeMS(5000)
+              .select('id title slug price discount_price is_featured is_new_arrival status created_at image_url images category_id subcategory_id brand_id')
               .lean(),
           ),
           safeStep('settings', {}, () => getSettingsMap()),
