@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+﻿import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ArrowRight, ChevronLeft, ChevronRight } from 'lucide-react';
 import { SafeImage } from './SafeImage';
@@ -27,10 +27,22 @@ export default function HeroSection({ banners }: HeroSectionProps) {
   const navigate = useNavigate();
   const slides = banners && banners.length > 0 ? banners : FALLBACK_BANNERS;
   const [slideIdx, setSlideIdx] = useState(0);
+  const [isMobile, setIsMobile] = useState(() =>
+    typeof window !== 'undefined' ? window.matchMedia('(max-width: 639px)').matches : false
+  );
 
   useEffect(() => {
     setSlideIdx(0);
   }, [slides.length]);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const mq = window.matchMedia('(max-width: 639px)');
+    const onChange = () => setIsMobile(mq.matches);
+    onChange();
+    mq.addEventListener('change', onChange);
+    return () => mq.removeEventListener('change', onChange);
+  }, []);
 
   useEffect(() => {
     if (slides.length <= 1) return;
@@ -44,11 +56,17 @@ export default function HeroSection({ banners }: HeroSectionProps) {
   if (!activeBanner) return null;
 
   const targetHref = activeBanner.cta_link || '/products';
-  const hasTitle = Boolean(activeBanner.title && activeBanner.title.trim());
+  const cleanTitle = (activeBanner.title || '').trim();
+  const hasTitle = Boolean(cleanTitle && cleanTitle !== '.');
   const showTitle = hasTitle && (activeBanner as { show_title?: boolean }).show_title !== false;
   const hasSubtitle = Boolean(activeBanner.subtitle && activeBanner.subtitle.trim());
   const hasBadge = Boolean(activeBanner.badge_text && activeBanner.badge_text.trim());
   const hasCta = Boolean(activeBanner.cta_text && activeBanner.cta_text.trim());
+
+  const activeImageSrc =
+    isMobile && activeBanner.mobile_image_url
+      ? activeBanner.mobile_image_url
+      : activeBanner.image_url;
 
   const handleBannerClick = () => {
     if (/^https?:\/\//i.test(targetHref)) {
@@ -62,7 +80,7 @@ export default function HeroSection({ banners }: HeroSectionProps) {
     <section
       role="link"
       tabIndex={0}
-      aria-label={activeBanner.title || activeBanner.badge_text || 'Open campaign'}
+      aria-label={hasTitle ? cleanTitle : activeBanner.badge_text || 'Open campaign'}
       onClick={handleBannerClick}
       onKeyDown={(e) => {
         if (e.key === 'Enter' || e.key === ' ') {
@@ -72,17 +90,17 @@ export default function HeroSection({ banners }: HeroSectionProps) {
       }}
       className="group relative w-full aspect-[3/4] min-h-[430px] max-h-[580px] sm:aspect-auto sm:min-h-0 sm:max-h-none sm:h-[520px] lg:h-[580px] overflow-hidden bg-[#0B1F3A] cursor-pointer"
     >
-      {activeBanner.mobile_image_url && (
-        <SafeImage
-          src={activeBanner.mobile_image_url}
-          alt={activeBanner.title || 'TRS Textile Hero Banner'}
-          className="block sm:hidden w-full h-full object-cover object-top"
-        />
-      )}
       <SafeImage
-        src={activeBanner.image_url}
-        alt={activeBanner.title || 'TRS Textile Hero Banner'}
-        className={activeBanner.mobile_image_url ? 'hidden sm:block w-full h-full object-cover object-center' : 'w-full h-full object-cover object-top sm:object-center'}
+        src={activeImageSrc}
+        alt={hasTitle ? cleanTitle : 'TRS Textile Hero Banner'}
+        loading="eager"
+        decoding="async"
+        fetchPriority={slideIdx === 0 ? 'high' : 'auto'}
+        className={
+          isMobile && activeBanner.mobile_image_url
+            ? 'w-full h-full object-cover object-top'
+            : 'w-full h-full object-cover object-top sm:object-center'
+        }
       />
 
       <div className="pointer-events-none absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-black/55 to-transparent" />
@@ -98,7 +116,7 @@ export default function HeroSection({ banners }: HeroSectionProps) {
           <div className="max-w-xl text-white space-y-3">
             {showTitle && (
               <h1 className="font-sans text-2xl sm:text-5xl font-semibold leading-[1.1] tracking-tight drop-shadow-[0_3px_14px_rgba(0,0,0,0.75)]">
-                {activeBanner.title}
+                {cleanTitle}
               </h1>
             )}
             {hasSubtitle && (
