@@ -213,6 +213,7 @@ export default function AdminBannersManagement() {
           </div>
           <div>
             <label className="block text-xs font-semibold text-[#0B1F3A] mb-1">Mobile Banner Image (Portrait, Optional)</label>
+                <div className="flex items-center gap-2">
             <input
               type="text"
               value={draft.mobile_image_url || ''}
@@ -220,6 +221,11 @@ export default function AdminBannersManagement() {
               placeholder="https://... or /banners/dhanak-mobile.jpg"
               className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
             />
+                  <label className="inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-[#0B1F3A] text-white text-sm font-medium rounded-lg cursor-pointer hover:bg-[#132f54] shrink-0">
+                    <span>{uploadingMobile ? 'Uploading...' : 'Upload'}</span>
+                    <input type="file" accept="image/*" className="hidden" onChange={async (e) => { const file = e.target.files?.[0]; if (!file) return; setUploadingMobile(true); try { const fd = new FormData(); fd.append('file', file); const res = await fetch('/api/admin/upload', { method: 'POST', credentials: 'include', body: fd }); const data = await res.json().catch(() => ({})); const url = data?.url || data?.secure_url || data?.image_url || ''; if (res.ok && url) setDraft((prev) => ({ ...prev, mobile_image_url: url })); } finally { setUploadingMobile(false); e.target.value = ''; } }} />
+                  </label>
+                </div>
           </div>
           <input
             placeholder="CTA Text"
