@@ -80,7 +80,7 @@ export default function HeroSection({ banners }: HeroSectionProps) {
     <section
       role="link"
       tabIndex={0}
-      aria-label={hasTitle ? cleanTitle : activeBanner.badge_text || 'Open campaign'}
+      aria-label={hasTitle ? cleanTitle : (activeBanner.badge_text || activeBanner.cta_text || 'TRS Textile Campaign')}
       onClick={handleBannerClick}
       onKeyDown={(e) => {
         if (e.key === 'Enter' || e.key === ' ') {
@@ -92,7 +92,7 @@ export default function HeroSection({ banners }: HeroSectionProps) {
     >
       <SafeImage
         src={activeImageSrc}
-        alt={hasTitle ? cleanTitle : 'TRS Textile Hero Banner'}
+        alt={hasTitle ? cleanTitle : (activeBanner.badge_text || 'TRS Textile Campaign Banner')}
         loading="eager"
         decoding="async"
         fetchPriority={slideIdx === 0 ? 'high' : 'auto'}
@@ -180,3 +180,5 @@ export default function HeroSection({ banners }: HeroSectionProps) {
     </section>
   );
 }
+
+
